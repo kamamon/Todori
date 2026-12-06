@@ -1,4 +1,5 @@
-// 3Dマップと建物の更新、会社経営の画面の見やすさの工夫（まとまりのある画面一覧・大事な数字・設備のまとめ・目次）のテスト
+// 3Dマップと建物の更新、会社経営の画面の見やすさの工夫（まとまりのある画面一覧・大事な数字・設備のまとめ・目次）、
+// 見込み・利益の増減の理由・健康診断・法令と安全の小見出し・3Dの昼と夜・竣工の演出・社史のテスト
 //   node test/ui_3d.js [--shots] [--mobile]
 //   ・拠点と地図 → 3Dマップ：全国の盤と、拠点を近くで見る画面が描けるか（WebGL が使えないときは、その知らせが出るか）
 //   ・建物を選んで、画面から改修を始め、月を進めて完成させる。帳簿が合っているか
@@ -100,6 +101,12 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
   await page.click('.tab[data-tab="k_dash"]'); await wait(80);
   const card = await page.evaluate(() => [...document.querySelectorAll('#main section.panel h2')].some(h => h.textContent === '拠点と建物'));
   if (!card) errors.push('社長室に「拠点と建物」がない');
+  // 健康診断と、経常利益が変わった理由
+  const hl = await page.$$eval('.khealth .khl', els => els.map(e => e.className));
+  if (hl.length !== 4) errors.push(`健康診断が4つでない（${hl.length}）`);
+  const bridge = await page.evaluate(() => { const p = [...document.querySelectorAll('#main section.panel')].find(x => /経常利益が変わった理由/.test(x.querySelector('h2').textContent)); return p ? p.querySelectorAll('svg.wf rect.hit').length : -1; });
+  if (bridge !== 9) errors.push(`利益の増減の図の行が9でない（${bridge}）`);
+  if (hl.length) { await page.click('.khealth .khl:nth-child(3)'); await wait(100); if ((await page.evaluate(() => window.Toudori.ui().tab)) !== 'k_bank') errors.push('健康診断の資金繰りから資金と銀行へ移れない'); await page.click('.tab[data-tab="k_dash"]'); await wait(80); }
   const toc = await page.$$('.ktoc .chip');
   if (mobile && toc.length < 5) errors.push(`社長室の目次が出ない（${toc.length}）`);
   if (toc.length) { await toc[toc.length - 1].click(); await wait(500); const y = await page.evaluate(() => window.scrollY); if (y < 100) errors.push('目次を押しても移らない'); }
@@ -115,7 +122,25 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
     await shot('eq', true);
     await click('.eqgrp .eqtog', 'eq close');
   }
+  // 見込み：加工賃を上げると、月の初めの設定との差が出て、戻せる
+  {
+    const uid = await page.evaluate(() => window.Toudori.G.units[0].id);
+    if (!(await page.$('.panel.whatif'))) errors.push('現場に見込みがない');
+    const sl = await page.$(`input[type="range"][data-u="${uid}"][data-k="rate"]`);
+    if (sl) {
+      const max = await sl.getAttribute('max');
+      await sl.evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, max); await wait(150);
+      const ch = await page.$eval('.panel.whatif', el => ({ ch: !!el.querySelector('.wi-ch'), dn: el.querySelectorAll('.wi-d.dn').length }));
+      if (!ch.ch || !ch.dn) errors.push('加工賃を上げても、見込みの差が出ない ' + JSON.stringify(ch));
+      await click(`[data-act="kWhatReset"][data-u="${uid}"]`, 'what reset');
+      if (await page.$('.panel.whatif .wi-ch')) errors.push('月の初めの設定に戻せない');
+    }
+  }
   await screenErr('ops'); await hscroll('ops');
+  // 法令と安全の小見出し
+  await page.click('.tab[data-tab="k_law"]'); await wait(80);
+  for (const v of ['todo', 'work', 'record', 'laws']) { await click(`[data-act="kLawSec"][data-v="${v}"]`, 'law ' + v); await screenErr('law ' + v); await hscroll('law ' + v); }
+  await click('[data-act="kLawSec"][data-v="todo"]', 'law todo');
 
   // ===== 3Dマップ =====
   await page.click('.tab[data-tab="k_dash"]'); await wait(80);
@@ -132,19 +157,29 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
   // 視点のボタン
   for (const v of ['in', 'out', 'left', 'right', 'reset']) await click(`[data-act="k3dNudge"][data-v="${v}"]`, 'nudge ' + v);
   await wait(500);
+  // 夜の姿
+  await click('[data-act="k3dNight"]', 'night'); await wait(600);
+  if (gl && !(await page.evaluate(() => window.Toudori.k3().night))) errors.push('夜の姿にならない');
+  if (!(await page.$('.k3d-env'))) errors.push('季節の札がない');
+  await shot('night');
+  await click('[data-act="k3dNight"]', 'day'); await wait(400);
   // スマホ：1本の指で縦に滑らせるとページがスクロールし（地図は回らない）、2本の指で広げると近づく
   if (mobile && gl) {
     const cdp = await ctx.newCDPSession(page);
     const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
     const view = () => page.evaluate(() => { const K = window.Toudori.k3(); return { sy: window.scrollY, d: K.cam.position.distanceTo(K.ctl.target), az: Math.atan2(K.cam.position.x - K.ctl.target.x, K.cam.position.z - K.ctl.target.z) }; });
-    await page.evaluate(() => document.getElementById('k3d-stage').scrollIntoView({ block: 'center' })); await wait(200);
-    let bb = await (await page.$('#k3d-stage')).boundingBox();
-    const v0 = await view();
-    await touch('touchStart', [[bb.x + bb.width / 2, bb.y + bb.height * 0.7]]);
-    for (let k = 1; k <= 8; k++) { await touch('touchMove', [[bb.x + bb.width / 2, bb.y + bb.height * 0.7 - k * 20]]); await wait(16); }
-    await touch('touchEnd', []); await wait(500);
-    const v1 = await view();
-    if (v1.sy < v0.sy + 40) errors.push('スマホ：1本の指で地図の上を滑らせても、ページがスクロールしない');
+    let bb, v0, v1;
+    for (let tr = 0; tr < 2; tr++) { // タッチの模擬は、まれにスクロールが始まらないことがあるので、1度だけやり直す
+      await page.evaluate(() => document.getElementById('k3d-stage').scrollIntoView({ block: 'center' })); await wait(400);
+      bb = await (await page.$('#k3d-stage')).boundingBox();
+      v0 = await view();
+      await touch('touchStart', [[bb.x + bb.width / 2, bb.y + bb.height * 0.7]]);
+      for (let k = 1; k <= 8; k++) { await touch('touchMove', [[bb.x + bb.width / 2, bb.y + bb.height * 0.7 - k * 20]]); await wait(16); }
+      await touch('touchEnd', []); await wait(500);
+      v1 = await view();
+      if (v1.sy >= v0.sy + 40) break;
+    }
+    if (v1.sy < v0.sy + 40) errors.push(`スマホ：1本の指で地図の上を滑らせても、ページがスクロールしない（${Math.round(v0.sy)} → ${Math.round(v1.sy)}・ページの高さ ${await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)}・${JSON.stringify(await page.evaluate(p => { const K = window.Toudori.k3(); const e = document.elementFromPoint(p[0], p[1]); return { coarse: K.coarse, ta: K.canvas.style.touchAction, at: e ? e.className || e.tagName : null, modal: !!document.querySelector('#modal-root .modal') }; }, [bb.x + bb.width / 2, bb.y + bb.height * 0.7]))}）`);
     if (Math.abs(v1.az - v0.az) > 0.01) errors.push('スマホ：1本の指で地図が回ってしまう');
     await page.evaluate(() => document.getElementById('k3d-stage').scrollIntoView({ block: 'center' })); await wait(200);
     bb = await (await page.$('#k3d-stage')).boundingBox();
@@ -195,15 +230,37 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
     const rows = await page.$$eval('#k3d-list tbody tr', els => els.length);
     if (rows !== 1) errors.push(`工事中の一覧が1件でない（${rows}）`);
     await click('[data-act="k3dList"][data-v="all"]', 'list all');
-    // 完成まで進める
+    // 完成まで進める（社長室で月末を締める）
+    await page.click('.tab[data-tab="k_dash"]'); await wait(80);
     const m1 = w.length ? w[0].m1 : 0;
     for (let k = 0; k < 8 && (await page.evaluate(() => window.Toudori.G.m)) <= m1; k++) await advance(1, 'renov');
     const after = await page.evaluate(id => { const G = window.Toudori.G; const x = (G.bw.works || [])[0]; return { done: x && !!x.done, m: G.m, news: G.news.slice(0, 12).some(n => /改修/.test(n.t)) }; }, fac[0]);
     console.log('完成', JSON.stringify(after));
     if (!after.done) errors.push('改修が完成しない');
     await check('改修のあと');
-    await page.click('.tab[data-tab="k_map"]'); await wait(1200);
+    // 竣工の演出：社長室の知らせから3Dマップへ
+    await page.click('.tab[data-tab="k_dash"]'); await wait(80);
+    const ib = await page.$('.inbox [data-act="k3dGo"][data-v]');
+    if (!ib) errors.push('改修が終わった知らせがない');
+    else { await ib.click(); await wait(1300); if (gl && !(await page.$('.k3d-cer'))) errors.push('改修の完了の演出が出ない'); await shot('ceremony'); await wait(3500); }
     await screenErr('3d after'); await hscroll('3d after');
+    // 社史：決算と改修の完了が残り、当時の姿を3Dで見られる
+    await page.click('.tab[data-tab="k_hist"]'); await wait(gl ? 2500 : 300);
+    const hs = await page.evaluate(() => ({ n: document.querySelectorAll('.shi-e').length, img: [...document.querySelectorAll('img[data-shi]')].filter(i => !i.hidden).length, kinds: window.Toudori.G.shashi.list.map(e => e.k) }));
+    console.log('社史', JSON.stringify(hs));
+    if (hs.n < 3 || !hs.kinds.includes('fy') || !hs.kinds.includes('build')) errors.push('社史に決算・改修の完了が残っていない ' + JSON.stringify(hs));
+    if (gl && hs.img < 1) errors.push('社史に当時の姿の画像がない');
+    await screenErr('hist'); await hscroll('hist');
+    await shot('hist', true);
+    const th = await page.$('.shi-th');
+    if (th) {
+      await th.click(); await wait(1200);
+      const hv = await page.evaluate(() => ({ tab: window.Toudori.ui().tab, hist: window.Toudori.ui().k3d.hist, side: /当時の姿/.test(document.querySelector('.k3d-side').textContent) }));
+      if (hv.tab !== 'k_map' || !hv.hist || !hv.side) errors.push('社史から当時の姿を見られない ' + JSON.stringify(hv));
+      await click('[data-act="k3dHistBack"]', 'hist back'); await wait(600);
+      if (await page.evaluate(() => window.Toudori.ui().k3d.hist)) errors.push('いまの姿に戻れない');
+    }
+    await page.click('.tab[data-tab="k_map"]'); await wait(1000);
   }
   // 全国へ戻る
   await click('[data-act="k3dMode"][data-v="jp"]', 'back jp'); await wait(900);

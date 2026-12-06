@@ -82,6 +82,16 @@ function ksFacVehicle(u) {
   const k = fl.length ? fl[0].eq || '' : '';
   return /^ac_|^heli|^bizjet/.test(k) ? 'plane' : /^ship_/.test(k) ? 'ship' : /^(train_|loco|wagon)/.test(k) ? 'train' : /bus/.test(k) ? 'bus' : 'truck';
 }
+/* 忙しさ（3Dマップの煙・トラック・駐車場の車・夜の窓の明かり。0〜1.3）：先月の稼働率・客室の稼働・積載率・客足から */
+function ksFacActOf(u) {
+  if (!u) return 0.75;
+  const k = u.kpi || {}, S = ksS(u);
+  let a = k.util ?? k.occ ?? k.lf ?? k.loadR;
+  if (a === undefined && (S.eng === 'shop' || S.eng === 'rest')) { const P = ksP(u); if (k.cust && P.cust) a = k.cust / Math.max(1, k.n || 1) / P.cust; }
+  if (a === undefined && S.eng === 'trade') a = isFinite(k.cap) && k.cap > 0 && k.sales ? k.sales / k.cap : 0.8;
+  if (S.eng === 'cap' && /solar|wind|hydro/.test(ksFacKindOfUnit(u))) a = 0.75; // 発電所の利用率は忙しさにしない
+  return clamp(isFinite(a) ? a : 0.75, 0, 1.3);
+}
 /* 規模（3Dマップの建物の大きさ。0.7〜3.2）：施設の資産の額（取得価額、億円）から */
 function ksFacScale(v) { return clamp(0.7 + 0.55 * Math.log10(1 + Math.max(0, v) / 1e8), 0.7, 3.2); }
 /* 状態：築・改修からの年数と耐用年数から（1 が新しい、0 は耐用年数に達した） */
@@ -139,6 +149,7 @@ function ksFacilities() {
     if (!f.stage) f.stage = bAssets.length && bAssets.every(a => a.cip) ? 'cip' : 'ok';
     f.cc = f.cc || cc;
     f.co = G.coName;
+    if (f.act === undefined) { const uu = f.u && f.u !== 'HQ' ? ksUnit(f.u) : null; f.act = uu ? ksFacActOf(uu) : 0.75; }
     out.push(f);
   };
   // 自社の土地と建物
