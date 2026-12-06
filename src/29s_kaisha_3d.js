@@ -2,7 +2,7 @@
 /* =========================================================
  *  29s_kaisha_3d.js : 3Dマップの描画（会社経営モード「拠点と地図」）
  *   ・全国：都道府県のタイル（2Dの地図と同じ並び）を台帳の紙の上の盤にし、自社の拠点を小さな建物で表す
- *   ・拠点：その都道府県の施設を、種類ごとの形の建物で区画に並べる。古さ（色のくすみ）・建設中（鉄骨と足場とクレーン）・
+ *   ・拠点：その都道府県の施設を、種類ごとの形の建物で町の地図の別々の区画に置く（29w_kaisha_3d_town.js）。古さ（色のくすみ）・建設中（鉄骨と足場とクレーン）・
  *     改修中（養生シート）・耐用年数切れ（印）・新しい建物（きらめき）を見た目で表す
  *   ・描くのは three.js（MIT。vendor/three-k.min.js。index.html に文字として入れてあり、初めて開いたときに動かす）
  *   ・画面を描き直しても（render）キャンバスは作り直さず、新しい置き場所（#k3d-stage）に付け替える
@@ -36,12 +36,12 @@ function ks3dPalette() {
     bg: '#101a17', board: '#17231f', sea: '#14232b', seaDeep: '#0f1b21', tile: '#2a3833', tileSide: '#202c28', tileOn: '#2f5747', tileSel: '#4fa585', name: '#d6e2dc', nameOn: '#eaf4ef',
     ground: '#25332e', lot: '#2c3b36', road: '#1b2522', line: '#55665f', wall: '#d8d9d2', wall2: '#c9ccc4', roof: '#9aa7a1', roofDark: '#5f6c67', glass: '#7e98a6',
     accent: '#4fa585', subAcc: '#d3a650', brass: '#d3a650', tree: '#5f7f63', trunk: '#6b5a48', water: '#1e3440', field: '#3f5a3a', field2: '#5a6a3a', sand: '#6f6650',
-    grime: '#7d7568', rust: '#8a5a32', sheetMesh: '#6fae92', warn: '#e0a543', dark: true }
+    grime: '#7d7568', rust: '#8a5a32', sheetMesh: '#6fae92', warn: '#e0a543', rival: '#d47a66', dark: true }
     : {
     bg: '#e7ece7', board: '#edf1ec', sea: '#cdd9de', seaDeep: '#bfced5', tile: '#fbfcfa', tileSide: '#d9e1dc', tileOn: '#cfe3d8', tileSel: '#1d5240', name: '#4a5a5e', nameOn: '#17242b',
     ground: '#e4e8e1', lot: '#f2f4ef', road: '#c9cec7', line: '#f7f8f4', wall: '#f7f7f2', wall2: '#e9ebe6', roof: '#d3d8d3', roofDark: '#9aa6a0', glass: '#7f99a8',
     accent: '#1d5240', subAcc: '#8a6316', brass: '#b48a2c', tree: '#a7bfa2', trunk: '#8f7a62', water: '#bfd0d8', field: '#b9cc9f', field2: '#d8d49a', sand: '#e2d6b5',
-    grime: '#a39b8c', rust: '#9c6a3f', sheetMesh: '#8fc0a8', warn: '#9a640f', dark: false };
+    grime: '#a39b8c', rust: '#9c6a3f', sheetMesh: '#8fc0a8', warn: '#9a640f', rival: '#b0503f', dark: false };
   return P;
 }
 function ks3dMix(a, b, t) {
@@ -650,16 +650,24 @@ const K3_ALIAS = { store2: 'store' };
 const KS_3D_TRAFFIC = { factory: 1.1, plant: 0.9, warehouse: 1.6, depot: 1.3, port: 1.2, yard: 0.8, store: 0.5, restaurant: 0.3, mall: 0.9, hotel: 0.4, ryokan: 0.3, hospital: 0.5, datacenter: 0.2, office: 0.3, hq: 0.4, tower: 0.5, farm: 0.4, quarry: 0.7, leisure: 0.4, themepark: 0.8, stadium: 0.6 };
 /* 0〜1 の決まった乱れ（同じ場所では同じ値） */
 function ks3dHash(a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
-/* 季節と天気（全国の盤は本社の都道府県、拠点はその都道府県で）。m は「いま」の月 */
+/* 季節と天気（全国の盤は本社の都道府県、拠点はその都道府県で）。m は「いま」の月。
+ * その年の季節の出来事（29x_kaisha_wx.js）も景色に：暖冬は雪なし・厳冬は雪の地方が広がる、長梅雨は6〜7月に雨、猛暑は強い日ざし、桜の早い・遅い */
 function ks3dEnv(pref, m, wxOver) {
   const mo = calMonth(m);
   const P = KS_PREFS[pref];
-  const snowy = !!P && (P.risk.sn || 0) >= 2;
-  const tint = mo === 3 || mo === 4 ? 'sakura' : mo === 10 || mo === 11 ? 'koyo' : mo === 12 || mo <= 2 ? (snowy ? 'snow' : 'bare') : mo >= 6 && mo <= 8 ? 'summer' : '';
+  const sn = P ? P.risk.sn || 0 : 0;
+  const ev = typeof ksWxAt === 'function' && G && G.mode === 'kaisha' ? ksWxAt(m) : [];
+  const has = (s, v) => ev.some(e => e.s === s && e.v === v);
+  const winter = mo === 12 || mo <= 2;
+  const snowy = has('winter', 'warm') ? sn >= 3 : has('winter', 'cold') ? sn >= 1 : sn >= 2;
+  let tint = mo === 3 || mo === 4 ? 'sakura' : mo === 10 || mo === 11 ? 'koyo' : winter ? (snowy ? 'snow' : 'bare') : mo >= 6 && mo <= 8 ? 'summer' : '';
+  if (tint === 'sakura' && has('sakura', 'early') && mo === 4) tint = ''; // 葉桜
+  if (tint === 'sakura' && has('sakura', 'late') && mo === 3) tint = 'bare'; // まだ咲かない
+  const rainy = (mo === 6 || mo === 7) && has('tsuyu', 'long');
   const dis = G && G.loc && G.loc.dis ? G.loc.dis.find(x => x.pref === +pref && x.m >= m - 1 && x.m <= m) : null; // 締めたばかりの月の災害
-  let wx = dis ? ({ sn: 'snow', ty: 'storm', fl: 'rain', eq: 'quake' }[dis.k] || null) : tint === 'snow' ? 'flurry' : null;
-  if (wxOver !== undefined) wx = wxOver || (tint === 'snow' ? 'flurry' : null);
-  return { mo, tint, snowy, wx, dis: wxOver !== undefined ? null : dis };
+  let wx = dis ? ({ sn: 'snow', ty: 'storm', fl: 'rain', eq: 'quake' }[dis.k] || null) : tint === 'snow' ? 'flurry' : rainy ? 'rain' : null;
+  if (wxOver !== undefined) wx = wxOver || (tint === 'snow' ? 'flurry' : rainy ? 'rain' : null);
+  return { mo, tint, snowy, wx, dis: wxOver !== undefined ? null : dis, ev, heat: mo >= 7 && mo <= 9 && has('summer', 'hot') };
 }
 function ks3dTreeHex(x, z) {
   const P = K3.P, t = K3.env ? K3.env.tint : '', h = ks3dHash(x, z);
@@ -714,13 +722,14 @@ function ks3dSmokeStep(g, t) {
 function ks3dCarG(R) { const g = new K3.T.Group(); K3G.car(g, 0, 0, 0); R.add(g); return g; }
 function ks3dDriveStep(o, t) {
   const u = o.userData, p = (t * u.spd + u.ph) % 1;
-  o.position.set(u.x, 0, u.z0 + (u.z1 - u.z0) * p);
+  if (u.x0 !== undefined) o.position.set(u.x0 + (u.x1 - u.x0) * p, 0, u.z0 + (u.z1 - u.z0) * p);
+  else o.position.set(u.x, 0, u.z0 + (u.z1 - u.z0) * p);
 }
 /* 災害のあとの雨・雪（雪は点の粒、雨は短い線を降らせる） */
 function ks3dWeather(R, kind, W, D) {
   const T = K3.T;
   const snow = kind === 'snow' || kind === 'flurry';
-  const n = kind === 'flurry' ? 260 : kind === 'snow' ? 700 : 760, H = 9;
+  const n = Math.round((kind === 'flurry' ? 260 : kind === 'snow' ? 700 : 760) * clamp((W + 7) * (D + 7) / 420, 1, 4)), H = 9;
   const per = snow ? 1 : 2;
   const pos = new Float32Array(n * 3 * per), base = new Float32Array(n * 2), ph = new Float32Array(n);
   for (let i = 0; i < n; i++) { base[i * 2] = (ks3dHash(i, 1) - 0.5) * (W + 7); base[i * 2 + 1] = (ks3dHash(i, 2) - 0.5) * (D + 7); ph[i] = ks3dHash(i, 3); }
@@ -753,8 +762,9 @@ function ks3dApplyLight() {
   K3.hemi.color.set(n ? '#7e93c4' : '#ffffff');
   K3.hemi.groundColor.set(n ? '#1a2030' : '#8a9a92');
   K3.hemi.intensity = n ? 0.42 : wet ? 1.3 : 1.7;
-  K3.sun.color.set(n ? '#a9b8ff' : '#fff6e8');
-  K3.sun.intensity = n ? 0.5 : wet ? 1.0 : 2.4;
+  const heat = !n && !wet && K3.env && K3.env.heat; // 猛暑の強い日ざし
+  K3.sun.color.set(n ? '#a9b8ff' : heat ? '#ffeccc' : '#fff6e8');
+  K3.sun.intensity = n ? 0.5 : wet ? 1.0 : heat ? 2.8 : 2.4;
 }
 
 /* 1つの施設の模型（ksFacilities の f から） */
@@ -762,7 +772,7 @@ function ks3dFacModel(f, mini) {
   const T = K3.T, P = K3.P;
   const g = new T.Group();
   const act = f.act ?? 0.7;
-  const o = { s: f.scale || 1, cond: f.cond, over: f.since > f.life && f.kind !== 'land', acc: f.mine === false ? P.subAcc : P.accent, mini, veh: f.veh, act, tops: [] };
+  const o = { s: f.scale || 1, cond: f.cond, over: f.since > f.life && f.kind !== 'land', acc: f.rv ? P.rival : f.mine === false ? P.subAcc : P.accent, mini, veh: f.veh, act, tops: [] };
   // 夜の窓の明かり・駐車場の車は、忙しさで（建物を組み立てるあいだだけ使う）
   K3.curLit = act < 0.35 ? 1 : act < 0.8 ? 2 : 3;
   K3.curFill = clamp(0.12 + 0.72 * act, 0.08, 1);
@@ -900,82 +910,7 @@ function ks3dBuildJapan(facs) {
   K3.bounds = { cx: 0, cz: 0.2, r: 9 };
   ks3dLightFit(13);
 }
-/* 拠点（1つの都道府県の施設を区画に並べる） */
-function ks3dBuildSite(p, facs) {
-  const T = K3.T, P = K3.P;
-  ks3dClear();
-  const R = K3.root;
-  const list = facs.filter(f => f.cc === 'jp' && f.pref === p).sort((a, b) => (b.hq ? 1 : 0) - (a.hq ? 1 : 0) || (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.value - a.value);
-  // 店がとても多いときは、24店まで模型にして、残りは数だけ
-  const stores = list.filter(f => f.store);
-  const shown = list.filter(f => !f.store).concat(stores.slice(0, 24));
-  const hidden = stores.length - Math.min(24, stores.length);
-  const wet = new Set(['port', 'fishery']);
-  const items = shown.map(f => { const m = ks3dFacModel(f, false); const bb = new T.Box3().setFromObject(m); const sz = bb.getSize(new T.Vector3()); const c = bb.getCenter(new T.Vector3()); return { f, m, w: sz.x + 1.1, d: sz.z + 1.1, h: sz.y, cx: c.x, cz: c.z }; });
-  const dry = items.filter(x => !wet.has(x.f.kind)), sea = items.filter(x => wet.has(x.f.kind));
-  // 区画に並べる（棚に詰めるように、行の幅の上限まで）
-  const area = sum(items, x => x.w * x.d);
-  const maxW = Math.max(9, Math.sqrt(area) * 1.5);
-  const roadW = 0.9;
-  let x = 0, z = 0, rowD = 0, W = 0;
-  const rows = [];
-  let row = [];
-  const place = (arr) => {
-    for (const it of arr) {
-      if (x > 0 && x + it.w > maxW) { rows.push({ items: row, z, d: rowD }); z += rowD + roadW; x = 0; rowD = 0; row = []; }
-      it.x = x + it.w / 2; it.z = z; x += it.w + 0.2; rowD = Math.max(rowD, it.d); W = Math.max(W, x); row.push(it);
-    }
-  };
-  place(dry);
-  if (sea.length) { if (row.length) { rows.push({ items: row, z, d: rowD }); z += rowD + roadW; x = 0; rowD = 0; row = []; } place(sea); }
-  if (row.length) rows.push({ items: row, z, d: rowD });
-  const D = z + rowD;
-  const ox = -W / 2, oz = -D / 2;
-  // 地面・道路・海
-  K3G.box(R, W + 5, 0.2, D + 5 + (sea.length ? 2.2 : 0), ks3dGroundHex(), 0, -0.2, sea.length ? 1.1 : 0, { cast: false });
-  for (const r of rows) {
-    for (const it of r.items) {
-      const cx = ox + it.x, cz = oz + r.z + r.d / 2;
-      K3G.pave(R, it.w - 0.2, r.d, P.lot, cx, cz, -0.005);
-      it.m.position.set(cx - it.cx, 0, cz - it.cz + (r.d - it.d) / 2 * 0);
-      R.add(it.m);
-    }
-    if (r !== rows[rows.length - 1]) { K3G.pave(R, W + 3, roadW, P.road, 0, oz + r.z + r.d + roadW / 2, -0.004); for (let i = 0; i < (W + 3) / 0.6; i++) K3G.box(R, 0.28, 0.005, 0.04, P.line, -W / 2 - 1.5 + i * 0.6 + 0.15, 0.02, oz + r.z + r.d + roadW / 2, { cast: false }); }
-  }
-  K3G.pave(R, roadW, D + 3, P.road, ox - 1.2, 0, -0.004);
-  if (sea.length) K3G.box(R, W + 5, 0.06, 3.2, P.water, 0, -0.08, -oz + 0.4 + 1.6, { cast: false });
-  // 木
-  for (let i = 0; i < Math.round((W + D) * 1.2); i++) { const t = i * 0.618 % 1, side = i % 4; const tx = side < 2 ? ox - 2.0 + (side ? W + 4 : 0) : ox - 1.6 + t * (W + 3.2); const tz = side < 2 ? oz - 1.6 + t * (D + 3.2) : (side === 2 ? oz - 2.0 : -oz + (sea.length ? 0 : 2.0)); if (side === 3 && sea.length) continue; K3G.tree(R, tx, tz, 0.9 + (i % 3) * 0.15); }
-  // 模型をまとめて、選べるように
-  for (const it of items) {
-    ks3dBake(it.m);
-    it.m.traverse(o => { if (o.isMesh) { o.userData.fid = it.f.id; K3.picks.push(o); } if (o.userData.anim) K3.anims.push(o); });
-    const st = ksFacCondLabel(it.f);
-    const top = new T.Vector3(it.m.position.x + it.cx, Math.min(it.h, 7) + 0.35, it.m.position.z + it.cz);
-    const nm = it.f.hq ? (it.f.mine === false ? `${it.f.co}の本社` : '本社') : it.f.store ? it.f.n : it.f.kind === 'land' ? '自社の土地' : (it.f.mine === false ? it.f.co : '') + KS_FAC_KINDS[it.f.kind].n.split('・')[0];
-    ks3dAddLabel(`<b>${esc(nm)}</b>${it.f.k > 1 ? `<span>${fmtNum(it.f.k, 0)}店</span>` : ''}${st[1] === 'bad' || st[1] === 'warn' ? `<em class="${st[1]}">${esc(st[0])}</em>` : ''}`, top, { pri: (it.f.id === (UI.k3d && UI.k3d.sel) ? 100 : 0) + (it.f.hq ? 30 : 0) + it.f.scale * 5, fid: it.f.id, cls: it.f.id === (UI.k3d && UI.k3d.sel) ? 'sel' : '' });
-    it.top = top;
-  }
-  if (hidden > 0) ks3dAddLabel(`<span>ほか ${fmtNum(hidden, 0)}か所の店</span>`, new T.Vector3(ox + W - 1, 0.5, -oz + 0.6), { pri: 1 });
-  // 数字と連動する動き：煙突の煙（稼働率）・左の道を走るトラックと車（忙しさ）・災害のあとの雨や雪
-  for (const it of items) for (const [tx, ty, tz] of it.m.userData.tops || []) { const sm = ks3dSmoke(it.m, tx, ty, tz, it.m.userData.act); if (sm) K3.anims.push(sm); }
-  const flow = sum(items, it => (KS_3D_TRAFFIC[it.f.kind] || 0) * (it.f.act ?? 0.7) * Math.min(3, it.f.k || 1) ** 0.5);
-  const nV = clamp(Math.round(flow), items.length ? 1 : 0, 6);
-  for (let i = 0; i < nV; i++) {
-    const down = i % 2 === 0, car = i % 3 === 2;
-    const v = car ? ks3dCarG(R) : K3G.truck(R, 0, 0, 0);
-    v.rotation.y = down ? -Math.PI / 2 : Math.PI / 2;
-    Object.assign(v.userData, { anim: 'drive', x: ox - 1.2 + (down ? -0.2 : 0.2), z0: down ? -D / 2 - 1.4 : D / 2 + 1.4, z1: down ? D / 2 + 1.4 : -D / 2 - 1.4, ph: i / nV, spd: 0.05 + (i % 3) * 0.012 });
-    ks3dDriveStep(v, 0.4);
-    K3.anims.push(v);
-  }
-  const env = K3.env || {};
-  if (['rain', 'storm', 'snow', 'flurry'].includes(env.wx)) K3.anims.push(ks3dWeather(R, env.wx, W, D));
-  K3.items = items;
-  K3.bounds = { cx: 0, cz: sea.length ? 0.6 : 0, r: Math.max(5, Math.hypot(W, D) / 2 + 1.5) };
-  ks3dLightFit(K3.bounds.r + 3);
-  ks3dSelRing();
-}
+/* 拠点（1つの都道府県の施設）は、町の地図の区画に置く：29w_kaisha_3d_town.js の ks3dBuildSite */
 /* 選んだ施設の足もとの輪 */
 function ks3dSelRing() {
   const T = K3.T;
@@ -1069,12 +1004,12 @@ function ks3dSnapshot(facs, pref, m, wx, w = 480, h = 300) {
     K3.env = ks3dEnv(pref, m, wx);
     K3.night = false;
     if (UI.k3d) UI.k3d.sel = null;
-    ks3dBuildSite(pref, facs);
+    ks3dBuildSite(pref, facs, { hist: true });
     const fit = ks3dFit(ks3dSitePts(), 0.62, 0.72, 0.86, w / h);
     const cam = new T.PerspectiveCamera(38, w / h, 0.1, 400);
     cam.position.copy(fit.pos); cam.lookAt(fit.tgt);
     const bg = ['rain', 'storm', 'snow'].includes(K3.env.wx) ? ks3dMix(K3.P.bg, K3.P.dark ? '#2a3238' : '#9aa6ad', 0.45) : K3.P.bg;
-    K3.scene.background = new T.Color(bg); K3.scene.fog = new T.Fog(bg, 60, 160);
+    K3.scene.background = new T.Color(bg); K3.scene.fog = new T.Fog(bg, Math.max(60, fit.d * 1.3), Math.max(60, fit.d * 1.3) + 110);
     ks3dApplyLight();
     for (const o of K3.anims) { const an = o.userData.anim; if (an === 'smoke') ks3dSmokeStep(o, 0.37); else if (an === 'wx') ks3dWxStep(o, 0.5); }
     const pr = r.getPixelRatio();
@@ -1389,19 +1324,21 @@ function ks3dMount(facs) {
   const he = st.hist && typeof ksHistById === 'function' ? ksHistById(st.hist) : null;
   K3.env = he ? ks3dEnv(st.pref, he.m, he.wx || null) : ks3dEnv(st.mode === 'site' ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m);
   K3.night = !!UI.k3dNight;
-  const key = JSON.stringify([st.mode, st.mode === 'site' ? st.pref : 0, he ? he.id : 0, K3.env.tint, K3.env.wx, K3.night, facs.map(f => [f.id, f.kind, f.pref, f.stage, f.work ? f.work.kind : 0, Math.round(f.cond * 20), f.k, Math.round((f.scale || 1) * 10), f.since > f.life ? 1 : 0, f.mine === false ? 1 : 0, Math.round((f.act ?? 0.7) * 5)])]);
+  const key = JSON.stringify([st.mode, st.mode === 'site' ? st.pref : 0, he ? he.id : 0, K3.env.tint, K3.env.wx, K3.env.heat ? 1 : 0, K3.night, facs.map(f => [f.id, f.kind, f.pref, f.stage, f.work ? f.work.kind : 0, Math.round(f.cond * 20), f.k, Math.round((f.scale || 1) * 10), f.since > f.life ? 1 : 0, f.mine === false ? 1 : 0, Math.round((f.act ?? 0.7) * 5)])]);
   const selKey = st.mode === 'site' ? String(st.sel || '') : String(st.pref || '');
   const modeChanged = K3.mode !== st.mode || (st.mode === 'site' && K3.pref !== st.pref) || K3.histId !== (he ? he.id : 0);
   K3.histId = he ? he.id : 0;
   if (key !== K3.key || (st.mode === 'jp' && selKey !== K3.selKey)) {
     K3.key = key;
-    if (st.mode === 'site') ks3dBuildSite(st.pref, facs); else ks3dBuildJapan(facs);
+    if (st.mode === 'site') ks3dBuildSite(st.pref, facs, { hist: !!he }); else ks3dBuildJapan(facs);
     let bg = st.mode === 'site' ? K3.P.bg : K3.P.sea;
     if (K3.night) bg = st.mode === 'site' ? '#0c1522' : '#0a1626';
     else if (st.mode === 'site' && ['rain', 'storm', 'snow'].includes(K3.env.wx)) bg = ks3dMix(bg, K3.P.dark ? '#2a3238' : '#9aa6ad', 0.45);
     K3.scene.background = new K3.T.Color(bg); K3.scene.fog = new K3.T.Fog(bg, st.mode === 'site' ? 60 : 30, st.mode === 'site' ? 160 : 70);
     ks3dApplyLight();
     if (modeChanged || !K3.viewed) { ks3dView(st.mode, !K3.viewed); K3.viewed = true; }
+    // 町が広いときは、霧を遠くへ（近くの建物がかすまないように）
+    if (st.mode === 'site' && K3.home && K3.scene.fog) { K3.scene.fog.near = Math.max(60, K3.home.d * 1.3); K3.scene.fog.far = K3.scene.fog.near + 110; }
   } else if (selKey !== K3.selKey) ks3dSelRing();
   K3.selKey = selKey;
   K3.mode = st.mode; K3.pref = st.pref;

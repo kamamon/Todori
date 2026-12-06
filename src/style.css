@@ -1629,6 +1629,13 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
 .k3d-lab em.bad { color: var(--shu); }
 .k3d-lab.sel { background: var(--vault); color: var(--on-vault); border-color: var(--vault); z-index: 2; }
 .k3d-lab.sel span, .k3d-lab.sel em { color: var(--on-vault); opacity: .85; }
+.k3d-lab.rv { border-color: var(--shu); border-style: dashed; }
+.k3d-lab.rv b { color: var(--shu); }
+.k3d-lab.rv.sel { background: var(--shu); border-color: var(--shu); border-style: solid; color: #fff; }
+.k3d-lab.rv.sel b, .k3d-lab.rv.sel span, .k3d-lab.rv.sel em { color: #fff; }
+.k3d-lab.place { background: transparent; border: 0; box-shadow: none; padding: 0; font-weight: 700; text-shadow: 0 0 3px var(--sheet), 0 0 6px var(--sheet); }
+.k3d-lab.place::after { display: none; }
+.k3d-lab.place span { margin: 0; color: var(--ink-2); }
 .k3d-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; }
 .k3d-dot.warn { background: var(--warn); }
 .k3d-dot.work { background: var(--brass); box-shadow: 0 0 0 2px var(--brass-soft); }
@@ -1674,3 +1681,76 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
   .k3d-lab { font-size: 11px; padding: 1px 6px 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .k3d-lab, .k3d-hint.off, .k3d-toast { transition: none; } }
+
+/* ---------- 人物の顔と台詞（29y_kaisha_cast.js） ---------- */
+.say { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; }
+.say-face { flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3px var(--rule-strong); background: var(--sheet-2); }
+.say-face svg { display: block; width: 100%; height: 100%; }
+.say-b { position: relative; flex: 1; min-width: 0; background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: 12px; padding: 7px 12px 9px; font-size: 14px; line-height: 1.6; }
+.say-b::before { content: ""; position: absolute; left: -7px; top: 19px; width: 12px; height: 12px; background: var(--sheet); border-left: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); transform: rotate(45deg); }
+.say-who { font-size: 12px; color: var(--ink-3); margin-bottom: 1px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.say-who b { color: var(--ink); font-size: 13px; }
+.say-t p { margin: 0 0 4px; }
+.say-t p:last-child, .say-t ul:last-child { margin-bottom: 0; }
+.say-worry .say-b, .say-worry .say-b::before { border-color: var(--shu); }
+.say-happy .say-b, .say-happy .say-b::before { border-color: var(--vault-2); }
+.say.sm .say-face { width: 46px; height: 46px; }
+.say.sm .say-b::before { top: 14px; }
+.say-row { display: grid; gap: 10px; }
+.say-row .say { margin: 0; }
+@media (max-width: 560px) { .say { gap: 9px; } .say-face { width: 44px; height: 44px; } .say-b { font-size: 13px; padding: 6px 10px 8px; } .say-b::before { top: 13px; } }
+
+/* ---------- 予定（月のカレンダー。29z_kaisha_cal.js） ---------- */
+.c-pay { --c: var(--vault); --cs: var(--vault-soft); }
+.c-tax { --c: var(--brass); --cs: var(--brass-soft); }
+.c-fy { --c: var(--ink-2); --cs: var(--sheet-3); }
+.c-law { --c: var(--warn); --cs: var(--warn-soft); }
+.c-work { --c: var(--s2); --cs: color-mix(in srgb, var(--s2) 14%, var(--sheet)); }
+.c-season { --c: var(--s1); --cs: color-mix(in srgb, var(--s1) 13%, var(--sheet)); }
+.c-rival { --c: var(--shu); --cs: var(--shu-soft); }
+.cal-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.cal-nav b { font-family: var(--f-doc); font-size: 18px; display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-width: 8.5em; }
+.cal-grid { border: 1px solid var(--rule); border-radius: var(--r-m); overflow: hidden; }
+.cal-hd, .cal-body { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-hd div { font-size: 12px; font-weight: 700; text-align: center; padding: 5px 0; color: var(--ink-2); background: var(--sheet-2); border-bottom: 1px solid var(--rule); }
+.cal-hd .sun, .cal-d.sun .cal-n { color: var(--shu); }
+.cal-hd .sat, .cal-d.sat .cal-n { color: var(--s2); }
+.cal-d { min-height: 88px; padding: 4px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-body .cal-d:nth-child(7n) { border-right: 0; }
+.cal-d.pad { background: var(--sheet-2); }
+.cal-n { font-size: 12px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cal-ev { display: block; font-size: 11px; line-height: 1.35; padding: 1px 5px 1px 4px; border-radius: 3px; border-left: 3px solid var(--c); background: var(--cs); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev.big { font-weight: 700; }
+.cal-ev.over { box-shadow: inset 0 0 0 1px var(--shu); }
+.cal-more { font-size: 11px; color: var(--ink-3); }
+.cal-dots { display: none; }
+.cal-dots i, .cal-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 8px; color: var(--ink-2); }
+.cal-legend i { width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.cal-list li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+.cal-list li:last-child { border-bottom: 0; }
+.cal-list .cal-what { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cal-list .cal-ev, .cal-year .cal-ev, .cal-mini .cal-ev { display: inline-block; white-space: normal; font-size: 12px; }
+.cal-amt { font-variant-numeric: tabular-nums; }
+.cal-when { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cal-year li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+.cal-year li:last-child { border-bottom: 0; }
+.cal-year li > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.cal-mini { margin: 0; }
+.cal-mini li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .cal-d { min-height: 46px; padding: 3px; }
+  .cal-d .cal-ev, .cal-d .cal-more { display: none; }
+  .cal-dots { display: flex; gap: 2px; flex-wrap: wrap; }
+  .cal-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+
+/* ---------- 表の行から推移のグラフへ（23c_kaisha_trend.js） ---------- */
+tr.trow { cursor: pointer; }
+tr.trow:hover > td { background: color-mix(in srgb, var(--vault) 6%, transparent); }
+.trend-b { display: inline-grid; place-items: center; width: 22px; height: 18px; margin-left: 6px; padding: 0; vertical-align: -3px; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); color: var(--ink-3); cursor: pointer; opacity: .55; }
+.trend-b svg { width: 14px; height: 11px; }
+tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault); border-color: var(--vault); }
+.trend-tbl { margin-top: 10px; }
+.trend-tbl summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+@media (hover: none) { .trend-b { opacity: .8; } }

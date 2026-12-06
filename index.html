@@ -1642,6 +1642,13 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
 .k3d-lab em.bad { color: var(--shu); }
 .k3d-lab.sel { background: var(--vault); color: var(--on-vault); border-color: var(--vault); z-index: 2; }
 .k3d-lab.sel span, .k3d-lab.sel em { color: var(--on-vault); opacity: .85; }
+.k3d-lab.rv { border-color: var(--shu); border-style: dashed; }
+.k3d-lab.rv b { color: var(--shu); }
+.k3d-lab.rv.sel { background: var(--shu); border-color: var(--shu); border-style: solid; color: #fff; }
+.k3d-lab.rv.sel b, .k3d-lab.rv.sel span, .k3d-lab.rv.sel em { color: #fff; }
+.k3d-lab.place { background: transparent; border: 0; box-shadow: none; padding: 0; font-weight: 700; text-shadow: 0 0 3px var(--sheet), 0 0 6px var(--sheet); }
+.k3d-lab.place::after { display: none; }
+.k3d-lab.place span { margin: 0; color: var(--ink-2); }
 .k3d-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; }
 .k3d-dot.warn { background: var(--warn); }
 .k3d-dot.work { background: var(--brass); box-shadow: 0 0 0 2px var(--brass-soft); }
@@ -1687,6 +1694,79 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
   .k3d-lab { font-size: 11px; padding: 1px 6px 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .k3d-lab, .k3d-hint.off, .k3d-toast { transition: none; } }
+
+/* ---------- 人物の顔と台詞（29y_kaisha_cast.js） ---------- */
+.say { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; }
+.say-face { flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3px var(--rule-strong); background: var(--sheet-2); }
+.say-face svg { display: block; width: 100%; height: 100%; }
+.say-b { position: relative; flex: 1; min-width: 0; background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: 12px; padding: 7px 12px 9px; font-size: 14px; line-height: 1.6; }
+.say-b::before { content: ""; position: absolute; left: -7px; top: 19px; width: 12px; height: 12px; background: var(--sheet); border-left: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); transform: rotate(45deg); }
+.say-who { font-size: 12px; color: var(--ink-3); margin-bottom: 1px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.say-who b { color: var(--ink); font-size: 13px; }
+.say-t p { margin: 0 0 4px; }
+.say-t p:last-child, .say-t ul:last-child { margin-bottom: 0; }
+.say-worry .say-b, .say-worry .say-b::before { border-color: var(--shu); }
+.say-happy .say-b, .say-happy .say-b::before { border-color: var(--vault-2); }
+.say.sm .say-face { width: 46px; height: 46px; }
+.say.sm .say-b::before { top: 14px; }
+.say-row { display: grid; gap: 10px; }
+.say-row .say { margin: 0; }
+@media (max-width: 560px) { .say { gap: 9px; } .say-face { width: 44px; height: 44px; } .say-b { font-size: 13px; padding: 6px 10px 8px; } .say-b::before { top: 13px; } }
+
+/* ---------- 予定（月のカレンダー。29z_kaisha_cal.js） ---------- */
+.c-pay { --c: var(--vault); --cs: var(--vault-soft); }
+.c-tax { --c: var(--brass); --cs: var(--brass-soft); }
+.c-fy { --c: var(--ink-2); --cs: var(--sheet-3); }
+.c-law { --c: var(--warn); --cs: var(--warn-soft); }
+.c-work { --c: var(--s2); --cs: color-mix(in srgb, var(--s2) 14%, var(--sheet)); }
+.c-season { --c: var(--s1); --cs: color-mix(in srgb, var(--s1) 13%, var(--sheet)); }
+.c-rival { --c: var(--shu); --cs: var(--shu-soft); }
+.cal-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.cal-nav b { font-family: var(--f-doc); font-size: 18px; display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-width: 8.5em; }
+.cal-grid { border: 1px solid var(--rule); border-radius: var(--r-m); overflow: hidden; }
+.cal-hd, .cal-body { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-hd div { font-size: 12px; font-weight: 700; text-align: center; padding: 5px 0; color: var(--ink-2); background: var(--sheet-2); border-bottom: 1px solid var(--rule); }
+.cal-hd .sun, .cal-d.sun .cal-n { color: var(--shu); }
+.cal-hd .sat, .cal-d.sat .cal-n { color: var(--s2); }
+.cal-d { min-height: 88px; padding: 4px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-body .cal-d:nth-child(7n) { border-right: 0; }
+.cal-d.pad { background: var(--sheet-2); }
+.cal-n { font-size: 12px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cal-ev { display: block; font-size: 11px; line-height: 1.35; padding: 1px 5px 1px 4px; border-radius: 3px; border-left: 3px solid var(--c); background: var(--cs); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev.big { font-weight: 700; }
+.cal-ev.over { box-shadow: inset 0 0 0 1px var(--shu); }
+.cal-more { font-size: 11px; color: var(--ink-3); }
+.cal-dots { display: none; }
+.cal-dots i, .cal-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 8px; color: var(--ink-2); }
+.cal-legend i { width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.cal-list li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+.cal-list li:last-child { border-bottom: 0; }
+.cal-list .cal-what { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cal-list .cal-ev, .cal-year .cal-ev, .cal-mini .cal-ev { display: inline-block; white-space: normal; font-size: 12px; }
+.cal-amt { font-variant-numeric: tabular-nums; }
+.cal-when { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cal-year li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+.cal-year li:last-child { border-bottom: 0; }
+.cal-year li > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.cal-mini { margin: 0; }
+.cal-mini li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .cal-d { min-height: 46px; padding: 3px; }
+  .cal-d .cal-ev, .cal-d .cal-more { display: none; }
+  .cal-dots { display: flex; gap: 2px; flex-wrap: wrap; }
+  .cal-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+
+/* ---------- 表の行から推移のグラフへ（23c_kaisha_trend.js） ---------- */
+tr.trow { cursor: pointer; }
+tr.trow:hover > td { background: color-mix(in srgb, var(--vault) 6%, transparent); }
+.trend-b { display: inline-grid; place-items: center; width: 22px; height: 18px; margin-left: 6px; padding: 0; vertical-align: -3px; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); color: var(--ink-3); cursor: pointer; opacity: .55; }
+.trend-b svg { width: 14px; height: 11px; }
+tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault); border-color: var(--vault); }
+.trend-tbl { margin-top: 10px; }
+.trend-tbl summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+@media (hover: none) { .trend-b { opacity: .8; } }
 
 </style>
 </head>
@@ -29746,7 +29826,8 @@ function ksAdvance() {
   for (const u of ksActiveUnits()) {
     const S = ksS(u);
     G.curU = u.id;
-    const r = KS_ENGINE[S.eng].month(u, Object.assign({}, ctx, { season: S.season[ctx.si] })) || {};
+    // 季節の型に、ライバルの値下げと季節の出来事（猛暑・長梅雨など）の分を掛ける（29x_kaisha_rival.js・29x_kaisha_wx.js）
+    const r = KS_ENGINE[S.eng].month(u, Object.assign({}, ctx, { season: S.season[ctx.si] * (typeof ksDemandAdj === 'function' ? ksDemandAdj(u, m) : 1) })) || {};
     G.curU = null;
     u.kpi = r.kpi || {};
     res.kpiU[u.id] = u.kpi;
@@ -31156,7 +31237,9 @@ KS_ENGINE.shop = {
       // まとまり（k 店）の1店の近くなら、まとまり全体の客数は 7%÷k だけ減る
       const s = wpick(open, open.map(ksStoreK)), k = ksStoreK(s);
       s.comp = (s.comp || 1) * (1 - 0.07 / k);
-      ksNews(k > 1 ? `${ksUName(u)}：${s.n}（${fmtNum(k, 0)}店）のうち1店の近くに競合店が開店。その店の客数が7%ほど減りそうです` : `${ksUName(u)}：${s.n}の近くに競合店が開店。客数が7%ほど減りそうです`, 'bad');
+      const rv = typeof ksRivalOpen === 'function' ? ksRivalOpen(u, s, 0.07 / k) : null; // ライバルの一覧と3Dマップに
+      const rn = rv ? `「${rv.n}」` : '';
+      ksNews(k > 1 ? `${ksUName(u)}：${s.n}（${fmtNum(k, 0)}店）のうち1店の近くに競合店${rn}が開店。その店の客数が7%ほど減りそうです` : `${ksUName(u)}：${s.n}の近くに競合店${rn}が開店。客数が7%ほど減りそうです`, 'bad');
     }
     return { mgAdj, kpi: { cust, spend, sales, gpr: P.svc ? 1 : op.markup - wasteRate, invDays: op.invDays, waste, wasteRate, cap, n } };
   },
@@ -32674,7 +32757,7 @@ function ksTabBadge(id) {
 /* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
  * ここにない画面（あとから足したもの）は「経営」の最後に入る */
 const KS_TAB_GROUPS = [
-  ['経営', ['k_dash', 'k_news', 'k_hist']],
+  ['経営', ['k_dash', 'k_cal', 'k_news', 'k_hist']],
   ['現場', ['k_ops', 'k_map', 'k_law']],
   ['人と組織', ['k_hr', 'k_org']],
   ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
@@ -32899,6 +32982,7 @@ KS_SCREENS.k_dash = () => {
   const lastHtml = last ? `${ksMgTable(last.mg, last.m)}<p class="note">月次決算は毎月の損益の速報です。減価償却費は月割の見込み、在庫は帳簿の数字で計算しています。正式な数字は3月末の決算整理で確定します。</p>` : '<div class="empty">まだ締めた月はありません</div>';
   return `<div class="row between" style="align-items:flex-end;margin-bottom:12px"><div><h1 class="h1">社長室</h1><p class="lead" style="margin:0">${esc(G.coName)}は${G.founded}年創業、${esc(I.label)}の会社。${G.closing ? '決算整理の途中です。' : calMonth(G.m) === 3 ? '今月末で今期が終わり、決算になります。' : `今期の決算（3月末）まであと${(15 - calMonth(G.m)) % 12 + 1}か月です。`}</p></div>${btn('この業種のお金の流れ', 'kGo', { tab: 'k_learn' }, 'ghost sm')}</div>
   ${ksHealthHtml()}
+  ${typeof ksBantoBrief === 'function' ? ksBantoBrief() : ''}
   <div class="grid g-side"><div class="stack">
     ${panel('今月やること', ksInboxHtml(inbox), { flush: true, aside: `${ymLabel(G.m)}` })}
     ${panel(last ? `${ymLabel(last.m)}の月次決算` : '月次決算', lastHtml, { aside: last ? btn('月次推移', 'kGoFs', { v: 'month' }, 'ghost sm') : '' })}
@@ -32906,6 +32990,7 @@ KS_SCREENS.k_dash = () => {
     ${charts}
   </div><div class="stack">
     ${panel('銀行の格付', `<div class="row" style="gap:14px;align-items:center"><div class="gradebig">${g || '―'}</div><div class="small">${ksGradeText(g)}${G.gradeHist.length > 1 ? `<br><span class="muted">格付の推移：${G.gradeHist.slice(-5).map(x => x.g).join(' → ')}</span>` : ''}</div></div><div class="row" style="margin-top:10px">${btn('銀行から見た決算書', 'kGo', { tab: 'k_bank', sec: 'view' }, 'sm')}${btn('融資を申し込む', 'kLoanNew', {}, 'sm')}</div>`)}
+    ${typeof ksCalDashCard === 'function' ? ksCalDashCard() : ''}
     ${typeof ks3dDashCard === 'function' ? ks3dDashCard() : ''}
     ${panel('会社の概要', prof)}
     ${panel('最近の出来事', newsHtml, { flush: true, aside: btn('すべて', 'tab', { tab: 'k_news' }, 'ghost sm') })}
@@ -32927,7 +33012,8 @@ function ksCfTable() {
   let body = `<tr class="sum"><td>月初の現預金</td>${cols.map(c => `<td class="${c.fc ? 'fc' : ''}">${fmtK(c.begin)}</td>`).join('')}</tr>`;
   for (const [k, name, sign] of KS_CF_ROWS) {
     if (sign === null) { body += `<tr class="head"><td colspan="${cols.length + 1}">${name}</td></tr>`; continue; }
-    body += `<tr class="i1"><td>${name}</td>${cols.map(c => cell(c, c.r[k] || 0)).join('')}</tr>`;
+    const tr = typeof ksTrendRow === 'function';
+    body += `<tr class="i1${tr ? ' trow' : ''}"${tr ? ksTrendRow('cf|' + k) : ''}><td>${name}${tr ? ksTrendBtn('cf|' + k, name) : ''}</td>${cols.map(c => cell(c, c.r[k] || 0)).join('')}</tr>`;
   }
   body += `<tr class="sum"><td>収支</td>${cols.map(c => cell(c, c.net)).join('')}</tr>`;
   body += `<tr class="grand"><td>月末の現預金</td>${cols.map(c => `<td class="${c.fc ? 'fc' : ''}${c.end < 0 ? ' neg' : ''}">${fmtK(c.end)}${c.short ? ' ⚠' : ''}</td>`).join('')}</tr>`;
@@ -32993,7 +33079,8 @@ KS_SCREENS.k_bank = () => {
 function ksPLRows(cur, prev) {
   const rows = [];
   const val = (st, f) => (st ? f(st.pl) : null);
-  const R = (label, f, cls = 'i1', tk = '', ded = false) => rows.push({ label, c: val(cur, f), p: val(prev, f), cls, tk, ded });
+  // f は期の損益から金額を取り出す関数、mk は月次の記録の科目（行を押すと推移のグラフ。23c_kaisha_trend.js）
+  const R = (label, f, cls = 'i1', tk = '', ded = false, mk = null) => rows.push({ label, c: val(cur, f), p: val(prev, f), cls, tk, ded, f, mk, src: 'pl' });
   const H = (label, cls) => rows.push({ label, head: true, cls });
   const union = key => { const s = new Set(); for (const st of [prev, cur]) if (st) for (const [k] of st.pl[key]) s.add(k); return KS_KEYS.filter(k => s.has(k)); };
   const item = (key, k) => pl => { const e = pl[key].find(x => x[0] === k); return e ? e[1] : 0; };
@@ -33003,7 +33090,7 @@ function ksPLRows(cur, prev) {
   const onlyCon = kinds.length === 1 && kinds[0] === 'con';
   const multi = kinds.length > 1;
   const v = (kd, f) => pl => { const o = K(pl, kd); return o ? Math.round(f(o)) : 0; };
-  R(`Ⅰ ${ksSalesName()}`, p => p.sales, 'sum', onlyCon ? 'conRev' : 'sales');
+  R(`Ⅰ ${ksSalesName()}`, p => p.sales, 'sum', onlyCon ? 'conRev' : 'sales', false, 'mg:sales');
   H(`Ⅱ ${onlyCon ? '完成工事原価' : '売上原価'}`);
   for (const kd of kinds) {
     if (multi) H(`（${KS_COGS_KINDS[kd]}）`, 'subhead');
@@ -33034,20 +33121,20 @@ function ksPLRows(cur, prev) {
     }
     if (multi) R(`${KS_COGS_KINDS[kd]} 計`, v(kd, o => o.total), 'i2');
   }
-  R(onlyCon ? '完成工事原価' : '売上原価', p => p.cogs, 'sum', onlyCon ? 'conCost' : 'cogs');
-  R(onlyCon ? '完成工事総利益' : '売上総利益', p => p.gp, 'sum', 'gp');
+  R(onlyCon ? '完成工事原価' : '売上原価', p => p.cogs, 'sum', onlyCon ? 'conCost' : 'cogs', false, 'mg:cogs');
+  R(onlyCon ? '完成工事総利益' : '売上総利益', p => p.gp, 'sum', 'gp', false, 'mg:gp');
   H('Ⅲ 販売費及び一般管理費');
-  for (const k of union('sgaItems')) R(ksAcctName(k), item('sgaItems', k), 'i1', KS_ACCT[k].tk);
-  R('販売費及び一般管理費 合計', p => p.sga, 'sum', 'sga');
-  R('営業利益', p => p.opi, 'sum', 'opi');
+  for (const k of union('sgaItems')) R(ksAcctName(k), item('sgaItems', k), 'i1', KS_ACCT[k].tk, false, 'acct:' + k);
+  R('販売費及び一般管理費 合計', p => p.sga, 'sum', 'sga', false, 'mg:sga');
+  R('営業利益', p => p.opi, 'sum', 'opi', false, 'mg:opi');
   const nk = union('noiItems');
-  if (nk.length) { H('Ⅳ 営業外収益'); for (const k of nk) R(ksAcctName(k), item('noiItems', k), 'i1', KS_ACCT[k].tk); }
+  if (nk.length) { H('Ⅳ 営業外収益'); for (const k of nk) R(ksAcctName(k), item('noiItems', k), 'i1', KS_ACCT[k].tk, false, 'acct:' + k); }
   const ek = union('noeItems');
-  if (ek.length) { H('Ⅴ 営業外費用'); for (const k of ek) R(ksAcctName(k), item('noeItems', k), 'i1', KS_ACCT[k].tk); }
-  R('経常利益', p => p.ord, 'sum', 'ord');
+  if (ek.length) { H('Ⅴ 営業外費用'); for (const k of ek) R(ksAcctName(k), item('noeItems', k), 'i1', KS_ACCT[k].tk, false, 'acct:' + k); }
+  R('経常利益', p => p.ord, 'sum', 'ord', false, 'mg:ord');
   const gk = union('exgItems'), lk = union('exlItems');
-  if (gk.length) { H('Ⅵ 特別利益'); for (const k of gk) R(ksAcctName(k), item('exgItems', k), 'i1', 'extra'); }
-  if (lk.length) { H('Ⅶ 特別損失'); for (const k of lk) R(ksAcctName(k), item('exlItems', k), 'i1', 'extra'); }
+  if (gk.length) { H('Ⅵ 特別利益'); for (const k of gk) R(ksAcctName(k), item('exgItems', k), 'i1', 'extra', false, 'acct:' + k); }
+  if (lk.length) { H('Ⅶ 特別損失'); for (const k of lk) R(ksAcctName(k), item('exlItems', k), 'i1', 'extra', false, 'acct:' + k); }
   R('税引前当期純利益', p => p.pretax, 'sum', 'pretax');
   R('法人税、住民税及び事業税', p => p.tax, 'i1', 'tax');
   R('当期純利益', p => p.ni, 'grand', 'ni');
@@ -33059,7 +33146,7 @@ function ksBSRows(cur, prev) {
   const add = (side, label, f, cls = 'i1', tk = '', always = false) => {
     const c = v(cur, f), p = v(prev, f);
     if (!always && !c && !p) return;
-    rows[side].push({ label, c, p, cls, tk, ded: label === '貸倒引当金' || label === '減価償却累計額' });
+    rows[side].push({ label, c, p, cls, tk, ded: label === '貸倒引当金' || label === '減価償却累計額', f, src: 'bs', eq: ['繰越利益剰余金', '純資産合計', '負債・純資産合計'].includes(label) });
   };
   const H = (side, label) => rows[side].push({ label, head: true });
   const nm = k => ksAcctName(k, 'bs');
@@ -33097,7 +33184,8 @@ function ksStmtTable(rows, heads, unitNote = '千円') {
   const body = rows.map(r => {
     if (r.head) return `<tr class="head${r.cls ? ' ' + r.cls : ''}"><td colspan="${heads.length + 1}">${esc(r.label)}</td></tr>`;
     const vals = heads.length === 2 ? [r.p, r.c] : [r.c];
-    return `<tr class="${r.cls || ''}"><td>${r.tk ? term(esc(r.label), r.tk) : esc(r.label)}</td>${vals.map(v => `<td class="${v < 0 && !r.ded ? 'neg' : ''}">${v === null || v === undefined ? '―' : fmtK(v)}</td>`).join('')}</tr>`;
+    const tk = r.f && r.src && typeof ksTrendReg === 'function' ? ksTrendReg(r.src, r) : null; // 行を押すと推移
+    return `<tr class="${r.cls || ''}${tk ? ' trow' : ''}"${tk ? ksTrendRow(tk) : ''}><td>${r.tk ? term(esc(r.label), r.tk) : esc(r.label)}${tk ? ksTrendBtn(tk, r.label) : ''}</td>${vals.map(v => `<td class="${v < 0 && !r.ded ? 'neg' : ''}">${v === null || v === undefined ? '―' : fmtK(v)}</td>`).join('')}</tr>`;
   }).join('');
   return `<div class="tbl-wrap"><table class="fs"><thead><tr><th>（単位：${unitNote}）</th>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -33161,7 +33249,8 @@ function ksMonthTable(fy) {
   const heads = ms.map(x => `<th>${ymOf(x.m).mo}月</th>`).join('');
   const rows = KS_MG_ROWS.map(([k, name, tk, cls]) => {
     const vals = ms.map(x => ksMgVal(x.mg, k));
-    return `<tr class="${cls}"><td>${term(esc(name || ksSalesName()), tk)}</td>${vals.map(v => `<td class="${v < 0 ? 'neg' : ''}">${fmtK(v)}</td>`).join('')}<td><b>${fmtK(sum(vals))}</b></td></tr>`;
+    const tr = typeof ksTrendRow === 'function';
+    return `<tr class="${cls}${tr ? ' trow' : ''}"${tr ? ksTrendRow('mg|' + k) : ''}><td>${term(esc(name || ksSalesName()), tk)}${tr ? ksTrendBtn('mg|' + k, name || ksSalesName()) : ''}</td>${vals.map(v => `<td class="${v < 0 ? 'neg' : ''}">${fmtK(v)}</td>`).join('')}<td><b>${fmtK(sum(vals))}</b></td></tr>`;
   }).join('');
   const st = G.fys[fy];
   const mgOrd = sum(ms, x => x.mg.ord);
@@ -33273,7 +33362,8 @@ function ksTrialBalance() {
     const debitSide = ksDebitNature(k) ? v >= 0 : v < 0;
     const amt = Math.abs(v);
     if (debitSide) td += amt; else tc += amt;
-    rows.push(`<tr><td class="n">${debitSide ? fmtNum(amt) : ''}</td><td>${ksAcctLink(k)} <span class="small muted">${{ A: '資産', C: '資産の控除', L: '負債', E: '純資産', R: '収益', X: '費用' }[KS_ACCT[k].t]}</span></td><td class="n">${debitSide ? '' : fmtNum(amt)}</td></tr>`);
+    const tr = typeof ksTrendRow === 'function';
+    rows.push(`<tr${tr ? ` class="trow"${ksTrendRow('acct|' + k)}` : ''}><td class="n">${debitSide ? fmtNum(amt) : ''}</td><td>${ksAcctLink(k)}${tr ? ksTrendBtn('acct|' + k, ksAcctName(k)) : ''} <span class="small muted">${{ A: '資産', C: '資産の控除', L: '負債', E: '純資産', R: '収益', X: '費用' }[KS_ACCT[k].t]}</span></td><td class="n">${debitSide ? '' : fmtNum(amt)}</td></tr>`);
   }
   return `<div class="tbl-wrap"><table class="t tb"><thead><tr><th class="n">借方残高</th><th>勘定科目</th><th class="n">貸方残高</th></tr></thead><tbody>${rows.join('')}
     <tr class="grand"><td class="n">${fmtNum(td)}</td><td>合計 ${Math.abs(td - tc) < 3 ? tag('貸借一致', 'ok') : tag('不一致', 'bad')}</td><td class="n">${fmtNum(tc)}</td></tr></tbody></table></div>`;
@@ -33366,7 +33456,8 @@ KS_SCREENS.k_budget = () => {
   const rows = va.rows.map(r => {
     const diff = !va.n ? '<td>―</td>' : Math.abs(r.diff) < 5e4 ? '<td class="muted">0</td>' : `<td class="${r.fav ? 'pos' : 'neg'}">${r.fav ? '+' : '△'}${fmtK(Math.abs(r.diff))}</td>`;
     const rate = !va.n || !r.cum || r.cum <= 0 || r.a < 0 ? '―' : fmtPct(r.a / r.cum * 100, 1);
-    return `<tr class="${r.cls === 'grand' ? 'grand' : r.cls === 'sum' ? 'sum' : ''}"><td>${term(r.k === 'sales' ? ksSalesName() : r.name, r.tk)}</td><td>${fmtK(r.year)}</td><td>${va.n ? fmtK(r.cum) : '―'}</td><td class="${r.a < 0 && !r.cost ? 'neg' : ''}">${va.n ? fmtK(r.a) : '―'}</td>${diff}<td>${rate}</td><td>${fmtK(r.outlook)}</td></tr>`;
+    const tr = typeof ksTrendRow === 'function';
+    return `<tr class="${r.cls === 'grand' ? 'grand' : r.cls === 'sum' ? 'sum' : ''}${tr ? ' trow' : ''}"${tr ? ksTrendRow('bud|' + r.k) : ''}><td>${term(r.k === 'sales' ? ksSalesName() : r.name, r.tk)}${tr ? ksTrendBtn('bud|' + r.k, r.k === 'sales' ? ksSalesName() : r.name) : ''}</td><td>${fmtK(r.year)}</td><td>${va.n ? fmtK(r.cum) : '―'}</td><td class="${r.a < 0 && !r.cost ? 'neg' : ''}">${va.n ? fmtK(r.a) : '―'}</td>${diff}<td>${rate}</td><td>${fmtK(r.outlook)}</td></tr>`;
   }).join('');
   const ord = va.rows.find(r => r.k === 'ord'), sales = va.rows.find(r => r.k === 'sales'), gp = va.rows.find(r => r.k === 'gp');
   const cm = [];
@@ -33530,7 +33621,7 @@ MODALS.kMonth = a => {
       <tr><td>借入金の残高</td><td class="n">${fmtYen(x.bal.std + x.bal.ltd)}</td></tr><tr><td>${ksAcctName('ar', 'bs')}</td><td class="n">${fmtYen(x.bal.ar)}</td></tr></tbody></table>
       ${kpiH ? `<h3 class="fsh" style="margin-top:12px">現場の数字</h3>${kpiH}` : ''}</div></div>
     ${(() => { const i = G.months.indexOf(x); const pv = i > 0 ? G.months[i - 1] : null; return pv ? `<h3 class="fsh" style="margin-top:12px">経常利益が変わった理由（${ymOf(pv.m).mo}月 → ${ymOf(x.m).mo}月）</h3>${ksBridgeHtml(pv, x, { width: window.innerWidth >= 1000 ? 820 : undefined, fromLabel: `${ymOf(pv.m).mo}月の経常利益`, toLabel: `${ymOf(x.m).mo}月の経常利益` })}` : ''; })()}
-    <p class="callout" style="margin-top:12px"><b>今月のポイント</b>　${ksMonthTip(x)}</p>
+    ${typeof ksMonthSay === 'function' ? ksMonthSay(x) : `<p class="callout" style="margin-top:12px"><b>今月のポイント</b>　${ksMonthTip(x)}</p>`}
     <h3 class="fsh" style="margin-top:12px">今月の出来事</h3>${news.length ? `<ul class="newslist" style="border:1px solid var(--rule);border-radius:var(--r-m)">${news.map(n => `<li class="${n.k === 'bad' ? 'bad' : n.k === 'good' ? 'good' : ''}"><span class="when">${n.k === 'bank' ? '銀行' : '会社'}</span><span class="what">${esc(n.t)}</span></li>`).join('')}</ul>` : '<p class="muted small">大きな出来事はありませんでした。</p>'}
     <label class="inline small" style="margin-top:12px"><input type="checkbox" data-ch="setting" data-key="monthly" ${UI.settings.monthly ? 'checked' : ''}> 毎月この報告を表示する</label>`;
   return modalFrame(`${ymLabel(x.m)}の月次決算`, body, btn('仕訳帳を見る', 'kJournalFrom', { m: x.m }) + btn('閉じる', 'closeModal', {}, 'primary'), { size: 'wide', sub: `${warekiLabel(x.m)}末の締め` });
@@ -33556,10 +33647,10 @@ MODALS.kLoan = () => {
     if (res.ok) {
       const firstInt = res.amt * res.rate / 1200;
       const prin = L.termM > 12 ? res.amt / L.termM : 0;
-      resHtml = `<div class="callout ok"><b>${B.short}の回答：お貸しできます</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
+      resHtml = `${typeof ksSay === 'function' ? ksSay('bank', `<p><b>${B.short}の回答：お貸しできます</b></p><ul style="margin:4px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`, { bank: L.bank, mood: 'happy' }) : `<div class="callout ok"><b>${B.short}の回答：お貸しできます</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`}
         <div class="grid g2" style="margin-top:10px">${kv([['金額', fmtYen(res.amt)], ['金利', `年${fmtNum(res.rate, 2)}%`], ['返済', L.termM > 12 ? `毎月 ${fmtYen(prin)}（元金均等）＋利息` : `${ymLabel(G.m + L.termM)}に一括（折り返しの相談可）`], ['最初の月の利息', fmtYen(firstInt)], res.fee ? ['信用保証料', `${fmtYen(res.fee)}（借りるときに一括で支払い）`] : null, ['借入後の債務償還年数', isFinite(res.dsyAfter) ? `${fmtNum(res.dsyAfter, 1)}年` : '―']])}${pts}</div>`;
     } else {
-      resHtml = `<div class="callout bad"><b>${B.short}の回答：今回はお貸しできません</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div><div style="margin-top:10px">${pts}</div>`;
+      resHtml = `${typeof ksSay === 'function' ? ksSay('bank', `<p><b>${B.short}の回答：今回はお貸しできません</b></p><ul style="margin:4px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`, { bank: L.bank, mood: 'worry' }) : `<div class="callout bad"><b>${B.short}の回答：今回はお貸しできません</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`}<div style="margin-top:10px">${pts}</div>`;
     }
   }
   const landOk = ksB('land') > 0;
@@ -34158,6 +34249,115 @@ MODALS.kTypeInfo = a => {
   return modalFrame(esc(S.name), ksTypeInfoHtml(S, { ctx: a.ctx }), foot, { size: 'wide', label: S.name });
 };
 
+/* ---- 23c_kaisha_trend.js ---- */
+/* =========================================================
+ *  23c_kaisha_trend.js : 表の行から推移のグラフへ（会社経営モード）
+ *   ・決算書（損益計算書・貸借対照表・月次推移）、帳簿（試算表）、資金繰り表、予算と実績の行を押すと、
+ *     その科目の「月ごと（直近12か月）」と「期ごと（直近5期）」の推移をグラフと表で見られる
+ *   ・月ごとの数字は月次決算（速報）、期ごとの数字は決算書から
+ * ========================================================= */
+
+/* 決算書の行（科目の取り出し方）を、行の名前で覚えておく（画面を描くたびに入れ直す） */
+const KS_TREND = new Map();
+function ksTrendReg(src, r) { const k = `${src}|${r.label}`; KS_TREND.set(k, { label: r.label, src, f: r.f, mk: r.mk, eq: r.eq, tk: r.tk }); return k; }
+/* 行に付ける印（押すと推移。キーボードでも押せる小さなボタン） */
+function ksTrendBtn(k, label) { return `<button type="button" class="trend-b" data-act="kTrend" data-k="${esc(k)}" aria-label="${esc(label)}の推移を見る" title="推移を見る"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 10L5.5 5.5L8.5 8L15 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; }
+function ksTrendRow(k) { return ` data-act="kTrend" data-k="${esc(k)}"`; }
+
+/* 月次の損益（mg）の科目 → 決算書の数字 */
+const KS_TREND_MG_FY = { sales: p => p.sales, cogs: p => p.cogs, gp: p => p.gp, opi: p => p.opi, ord: p => p.ord };
+function ksTrendMgVal(mg, k) { return k === 'sga' ? mg.people + mg.rent + mg.depS + mg.sgaOther : k === 'nonop' ? mg.noi - mg.noe : mg[k]; }
+/* 損益計算書の科目 k の、期の金額（販管費・営業外・特別の明細から） */
+function ksTrendPlAcct(pl, k) {
+  for (const key of ['sgaItems', 'noiItems', 'noeItems', 'exgItems', 'exlItems']) { const e = (pl[key] || []).find(x => x[0] === k); if (e) return e[1]; }
+  return null;
+}
+/* 推移の数字をそろえる → { name, kind: 'flow'|'bal', months: [{ m, v, b? }], fys: [{ fy, v }], note, two } */
+function ksTrendData(key) {
+  const [src, ...rest] = String(key).split('|');
+  const id = rest.join('|');
+  const ms = G.months.slice(-12);
+  const fyl = ksFYList().slice(-5);
+  const out = { name: id, kind: 'flow', months: [], fys: [], note: '' };
+  if (src === 'pl' || src === 'bs') {
+    const R = KS_TREND.get(key);
+    if (!R) return null;
+    out.name = R.label.replace(/^[ⅠⅡⅢⅣⅤⅥⅦ]\s*/, '');
+    out.kind = src === 'bs' ? 'bal' : 'flow';
+    out.fys = fyl.map(fy => ({ fy, v: R.f(src === 'bs' ? G.fys[fy].bs : G.fys[fy].pl) }));
+    if (src === 'bs') {
+      // 月末の残高（期の途中は、その期の経常利益（月次）を純資産に足した見込み）
+      out.months = ms.map(x => { let v = R.f(x.bal); if (R.eq) v += sum(G.months.filter(y => fyOf(y.m) === fyOf(x.m) && y.m <= x.m), y => y.mg.ord); return { m: x.m, v }; });
+      if (R.eq) out.note = '期の途中の純資産は、その期の月次の経常利益を足した見込みです（税金と決算整理の前）。';
+    } else if (R.mk) {
+      const [t, k] = R.mk.split(':');
+      out.months = ms.map(x => ({ m: x.m, v: t === 'mg' ? ksTrendMgVal(x.mg, k) : (x.flow[k] || 0) }));
+    }
+  } else if (src === 'mg') {
+    const nm = (KS_MG_ROWS.find(r => r[0] === id) || [])[1];
+    out.name = id === 'sales' ? ksSalesName() : nm || id;
+    out.months = ms.map(x => ({ m: x.m, v: ksTrendMgVal(x.mg, id) }));
+    if (KS_TREND_MG_FY[id]) out.fys = fyl.map(fy => ({ fy, v: KS_TREND_MG_FY[id](G.fys[fy].pl) }));
+    else out.note = 'この行は月次の管理の数字なので、期ごとの推移は決算書の科目の行で見られます。';
+  } else if (src === 'cf') {
+    const row = KS_CF_ROWS.find(r => r[0] === id);
+    out.name = row ? row[1] : id;
+    out.months = ms.map(x => ({ m: x.m, v: x.cf[id] || 0 }));
+    // 期ごとは、残っている月次の記録の合計（記録のある期だけ）
+    const by = new Map();
+    for (const x of G.months) { const fy = fyOf(x.m); by.set(fy, (by.get(fy) || { v: 0, n: 0 })); const o = by.get(fy); o.v += x.cf[id] || 0; o.n++; }
+    out.fys = [...by.entries()].filter(([fy, o]) => o.n === 12 && G.fys[fy]).slice(-5).map(([fy, o]) => ({ fy, v: o.v }));
+    out.note = '資金繰りは、お金の出入りの実績（月ごと）です。期ごとは、12か月分の記録がそろっている期の合計です。';
+  } else if (src === 'bud') {
+    const bud = G.budget || G.budgetLast;
+    const line = KS_BUD_LINES.find(r => r[0] === id);
+    out.name = id === 'sales' ? ksSalesName() : line ? line[1] : id;
+    const mk = { dep: 'depS', other: 'sgaOther' }[id] || id;
+    if (bud) {
+      out.two = true;
+      for (let i = 0; i < 12; i++) { const m = bud.fy * 12 + i; const x = G.months.find(y => y.m === m); out.months.push({ m, v: x ? ksTrendMgVal(x.mg, mk) : null, b: ksBudgetMonth(bud, id, i) }); }
+    }
+    if (KS_TREND_MG_FY[id]) out.fys = fyl.map(fy => ({ fy, v: KS_TREND_MG_FY[id](G.fys[fy].pl) }));
+  } else if (src === 'acct') {
+    const k = id, A = KS_ACCT[k];
+    if (!A) return null;
+    out.name = ksAcctName(k, A.t === 'R' || A.t === 'X' ? 'pl' : 'bs');
+    const pl = A.t === 'R' || A.t === 'X';
+    out.kind = pl ? 'flow' : 'bal';
+    out.months = ms.map(x => ({ m: x.m, v: pl ? (x.flow[k] || 0) : (A.t === 'C' ? -x.bal[k] : x.bal[k]) }));
+    out.fys = fyl.map(fy => ({ fy, v: pl ? ksTrendPlAcct(G.fys[fy].pl, k) : (A.t === 'C' ? -G.fys[fy].bs[k] : G.fys[fy].bs[k]) })).filter(x => x.v !== null && x.v !== undefined);
+  } else return null;
+  return out;
+}
+/* 増減の文（直近と、その前） */
+function ksTrendSummary(D) {
+  const vs = D.months.filter(x => x.v !== null && x.v !== undefined);
+  if (!vs.length) return '';
+  if (D.kind === 'bal') {
+    const a = vs[vs.length - 1], b = vs[0];
+    return `${ymOf(a.m).mo}月末は<b>${fmtYen(a.v)}</b>${vs.length > 1 ? `（${ymOf(b.m).mo}月末から${a.v >= b.v ? '+' : '−'}${fmtYen(Math.abs(a.v - b.v))}）` : ''}。`;
+  }
+  const tot = sum(vs, x => x.v), mx = vs.reduce((p, x) => (x.v > p.v ? x : p)), mn = vs.reduce((p, x) => (x.v < p.v ? x : p));
+  return `直近${vs.length}か月の合計は<b>${fmtYen(tot)}</b>（月の平均 ${fmtYen(tot / vs.length)}）。いちばん多い月は${ymOf(mx.m).mo}月（${fmtYen(mx.v)}）、少ない月は${ymOf(mn.m).mo}月（${fmtYen(mn.v)}）。`;
+}
+MODALS.kTrend = a => {
+  const D = ksTrendData(a.k);
+  if (!D) return modalFrame('推移', '<div class="empty">この行の推移は見られません</div>', btn('閉じる', 'closeModal', {}, 'primary'));
+  const labels = D.months.map(x => `${ymOf(x.m).mo}月`);
+  let mChart;
+  if (!D.months.length) mChart = '<div class="empty">月次の記録はまだありません</div>';
+  else if (D.two) mChart = lineChart({ labels, height: 190, series: [{ name: '予算', color: 'ink-3', dash: true, values: D.months.map(x => x.b) }, { name: '実績', color: 's1', values: D.months.map(x => x.v) }], title: `${D.name}の予算と実績（月ごと）` });
+  else if (D.kind === 'bal') mChart = lineChart({ labels, height: 190, series: [{ name: D.name, color: 's2', values: D.months.map(x => x.v) }], title: `${D.name}の月末の残高` });
+  else mChart = barChart({ labels, values: D.months.map(x => x.v), name: D.name, color: 's1', height: 180, title: `${D.name}（月ごと）` });
+  const fChart = D.fys.length ? barChart({ labels: D.fys.map(x => ksFyLabel(x.fy)), values: D.fys.map(x => x.v), name: D.name, color: 's2', height: 170, title: `${D.name}（期ごと）` }) : '<div class="empty">決算はまだありません（最初の決算のあとに出ます）</div>';
+  const fyTxt = D.fys.length >= 2 ? (() => { const a = D.fys[D.fys.length - 1].v, b = D.fys[D.fys.length - 2].v; return `<p class="small" style="margin:6px 0 0">${ksFyLabel(D.fys[D.fys.length - 1].fy)}は${fmtYen(a)}、前期より${a >= b ? '+' : '−'}${fmtYen(Math.abs(a - b))}${b ? `（${a >= b ? '+' : '−'}${fmtPct(Math.abs(a - b) / Math.abs(b) * 100, 1)}）` : ''}。</p>`; })() : '';
+  const tbl = `<details class="trend-tbl"><summary>数字の表</summary><div class="tbl-wrap"><table class="t compact"><thead><tr><th>月</th>${D.two ? '<th class="n">予算</th>' : ''}<th class="n">${D.two ? '実績' : D.kind === 'bal' ? '月末の残高' : '金額'}</th></tr></thead><tbody>${D.months.map(x => `<tr><td>${ymLabel(x.m)}</td>${D.two ? `<td class="n">${fmtYen(x.b)}</td>` : ''}<td class="n ${x.v < 0 ? 'neg' : ''}">${x.v === null || x.v === undefined ? '―' : fmtYen(x.v)}</td></tr>`).join('')}${D.fys.map(x => `<tr><td>${ksFyLabel(x.fy)}（${ksFyYear(x.fy)}）</td>${D.two ? '<td></td>' : ''}<td class="n ${x.v < 0 ? 'neg' : ''}">${fmtYen(x.v)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  const body = `<p style="margin:0 0 8px">${ksTrendSummary(D)}</p><h3 class="fsh">${D.two ? '予算と実績（今期の月ごと）' : D.kind === 'bal' ? '月末の残高（直近12か月）' : '月ごと（直近12か月）'}</h3>${mChart}
+    <h3 class="fsh" style="margin-top:12px">期ごと（直近${Math.min(5, D.fys.length) || 5}期の決算）</h3>${fChart}${fyTxt}${tbl}${D.note ? `<p class="note">${esc(D.note)}</p>` : ''}`;
+  return modalFrame(`${esc(D.name)}の推移`, body, btn('閉じる', 'closeModal', {}, 'primary'), { size: 'wide', sub: '月ごとは月次決算（速報）、期ごとは決算書の数字' });
+};
+ACTIONS.kTrend = d => showModal('kTrend', { k: d.k });
+
 /* ---- 24_kaisha_ops.js ---- */
 /* =========================================================
  *  24_kaisha_ops.js : 会社経営モードの「現場」
@@ -34231,7 +34431,7 @@ function ksWhatRun(u, over, months) {
       G.curU = cu.id;
       const si = ksMonthIndex(G.m);
       const h0 = (cu.op.hid || 0) + (cu.op.matHid || 0);
-      const r = E.month(cu, { si, mo: calMonth(G.m), season: S.season[si] }) || {};
+      const r = E.month(cu, { si, mo: calMonth(G.m), season: S.season[si] * (typeof ksDemandAdj === 'function' ? ksDemandAdj(cu, G.m) : 1) }) || {};
       const shrink = Math.max(0, (cu.op.hid || 0) + (cu.op.matHid || 0) - h0);
       cu.kpi = r.kpi || {};
       if (r.afterPayroll) r.afterPayroll();
@@ -35529,6 +35729,7 @@ MODALS.kResult = () => {
   const gb = r.gradeBefore, ga = r.gradeAfter;
   const gtxt = !gb ? '' : ga < gb ? `<span class="pos">${gb} → ${ga} に上がりました</span>` : ga > gb ? `<span class="neg">${gb} → ${ga} に下がりました</span>` : `${ga} のまま`;
   const body = `<div class="row" style="gap:16px;align-items:center;margin-bottom:12px"><div class="gradebig">${ga}</div><div><b>銀行の格付</b> ${gtxt}<div class="small">${ksGradeText(ga)}</div></div></div>
+    ${typeof ksResultSay === 'function' ? ksResultSay(r.fy, st, prev, gb, ga) : ''}
     ${st.bankNote ? `<p class="callout bad">${esc(st.bankNote)}</p>` : ''}
     <table class="t compact"><thead><tr><th></th><th class="n">前期</th><th class="n">今期</th></tr></thead><tbody>
       ${row(ksSalesName(), 'sales', st.pl.sales, prev && prev.pl.sales)}${row('経常利益', 'ord', st.pl.ord, prev && prev.pl.ord)}${row('当期純利益', 'ni', st.pl.ni, prev && prev.pl.ni)}
@@ -36583,7 +36784,7 @@ KS_SCREENS.k_law = () => {
   let body = '';
   if (sec === 'todo') {
     const urgent = (openInsp.length || newAcc.length) ? panel('すぐに対応が要る記録', `<ul class="plain lawurg">${openInsp.map(x => `<li><span>${tag(`期限 ${ymLabel(x.due)}`, 'warn')} ${LAW_AG[x.ag].n}の指摘（${x.finds.filter(f => !f.fixed).length}件）</span>${btn('対応する', 'kInspOpen', { id: x.id }, 'sm primary')}</li>`).join('')}${newAcc.map(a => `<li><span>${tag('労災', 'bad')} ${ymLabel(a.m)}：${esc(a.text)}</span>${btn('対応する', 'kRosaiOpen', { id: a.id }, 'sm primary')}</li>`).join('')}</ul>`) : '';
-    body = `${urgent}
+    body = `${typeof ksLawSay === 'function' ? ksLawSay(tasks, openInsp, newAcc) : ''}${urgent}
       ${panel(`法令で決められたこと（${tasks.filter(x => x.st === 'over').length ? `<span class="neg">期限切れ ${tasks.filter(x => x.st === 'over').length}件</span>` : '期限切れなし'}）`, `${ksLawAllBar()}${need.length ? `<div class="tbl-wrap"><table class="t">${thead}<tbody>${need.map(rowOf).join('')}</tbody></table></div>` : '<div class="empty">期限が近いものはありません。</div>'}
         ${done.length ? `<details class="lawdone"><summary>済んでいるもの（${done.length}件）</summary><div class="tbl-wrap"><table class="t">${thead}<tbody>${done.map(rowOf).join('')}</tbody></table></div></details>` : ''}
         <p class="note">費用は、健康診断なら福利厚生費、点検なら支払手数料や修繕費、講習なら採用教育費として仕訳されます（「帳簿」で確かめられます）。</p>`)}`;
@@ -39114,6 +39315,8 @@ function ksExtMonth(ctx, res) {
   if (typeof ksMapMonth === 'function' && G.loc) ksMapMonth(ctx, res);
   if (typeof ksBldgMonth === 'function') ksBldgMonth(ctx, res); // 建物の工事の完成と、古い建物の修繕費
   if (typeof ksHistMonth === 'function') ksHistMonth(); // 社史（その月の節目）
+  if (typeof ksRivalMonth === 'function') ksRivalMonth(); // ライバル会社（値下げ・競合店の閉店）
+  if (typeof ksWxMonth === 'function') ksWxMonth(); // 季節の出来事の見通し
   if (typeof ksLaw2Month === 'function' && G.law) ksLaw2Month(ctx, res);
   if (typeof ksEvt2Month === 'function') ksEvt2Month(ctx, res);
   if (typeof ksDeptMonth === 'function' && G.org && G.org.nodes.length) ksDeptMonth(ctx, res); // 社内の組織（部の費用・方針・定例会）
@@ -41666,7 +41869,7 @@ MODALS.kEvt = a => {
   if (!E) return modalFrame('出来事', '<p>この出来事は終わりました。</p>', btn('閉じる', 'closeModal', {}, 'primary'));
   if (a.choose && !a.done) {
     const chs = E.ch.map((c, i) => `<button type="button" class="choice" data-act="kEvtCh" data-i="${i}">${esc(c[0])}</button>`).join('');
-    return modalFrame(esc(E.t), `<p>${esc(a.body)}</p><div class="choices">${chs}</div>`, '', { noClose: true, sub: `${ymLabel(G.m)}・どう対応するかを選んでください` });
+    return modalFrame(esc(E.t), `${typeof ksSay === 'function' ? ksSay('banto', `<p>社長、${esc(a.body)}</p><p class="small">どう対応しますか。</p>`, { mood: 'worry' }) : `<p>${esc(a.body)}</p>`}<div class="choices">${chs}</div>`, '', { noClose: true, sub: `${ymLabel(G.m)}・どう対応するかを選んでください` });
   }
   return modalFrame(esc(E.t), `<p>${esc(a.body)}</p>${a.msg ? `<div class="callout">${esc(a.msg)}</div>` : ''}`, btn('閉じる', 'closeModal', {}, 'primary'), { sub: ymLabel(G.m) });
 };
@@ -44462,7 +44665,7 @@ Object.assign(KS_JNOTE, {
 /* =========================================================
  *  29s_kaisha_3d.js : 3Dマップの描画（会社経営モード「拠点と地図」）
  *   ・全国：都道府県のタイル（2Dの地図と同じ並び）を台帳の紙の上の盤にし、自社の拠点を小さな建物で表す
- *   ・拠点：その都道府県の施設を、種類ごとの形の建物で区画に並べる。古さ（色のくすみ）・建設中（鉄骨と足場とクレーン）・
+ *   ・拠点：その都道府県の施設を、種類ごとの形の建物で町の地図の別々の区画に置く（29w_kaisha_3d_town.js）。古さ（色のくすみ）・建設中（鉄骨と足場とクレーン）・
  *     改修中（養生シート）・耐用年数切れ（印）・新しい建物（きらめき）を見た目で表す
  *   ・描くのは three.js（MIT。vendor/three-k.min.js。index.html に文字として入れてあり、初めて開いたときに動かす）
  *   ・画面を描き直しても（render）キャンバスは作り直さず、新しい置き場所（#k3d-stage）に付け替える
@@ -44496,12 +44699,12 @@ function ks3dPalette() {
     bg: '#101a17', board: '#17231f', sea: '#14232b', seaDeep: '#0f1b21', tile: '#2a3833', tileSide: '#202c28', tileOn: '#2f5747', tileSel: '#4fa585', name: '#d6e2dc', nameOn: '#eaf4ef',
     ground: '#25332e', lot: '#2c3b36', road: '#1b2522', line: '#55665f', wall: '#d8d9d2', wall2: '#c9ccc4', roof: '#9aa7a1', roofDark: '#5f6c67', glass: '#7e98a6',
     accent: '#4fa585', subAcc: '#d3a650', brass: '#d3a650', tree: '#5f7f63', trunk: '#6b5a48', water: '#1e3440', field: '#3f5a3a', field2: '#5a6a3a', sand: '#6f6650',
-    grime: '#7d7568', rust: '#8a5a32', sheetMesh: '#6fae92', warn: '#e0a543', dark: true }
+    grime: '#7d7568', rust: '#8a5a32', sheetMesh: '#6fae92', warn: '#e0a543', rival: '#d47a66', dark: true }
     : {
     bg: '#e7ece7', board: '#edf1ec', sea: '#cdd9de', seaDeep: '#bfced5', tile: '#fbfcfa', tileSide: '#d9e1dc', tileOn: '#cfe3d8', tileSel: '#1d5240', name: '#4a5a5e', nameOn: '#17242b',
     ground: '#e4e8e1', lot: '#f2f4ef', road: '#c9cec7', line: '#f7f8f4', wall: '#f7f7f2', wall2: '#e9ebe6', roof: '#d3d8d3', roofDark: '#9aa6a0', glass: '#7f99a8',
     accent: '#1d5240', subAcc: '#8a6316', brass: '#b48a2c', tree: '#a7bfa2', trunk: '#8f7a62', water: '#bfd0d8', field: '#b9cc9f', field2: '#d8d49a', sand: '#e2d6b5',
-    grime: '#a39b8c', rust: '#9c6a3f', sheetMesh: '#8fc0a8', warn: '#9a640f', dark: false };
+    grime: '#a39b8c', rust: '#9c6a3f', sheetMesh: '#8fc0a8', warn: '#9a640f', rival: '#b0503f', dark: false };
   return P;
 }
 function ks3dMix(a, b, t) {
@@ -45110,16 +45313,24 @@ const K3_ALIAS = { store2: 'store' };
 const KS_3D_TRAFFIC = { factory: 1.1, plant: 0.9, warehouse: 1.6, depot: 1.3, port: 1.2, yard: 0.8, store: 0.5, restaurant: 0.3, mall: 0.9, hotel: 0.4, ryokan: 0.3, hospital: 0.5, datacenter: 0.2, office: 0.3, hq: 0.4, tower: 0.5, farm: 0.4, quarry: 0.7, leisure: 0.4, themepark: 0.8, stadium: 0.6 };
 /* 0〜1 の決まった乱れ（同じ場所では同じ値） */
 function ks3dHash(a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
-/* 季節と天気（全国の盤は本社の都道府県、拠点はその都道府県で）。m は「いま」の月 */
+/* 季節と天気（全国の盤は本社の都道府県、拠点はその都道府県で）。m は「いま」の月。
+ * その年の季節の出来事（29x_kaisha_wx.js）も景色に：暖冬は雪なし・厳冬は雪の地方が広がる、長梅雨は6〜7月に雨、猛暑は強い日ざし、桜の早い・遅い */
 function ks3dEnv(pref, m, wxOver) {
   const mo = calMonth(m);
   const P = KS_PREFS[pref];
-  const snowy = !!P && (P.risk.sn || 0) >= 2;
-  const tint = mo === 3 || mo === 4 ? 'sakura' : mo === 10 || mo === 11 ? 'koyo' : mo === 12 || mo <= 2 ? (snowy ? 'snow' : 'bare') : mo >= 6 && mo <= 8 ? 'summer' : '';
+  const sn = P ? P.risk.sn || 0 : 0;
+  const ev = typeof ksWxAt === 'function' && G && G.mode === 'kaisha' ? ksWxAt(m) : [];
+  const has = (s, v) => ev.some(e => e.s === s && e.v === v);
+  const winter = mo === 12 || mo <= 2;
+  const snowy = has('winter', 'warm') ? sn >= 3 : has('winter', 'cold') ? sn >= 1 : sn >= 2;
+  let tint = mo === 3 || mo === 4 ? 'sakura' : mo === 10 || mo === 11 ? 'koyo' : winter ? (snowy ? 'snow' : 'bare') : mo >= 6 && mo <= 8 ? 'summer' : '';
+  if (tint === 'sakura' && has('sakura', 'early') && mo === 4) tint = ''; // 葉桜
+  if (tint === 'sakura' && has('sakura', 'late') && mo === 3) tint = 'bare'; // まだ咲かない
+  const rainy = (mo === 6 || mo === 7) && has('tsuyu', 'long');
   const dis = G && G.loc && G.loc.dis ? G.loc.dis.find(x => x.pref === +pref && x.m >= m - 1 && x.m <= m) : null; // 締めたばかりの月の災害
-  let wx = dis ? ({ sn: 'snow', ty: 'storm', fl: 'rain', eq: 'quake' }[dis.k] || null) : tint === 'snow' ? 'flurry' : null;
-  if (wxOver !== undefined) wx = wxOver || (tint === 'snow' ? 'flurry' : null);
-  return { mo, tint, snowy, wx, dis: wxOver !== undefined ? null : dis };
+  let wx = dis ? ({ sn: 'snow', ty: 'storm', fl: 'rain', eq: 'quake' }[dis.k] || null) : tint === 'snow' ? 'flurry' : rainy ? 'rain' : null;
+  if (wxOver !== undefined) wx = wxOver || (tint === 'snow' ? 'flurry' : rainy ? 'rain' : null);
+  return { mo, tint, snowy, wx, dis: wxOver !== undefined ? null : dis, ev, heat: mo >= 7 && mo <= 9 && has('summer', 'hot') };
 }
 function ks3dTreeHex(x, z) {
   const P = K3.P, t = K3.env ? K3.env.tint : '', h = ks3dHash(x, z);
@@ -45174,13 +45385,14 @@ function ks3dSmokeStep(g, t) {
 function ks3dCarG(R) { const g = new K3.T.Group(); K3G.car(g, 0, 0, 0); R.add(g); return g; }
 function ks3dDriveStep(o, t) {
   const u = o.userData, p = (t * u.spd + u.ph) % 1;
-  o.position.set(u.x, 0, u.z0 + (u.z1 - u.z0) * p);
+  if (u.x0 !== undefined) o.position.set(u.x0 + (u.x1 - u.x0) * p, 0, u.z0 + (u.z1 - u.z0) * p);
+  else o.position.set(u.x, 0, u.z0 + (u.z1 - u.z0) * p);
 }
 /* 災害のあとの雨・雪（雪は点の粒、雨は短い線を降らせる） */
 function ks3dWeather(R, kind, W, D) {
   const T = K3.T;
   const snow = kind === 'snow' || kind === 'flurry';
-  const n = kind === 'flurry' ? 260 : kind === 'snow' ? 700 : 760, H = 9;
+  const n = Math.round((kind === 'flurry' ? 260 : kind === 'snow' ? 700 : 760) * clamp((W + 7) * (D + 7) / 420, 1, 4)), H = 9;
   const per = snow ? 1 : 2;
   const pos = new Float32Array(n * 3 * per), base = new Float32Array(n * 2), ph = new Float32Array(n);
   for (let i = 0; i < n; i++) { base[i * 2] = (ks3dHash(i, 1) - 0.5) * (W + 7); base[i * 2 + 1] = (ks3dHash(i, 2) - 0.5) * (D + 7); ph[i] = ks3dHash(i, 3); }
@@ -45213,8 +45425,9 @@ function ks3dApplyLight() {
   K3.hemi.color.set(n ? '#7e93c4' : '#ffffff');
   K3.hemi.groundColor.set(n ? '#1a2030' : '#8a9a92');
   K3.hemi.intensity = n ? 0.42 : wet ? 1.3 : 1.7;
-  K3.sun.color.set(n ? '#a9b8ff' : '#fff6e8');
-  K3.sun.intensity = n ? 0.5 : wet ? 1.0 : 2.4;
+  const heat = !n && !wet && K3.env && K3.env.heat; // 猛暑の強い日ざし
+  K3.sun.color.set(n ? '#a9b8ff' : heat ? '#ffeccc' : '#fff6e8');
+  K3.sun.intensity = n ? 0.5 : wet ? 1.0 : heat ? 2.8 : 2.4;
 }
 
 /* 1つの施設の模型（ksFacilities の f から） */
@@ -45222,7 +45435,7 @@ function ks3dFacModel(f, mini) {
   const T = K3.T, P = K3.P;
   const g = new T.Group();
   const act = f.act ?? 0.7;
-  const o = { s: f.scale || 1, cond: f.cond, over: f.since > f.life && f.kind !== 'land', acc: f.mine === false ? P.subAcc : P.accent, mini, veh: f.veh, act, tops: [] };
+  const o = { s: f.scale || 1, cond: f.cond, over: f.since > f.life && f.kind !== 'land', acc: f.rv ? P.rival : f.mine === false ? P.subAcc : P.accent, mini, veh: f.veh, act, tops: [] };
   // 夜の窓の明かり・駐車場の車は、忙しさで（建物を組み立てるあいだだけ使う）
   K3.curLit = act < 0.35 ? 1 : act < 0.8 ? 2 : 3;
   K3.curFill = clamp(0.12 + 0.72 * act, 0.08, 1);
@@ -45360,82 +45573,7 @@ function ks3dBuildJapan(facs) {
   K3.bounds = { cx: 0, cz: 0.2, r: 9 };
   ks3dLightFit(13);
 }
-/* 拠点（1つの都道府県の施設を区画に並べる） */
-function ks3dBuildSite(p, facs) {
-  const T = K3.T, P = K3.P;
-  ks3dClear();
-  const R = K3.root;
-  const list = facs.filter(f => f.cc === 'jp' && f.pref === p).sort((a, b) => (b.hq ? 1 : 0) - (a.hq ? 1 : 0) || (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.value - a.value);
-  // 店がとても多いときは、24店まで模型にして、残りは数だけ
-  const stores = list.filter(f => f.store);
-  const shown = list.filter(f => !f.store).concat(stores.slice(0, 24));
-  const hidden = stores.length - Math.min(24, stores.length);
-  const wet = new Set(['port', 'fishery']);
-  const items = shown.map(f => { const m = ks3dFacModel(f, false); const bb = new T.Box3().setFromObject(m); const sz = bb.getSize(new T.Vector3()); const c = bb.getCenter(new T.Vector3()); return { f, m, w: sz.x + 1.1, d: sz.z + 1.1, h: sz.y, cx: c.x, cz: c.z }; });
-  const dry = items.filter(x => !wet.has(x.f.kind)), sea = items.filter(x => wet.has(x.f.kind));
-  // 区画に並べる（棚に詰めるように、行の幅の上限まで）
-  const area = sum(items, x => x.w * x.d);
-  const maxW = Math.max(9, Math.sqrt(area) * 1.5);
-  const roadW = 0.9;
-  let x = 0, z = 0, rowD = 0, W = 0;
-  const rows = [];
-  let row = [];
-  const place = (arr) => {
-    for (const it of arr) {
-      if (x > 0 && x + it.w > maxW) { rows.push({ items: row, z, d: rowD }); z += rowD + roadW; x = 0; rowD = 0; row = []; }
-      it.x = x + it.w / 2; it.z = z; x += it.w + 0.2; rowD = Math.max(rowD, it.d); W = Math.max(W, x); row.push(it);
-    }
-  };
-  place(dry);
-  if (sea.length) { if (row.length) { rows.push({ items: row, z, d: rowD }); z += rowD + roadW; x = 0; rowD = 0; row = []; } place(sea); }
-  if (row.length) rows.push({ items: row, z, d: rowD });
-  const D = z + rowD;
-  const ox = -W / 2, oz = -D / 2;
-  // 地面・道路・海
-  K3G.box(R, W + 5, 0.2, D + 5 + (sea.length ? 2.2 : 0), ks3dGroundHex(), 0, -0.2, sea.length ? 1.1 : 0, { cast: false });
-  for (const r of rows) {
-    for (const it of r.items) {
-      const cx = ox + it.x, cz = oz + r.z + r.d / 2;
-      K3G.pave(R, it.w - 0.2, r.d, P.lot, cx, cz, -0.005);
-      it.m.position.set(cx - it.cx, 0, cz - it.cz + (r.d - it.d) / 2 * 0);
-      R.add(it.m);
-    }
-    if (r !== rows[rows.length - 1]) { K3G.pave(R, W + 3, roadW, P.road, 0, oz + r.z + r.d + roadW / 2, -0.004); for (let i = 0; i < (W + 3) / 0.6; i++) K3G.box(R, 0.28, 0.005, 0.04, P.line, -W / 2 - 1.5 + i * 0.6 + 0.15, 0.02, oz + r.z + r.d + roadW / 2, { cast: false }); }
-  }
-  K3G.pave(R, roadW, D + 3, P.road, ox - 1.2, 0, -0.004);
-  if (sea.length) K3G.box(R, W + 5, 0.06, 3.2, P.water, 0, -0.08, -oz + 0.4 + 1.6, { cast: false });
-  // 木
-  for (let i = 0; i < Math.round((W + D) * 1.2); i++) { const t = i * 0.618 % 1, side = i % 4; const tx = side < 2 ? ox - 2.0 + (side ? W + 4 : 0) : ox - 1.6 + t * (W + 3.2); const tz = side < 2 ? oz - 1.6 + t * (D + 3.2) : (side === 2 ? oz - 2.0 : -oz + (sea.length ? 0 : 2.0)); if (side === 3 && sea.length) continue; K3G.tree(R, tx, tz, 0.9 + (i % 3) * 0.15); }
-  // 模型をまとめて、選べるように
-  for (const it of items) {
-    ks3dBake(it.m);
-    it.m.traverse(o => { if (o.isMesh) { o.userData.fid = it.f.id; K3.picks.push(o); } if (o.userData.anim) K3.anims.push(o); });
-    const st = ksFacCondLabel(it.f);
-    const top = new T.Vector3(it.m.position.x + it.cx, Math.min(it.h, 7) + 0.35, it.m.position.z + it.cz);
-    const nm = it.f.hq ? (it.f.mine === false ? `${it.f.co}の本社` : '本社') : it.f.store ? it.f.n : it.f.kind === 'land' ? '自社の土地' : (it.f.mine === false ? it.f.co : '') + KS_FAC_KINDS[it.f.kind].n.split('・')[0];
-    ks3dAddLabel(`<b>${esc(nm)}</b>${it.f.k > 1 ? `<span>${fmtNum(it.f.k, 0)}店</span>` : ''}${st[1] === 'bad' || st[1] === 'warn' ? `<em class="${st[1]}">${esc(st[0])}</em>` : ''}`, top, { pri: (it.f.id === (UI.k3d && UI.k3d.sel) ? 100 : 0) + (it.f.hq ? 30 : 0) + it.f.scale * 5, fid: it.f.id, cls: it.f.id === (UI.k3d && UI.k3d.sel) ? 'sel' : '' });
-    it.top = top;
-  }
-  if (hidden > 0) ks3dAddLabel(`<span>ほか ${fmtNum(hidden, 0)}か所の店</span>`, new T.Vector3(ox + W - 1, 0.5, -oz + 0.6), { pri: 1 });
-  // 数字と連動する動き：煙突の煙（稼働率）・左の道を走るトラックと車（忙しさ）・災害のあとの雨や雪
-  for (const it of items) for (const [tx, ty, tz] of it.m.userData.tops || []) { const sm = ks3dSmoke(it.m, tx, ty, tz, it.m.userData.act); if (sm) K3.anims.push(sm); }
-  const flow = sum(items, it => (KS_3D_TRAFFIC[it.f.kind] || 0) * (it.f.act ?? 0.7) * Math.min(3, it.f.k || 1) ** 0.5);
-  const nV = clamp(Math.round(flow), items.length ? 1 : 0, 6);
-  for (let i = 0; i < nV; i++) {
-    const down = i % 2 === 0, car = i % 3 === 2;
-    const v = car ? ks3dCarG(R) : K3G.truck(R, 0, 0, 0);
-    v.rotation.y = down ? -Math.PI / 2 : Math.PI / 2;
-    Object.assign(v.userData, { anim: 'drive', x: ox - 1.2 + (down ? -0.2 : 0.2), z0: down ? -D / 2 - 1.4 : D / 2 + 1.4, z1: down ? D / 2 + 1.4 : -D / 2 - 1.4, ph: i / nV, spd: 0.05 + (i % 3) * 0.012 });
-    ks3dDriveStep(v, 0.4);
-    K3.anims.push(v);
-  }
-  const env = K3.env || {};
-  if (['rain', 'storm', 'snow', 'flurry'].includes(env.wx)) K3.anims.push(ks3dWeather(R, env.wx, W, D));
-  K3.items = items;
-  K3.bounds = { cx: 0, cz: sea.length ? 0.6 : 0, r: Math.max(5, Math.hypot(W, D) / 2 + 1.5) };
-  ks3dLightFit(K3.bounds.r + 3);
-  ks3dSelRing();
-}
+/* 拠点（1つの都道府県の施設）は、町の地図の区画に置く：29w_kaisha_3d_town.js の ks3dBuildSite */
 /* 選んだ施設の足もとの輪 */
 function ks3dSelRing() {
   const T = K3.T;
@@ -45529,12 +45667,12 @@ function ks3dSnapshot(facs, pref, m, wx, w = 480, h = 300) {
     K3.env = ks3dEnv(pref, m, wx);
     K3.night = false;
     if (UI.k3d) UI.k3d.sel = null;
-    ks3dBuildSite(pref, facs);
+    ks3dBuildSite(pref, facs, { hist: true });
     const fit = ks3dFit(ks3dSitePts(), 0.62, 0.72, 0.86, w / h);
     const cam = new T.PerspectiveCamera(38, w / h, 0.1, 400);
     cam.position.copy(fit.pos); cam.lookAt(fit.tgt);
     const bg = ['rain', 'storm', 'snow'].includes(K3.env.wx) ? ks3dMix(K3.P.bg, K3.P.dark ? '#2a3238' : '#9aa6ad', 0.45) : K3.P.bg;
-    K3.scene.background = new T.Color(bg); K3.scene.fog = new T.Fog(bg, 60, 160);
+    K3.scene.background = new T.Color(bg); K3.scene.fog = new T.Fog(bg, Math.max(60, fit.d * 1.3), Math.max(60, fit.d * 1.3) + 110);
     ks3dApplyLight();
     for (const o of K3.anims) { const an = o.userData.anim; if (an === 'smoke') ks3dSmokeStep(o, 0.37); else if (an === 'wx') ks3dWxStep(o, 0.5); }
     const pr = r.getPixelRatio();
@@ -45849,19 +45987,21 @@ function ks3dMount(facs) {
   const he = st.hist && typeof ksHistById === 'function' ? ksHistById(st.hist) : null;
   K3.env = he ? ks3dEnv(st.pref, he.m, he.wx || null) : ks3dEnv(st.mode === 'site' ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m);
   K3.night = !!UI.k3dNight;
-  const key = JSON.stringify([st.mode, st.mode === 'site' ? st.pref : 0, he ? he.id : 0, K3.env.tint, K3.env.wx, K3.night, facs.map(f => [f.id, f.kind, f.pref, f.stage, f.work ? f.work.kind : 0, Math.round(f.cond * 20), f.k, Math.round((f.scale || 1) * 10), f.since > f.life ? 1 : 0, f.mine === false ? 1 : 0, Math.round((f.act ?? 0.7) * 5)])]);
+  const key = JSON.stringify([st.mode, st.mode === 'site' ? st.pref : 0, he ? he.id : 0, K3.env.tint, K3.env.wx, K3.env.heat ? 1 : 0, K3.night, facs.map(f => [f.id, f.kind, f.pref, f.stage, f.work ? f.work.kind : 0, Math.round(f.cond * 20), f.k, Math.round((f.scale || 1) * 10), f.since > f.life ? 1 : 0, f.mine === false ? 1 : 0, Math.round((f.act ?? 0.7) * 5)])]);
   const selKey = st.mode === 'site' ? String(st.sel || '') : String(st.pref || '');
   const modeChanged = K3.mode !== st.mode || (st.mode === 'site' && K3.pref !== st.pref) || K3.histId !== (he ? he.id : 0);
   K3.histId = he ? he.id : 0;
   if (key !== K3.key || (st.mode === 'jp' && selKey !== K3.selKey)) {
     K3.key = key;
-    if (st.mode === 'site') ks3dBuildSite(st.pref, facs); else ks3dBuildJapan(facs);
+    if (st.mode === 'site') ks3dBuildSite(st.pref, facs, { hist: !!he }); else ks3dBuildJapan(facs);
     let bg = st.mode === 'site' ? K3.P.bg : K3.P.sea;
     if (K3.night) bg = st.mode === 'site' ? '#0c1522' : '#0a1626';
     else if (st.mode === 'site' && ['rain', 'storm', 'snow'].includes(K3.env.wx)) bg = ks3dMix(bg, K3.P.dark ? '#2a3238' : '#9aa6ad', 0.45);
     K3.scene.background = new K3.T.Color(bg); K3.scene.fog = new K3.T.Fog(bg, st.mode === 'site' ? 60 : 30, st.mode === 'site' ? 160 : 70);
     ks3dApplyLight();
     if (modeChanged || !K3.viewed) { ks3dView(st.mode, !K3.viewed); K3.viewed = true; }
+    // 町が広いときは、霧を遠くへ（近くの建物がかすまないように）
+    if (st.mode === 'site' && K3.home && K3.scene.fog) { K3.scene.fog.near = Math.max(60, K3.home.d * 1.3); K3.scene.fog.far = K3.scene.fog.near + 110; }
   } else if (selKey !== K3.selKey) ks3dSelRing();
   K3.selKey = selKey;
   K3.mode = st.mode; K3.pref = st.pref;
@@ -45941,15 +46081,17 @@ function ks3dHtml() {
   if (he) { st.mode = 'site'; st.pref = he.pref; st.sel = null; }
   const site = st.mode === 'site';
   const sel = site ? K3F.find(f => f.id === st.sel && f.pref === st.pref) || null : null;
-  if (site && st.sel && !sel) st.sel = null;
+  // ライバル会社を選んだとき（3Dマップの赤い区画）
+  const rvSel = site && !he && String(st.sel || '').startsWith('rv:') && typeof ksRivalsIn === 'function' ? ksRivalsIn(st.pref).find(x => 'rv:' + x.id === st.sel) || null : null;
+  if (site && st.sel && !sel && !rvSel) st.sel = null;
   const P = KS_PREFS[st.pref];
   const crumbs = `<nav class="k3d-crumbs" aria-label="表示する範囲">${site ? btn('日本全体', 'k3dMode', { v: 'jp' }, 'sm ghost') + `<span aria-hidden="true">›</span><b>${esc(P.n)}</b>${he ? `<span class="tag brass">社史：${ymLabel(he.m)}の姿</span>` : ''}` : '<b>日本全体</b>'}</nav>`;
   const ctl = `<div class="k3d-ctl" role="group" aria-label="視点">${btn('＋', 'k3dNudge', { v: 'in' }, 'sm', { 'aria-label': '近づく' })}${btn('−', 'k3dNudge', { v: 'out' }, 'sm', { 'aria-label': '離れる' })}${btn('⟲', 'k3dNudge', { v: 'left' }, 'sm', { 'aria-label': '左へ回す' })}${btn('⟳', 'k3dNudge', { v: 'right' }, 'sm', { 'aria-label': '右へ回す' })}${btn('戻す', 'k3dNudge', { v: 'reset' }, 'sm', { 'aria-label': '視点を最初に戻す' })}${btn(UI.k3dNight ? '昼' : '夜', 'k3dNight', {}, `sm${UI.k3dNight ? ' on' : ''}`, { 'aria-pressed': String(!!UI.k3dNight), 'aria-label': UI.k3dNight ? '昼の姿にする' : '夜の姿にする（窓に明かり）' })}</div>`;
   const env = typeof ks3dEnv === 'function' ? (he ? ks3dEnv(he.pref, he.m, he.wx || null) : ks3dEnv(site ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m)) : null;
-  const envTxt = env ? `${env.mo}月・${{ sakura: '春（桜）', koyo: '秋（紅葉）', snow: '冬（雪）', bare: '冬', summer: '夏' }[env.tint] || (env.mo <= 5 ? '春' : '秋')}${site && env.dis ? `・${{ sn: '大雪', ty: '台風', fl: '豪雨', eq: '地震' }[env.dis.k] || '災害'}のあと` : ''}${UI.k3dNight ? '・夜' : ''}` : '';
+  const envTxt = env ? `${env.mo}月・${['冬', '春', '夏', '秋'][Math.floor((env.mo % 12) / 3)]}${{ sakura: '（桜）', koyo: '（紅葉）', snow: '（雪）' }[env.tint] || ''}${(env.ev || []).map(e => `・${e.n}`).join('')}${site && env.dis ? `・${{ sn: '大雪', ty: '台風', fl: '豪雨', eq: '地震' }[env.dis.k] || '災害'}のあと` : ''}${UI.k3dNight ? '・夜' : ''}` : '';
   const legend = `<div class="k3d-legend" aria-label="見方"><span><i class="sw" style="background:var(--vault)"></i>${esc(G.coName)}</span>${K3F.some(f => f.mine === false) ? '<span><i class="sw" style="background:var(--brass)"></i>グループの会社</span>' : ''}<span><i class="sw k3d-sw-cip"></i>建設中・建て替え中</span><span><i class="sw k3d-sw-renov"></i>改修中</span><span><i class="sw k3d-sw-old"></i>耐用年数を過ぎた（旗）</span></div>`;
   const stage = `<div class="k3d-stage" id="k3d-stage">${K3.wrap && K3.ok ? '' : '<div class="k3d-ph">3Dマップを準備しています…</div>'}${ctl}${envTxt ? `<span class="k3d-env">${esc(envTxt)}</span>` : ''}<p class="k3d-hint${K3.touched ? ' off' : ''}">${site ? '建物を押すと、くわしく見られます' : '都道府県を押して選び、もう一度押すと近くで見られます'}。${window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '2本の指で回す・広げて拡大' : 'ドラッグで回す・ホイールで拡大'}</p></div>`;
-  const side = he ? panel('社史：当時の姿', `<p style="margin:0 0 4px"><b>${ymLabel(he.m)}</b>　${esc(he.t)}</p>${he.d ? `<p class="small muted" style="margin:0 0 8px">${esc(he.d)}</p>` : ''}<p class="small">${esc(P.n)}の、そのときの建物の姿です。建物を押しても、くわしい情報は出ません。</p><div class="row">${btn('いまの姿に戻る', 'k3dHistBack', {}, 'primary sm')}${btn('社史へ戻る', 'kGo', { tab: 'k_hist' }, 'sm ghost')}</div>`) : site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
+  const side = rvSel ? ks3dRivalPanel(rvSel) + ks3dSitePanel(st, null, true) : he ? panel('社史：当時の姿', `<p style="margin:0 0 4px"><b>${ymLabel(he.m)}</b>　${esc(he.t)}</p>${he.d ? `<p class="small muted" style="margin:0 0 8px">${esc(he.d)}</p>` : ''}<p class="small">${esc(P.n)}の、そのときの建物の姿です。建物を押しても、くわしい情報は出ません。</p><div class="row">${btn('いまの姿に戻る', 'k3dHistBack', {}, 'primary sm')}${btn('社史へ戻る', 'kGo', { tab: 'k_hist' }, 'sm ghost')}</div>`) : site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
   return `<div class="k3d-grid"><div class="k3d-main">${crumbs}${stage}${legend}</div><div class="stack k3d-side">${side}</div></div>${ks3dListPanel()}`;
 }
 /* 全国：選んだ都道府県と、拠点のある都道府県の一覧 */
@@ -45970,11 +46112,33 @@ function ks3dJapanPanel(st, prefs) {
     ${panel('拠点のまとめ', `<p class="small" style="margin:0 0 8px">${sumAll || '拠点はまだありません'}</p>${pick}${abroad}`)}`;
 }
 /* 拠点：選んだ建物のくわしい情報と更新 */
-function ks3dSitePanel(st, f) {
+function ks3dSitePanel(st, f, listOnly) {
   const here = K3F.filter(x => x.cc === 'jp' && x.pref === st.pref);
+  // 近くのライバル（値下げ中のものを先に）
+  const rvs = typeof ksRivalsIn === 'function' ? ksRivalsIn(st.pref).sort((a, b) => b.sale - a.sale) : [];
+  const rvList = rvs.length ? `<h3 class="fsh">近くのライバル</h3><ul class="plain k3d-flist">${rvs.slice(0, 8).map(x => `<li${st.sel === 'rv:' + x.id ? ' class="on"' : ''}><button type="button" class="linkish" data-act="k3dSel" data-v="rv:${esc(x.id)}">${esc(x.n)}</button><span class="small muted">${esc(x.tag)}${x.v.store ? `・${esc(x.v.store)}の近く` : ''}</span>${x.eff ? ` ${tag(x.eff, x.sale ? 'bad' : 'warn')}` : ''}</li>`).join('')}</ul>` : '';
   const list = `<ul class="plain k3d-flist">${here.slice(0, 30).map(x => `<li${x === f ? ' class="on"' : ''}><button type="button" class="linkish" data-act="k3dSel" data-v="${esc(x.id)}">${esc(x.store ? x.n : x.hq ? '本社' : ks3dKindName(x))}</button>${x.k > 1 ? `<span class="small muted">（${fmtNum(x.k, 0)}店）</span>` : ''}${x.mine === false ? `<span class="small muted">・${esc(x.co)}</span>` : ''} ${ks3dStateTag(x)}</li>`).join('')}${here.length > 30 ? `<li class="small muted">ほか ${here.length - 30}か所</li>` : ''}</ul>`;
-  if (!f) return `${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `<p class="small muted" style="margin:0 0 6px">建物を押すか、一覧から選ぶと、くわしい情報と更新の操作が出ます。</p>${list}`)}`;
-  return `${panel(esc(f.store ? f.n : f.hq ? `本社${f.mine === false ? `（${f.co}）` : ''}` : f.n), ks3dFacDetail(f), { aside: ks3dStateTag(f) })}${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, list)}`;
+  if (listOnly) return panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `${list}${rvList}`);
+  if (!f) return `${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `<p class="small muted" style="margin:0 0 6px">建物を押すか、一覧から選ぶと、くわしい情報と更新の操作が出ます。施設は町の別々の場所にあります（赤い区画はライバル）。</p>${list}${rvList}`)}`;
+  return `${panel(esc(f.store ? f.n : f.hq ? `本社${f.mine === false ? `（${f.co}）` : ''}` : f.n), ks3dFacDetail(f), { aside: ks3dStateTag(f) })}${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `${list}${rvList}`)}`;
+}
+/* ライバル会社のくわしい情報（値下げ・客足への影響と、対抗のしかた） */
+function ks3dRivalPanel(x) {
+  const v = x.v, u = ksUnit(v.u);
+  if (!u) return '';
+  const w = ksRivalWeight(v, u), on = ksRivalSaleOn(v) || (v.sale && v.sale.m0 === G.m);
+  const word = ksRivalWord(u);
+  const kindN = v.kind === 'store' || v.kind === 'restaurant' ? '競合店' : `${KS_FAC_KINDS[v.kind] ? KS_FAC_KINDS[v.kind].n.split('・')[0] : '事業所'}（ライバル会社）`;
+  const rows = [
+    ['種類', esc(kindN)],
+    ['競う事業', esc(ksUName(u))],
+    v.store ? ['近くの自社の店', esc(v.store)] : null,
+    ['出てきた時期', v.main ? '前から（同じ地域の主なライバル）' : ymLabel(v.m0)],
+    v.pow > 0 ? ['いつもの影響', `${esc(v.store || 'その店')}の客数 −${fmtNum(v.pow * 100, 0)}%`] : null,
+    on ? ['値下げ', `<b class="neg">${ymLabel(v.sale.m0)}〜${ymLabel(v.sale.m1 - 1)}</b>：${word} −${fmtNum(Math.max(1, Math.round(v.sale.d * w * 100)), 0)}%ほど`] : ['値下げ', 'いまはしていません'],
+  ];
+  const tip = on ? `値下げのあいだは${word}が減ります。売値を下げて対抗すると${word}は守れますが、粗利が減ります。終わるのを待つのも手です。` : v.pow > 0 ? '競合店が近くにあると、客数が少し減ったままになります。改装で店を新しくすると、客が戻りやすくなります。' : 'ライバルはときどき値下げをします。ニュースと3Dマップの赤い看板で分かります。';
+  return panel(esc(v.n), `${kv(rows)}<p class="small" style="margin:8px 0">${tip}</p><div class="row">${btn('現場の画面へ', 'kGoUnit', { u: u.id }, 'sm primary')}${btn('自社の施設を見る', 'k3dSel', { v: x.fid }, 'sm ghost')}</div>`, { aside: tag(x.tag, 'bad') });
 }
 function ks3dFacDetail(f) {
   const u = f.u && f.u !== 'HQ' && f.mine !== false ? ksUnit(f.u) : null;
@@ -46046,6 +46210,7 @@ function ks3dOnPick(ud) {
 Object.assign(ACTIONS, {
   k3dMode: d => { const st = ks3dState(); st.mode = d.v === 'site' ? 'site' : 'jp'; st.sel = null; st.hist = null; render(); },
   k3dSel: d => {
+    if (String(d.v).startsWith('rv:')) { const st = ks3dState(); st.sel = d.v; render(); setTimeout(() => ks3dFocus(d.v), 60); return; }
     const f = K3F.find(x => x.id === d.v);
     if (!f) return;
     const st = ks3dState();
@@ -46181,7 +46346,7 @@ function ksHistSnap(pref) {
   if (typeof ksFacilities !== 'function') return null;
   const fs = ksFacilities().filter(f => f.cc === 'jp' && f.pref === pref && f.kind !== 'land').slice(0, 30);
   if (!fs.length) return null;
-  return fs.map(f => ({ i: f.id, k: f.kind, s: +(f.scale || 1).toFixed(2), n: f.k || 1, st: f.stage, w: f.work ? f.work.kind : 0, h: f.hq ? 1 : 0, o: f.since > f.life ? 1 : 0, c: +(f.cond ?? 1).toFixed(2), a: +(f.act ?? 0.7).toFixed(2), nm: f.store ? f.n : '', v: f.veh || 0 }));
+  return fs.map(f => ({ i: f.id, k: f.kind, s: +(f.scale || 1).toFixed(2), n: f.k || 1, st: f.stage, w: f.work ? f.work.kind : 0, h: f.hq ? 1 : 0, o: f.since > f.life ? 1 : 0, c: +(f.cond ?? 1).toFixed(2), a: +(f.act ?? 0.7).toFixed(2), nm: f.store ? f.n : '', v: f.veh || 0, b: f.builtM ?? 0 }));
 }
 function ksHistAdd(k, t, d, o = {}) {
   const H = ksHistBook();
@@ -46292,7 +46457,7 @@ function ksHistFy(fy) {
 }
 /* 記録した姿を、3Dマップの施設の形に戻す */
 function ksHistFacs(e) {
-  return (e.snap || []).map(x => ({ id: x.i, kind: x.k, scale: x.s, k: x.n, stage: x.st, work: x.w ? { kind: x.w } : null, hq: !!x.h, store: x.nm || null, n: x.nm || (KS_FAC_KINDS[x.k] ? KS_FAC_KINDS[x.k].n : '施設'), since: x.o ? 11 : Math.max(0, (1 - x.c) * 10), life: 10, cond: x.c, act: x.a, mine: true, co: G.coName, cc: 'jp', pref: e.pref, value: x.s, veh: x.v || null, owned: false }));
+  return (e.snap || []).map(x => ({ id: x.i, kind: x.k, scale: x.s, k: x.n, stage: x.st, work: x.w ? { kind: x.w } : null, hq: !!x.h, store: x.nm || null, n: x.nm || (KS_FAC_KINDS[x.k] ? KS_FAC_KINDS[x.k].n : '施設'), since: x.o ? 11 : Math.max(0, (1 - x.c) * 10), life: 10, cond: x.c, act: x.a, mine: true, co: G.coName, cc: 'jp', pref: e.pref, value: x.s, veh: x.v || null, owned: false, builtM: x.b }));
 }
 
 /* ---- 29v_kaisha_hist_ui.js ---- */
@@ -46370,6 +46535,1052 @@ function ksHistNext() {
     ksHistShow(im, url);
   }
   if (ksHistQ.length) setTimeout(ksHistNext, 40);
+}
+
+/* ---- 29w_kaisha_3d_town.js ---- */
+/* =========================================================
+ *  29w_kaisha_3d_town.js : 3Dマップの拠点を「町の地図」にする（会社経営モード）
+ *   ・施設ごとに町の別の区画に置く。本社・本店は町の中心、駅前店は駅の前、北部店は北、南店は南…（名前の方角）、
+ *     工場や倉庫は町はずれの工業地、農場や発電所は郊外、港は海ぞい
+ *   ・施設と施設のあいだには少なくとも1区画、家やビル・公園・田畑の町並みをはさむ（別々の場所にあることが分かるように）
+ *   ・区画のあいだは格子の道路。町の中心には大通りと線路・駅。道路を車やトラック、線路を電車が走る
+ *   ・前からある施設ほど先に場所を決める（新しい施設が増えても、前からある施設は動かない）
+ *   ・ライバル会社の店や工場は、かかわる自社の施設のとなりの区画に（29x_kaisha_rival.js）
+ *  建物の形と描く道具は 29s_kaisha_3d.js（K3G・K3A）
+ * ========================================================= */
+
+/* 名前の方角（店の名前から、町のどのあたりか）。[ 名前, 東西（東が+）, 南北（南が+・画面の手前）, 町の中心からの区画数 ] */
+const KS_3D_NAME_AT = [
+  [/本店|本社|本館|中央|本町|総本/, 0, 0, 0],
+  [/駅/, 0, -1, 2],
+  [/空港/, 1, 1, 5],
+  [/港南/, 0.5, 1, 4],
+  [/浜|海岸|ベイ|臨海|マリーナ/, -0.6, 1, 4],
+  [/港/, 0.1, 1, 4],
+  [/工業団地|インター|バイパス/, 1, 0.3, 4],
+  [/ニュータウン/, 0.8, -0.9, 4],
+  [/丘|山手|高原/, -0.7, -1, 4],
+  [/学園|大学/, -1, -0.4, 3],
+  [/桜台/, -0.6, 0.6, 3],
+  [/旭町/, 0.6, -0.5, 3],
+  [/新町|新田/, 0.5, 0.5, 3],
+  [/北/, 0, -1, 3], [/南/, 0, 1, 3], [/東/, 1, 0, 3], [/西/, -1, 0, 3],
+];
+/* 施設の型ごとの、町の中の場所（名前に方角がないとき）。[ 東西, 南北, 区画数 ] */
+const KS_3D_ZONE = {
+  hq: [0, 0, 0], tower: [0, 0, 0], office: [0.5, -0.5, 2], studio: [-0.5, -0.9, 2], telecom: [-0.9, -0.9, 3],
+  factory: [1, 0.5, 3], plant: [1, 0.9, 4], warehouse: [1, -0.3, 4], depot: [0.9, 0.2, 3], yard: [0.9, 0.7, 3], tankfarm: [1, 1, 5], storage: [1, 0.9, 5],
+  thermal: [1, 1, 5], nuclear: [-1, 1, 6], battery: [0.9, -0.6, 4], datacenter: [0.9, -0.9, 4], hangar: [1, 1, 5], launchpad: [1, 1, 6], rail: [-0.3, -1, 2],
+  farm: [-1, -0.4, 4], greenhouse: [-1, 0.2, 4], barn: [-1, -0.8, 5], forest: [-0.9, -1, 5], quarry: [-1, -1, 5],
+  solar: [-0.8, 0.9, 4], wind: [-1, 0.6, 5], hydro: [-0.8, -1, 6],
+  hospital: [-0.5, 0.3, 2], care: [-0.7, 0.7, 3], school: [-0.6, -0.5, 2], dorm: [0.6, 0.6, 3], apartment: [-0.4, 0.6, 2],
+  hotel: [0.5, -0.8, 2], ryokan: [-0.9, -0.9, 4], leisure: [-0.8, 0.3, 3], themepark: [-1, 0.8, 4], stadium: [-0.8, 0.4, 3], golf: [-1, -0.6, 5], ski: [-0.6, -1, 6],
+  mall: [0.8, 0.8, 3], parking: [0.3, 0.4, 2], store: [0.5, 0.5, 2], restaurant: [-0.5, 0.5, 2], land: [-0.5, 0.9, 3],
+  port: [0.3, 1, 4], fishery: [-0.4, 1, 4],
+};
+const KS_3D_WET = new Set(['port', 'fishery']);
+const KS_3D_IND = new Set(['factory', 'plant', 'warehouse', 'depot', 'yard', 'tankfarm', 'storage', 'thermal', 'battery', 'hangar', 'datacenter', 'launchpad']);
+const KS_3D_RURAL = new Set(['farm', 'greenhouse', 'barn', 'forest', 'quarry', 'solar', 'wind', 'hydro', 'nuclear', 'ski', 'golf', 'ryokan']);
+
+/* 文字から 0〜1 の決まった値 */
+function ks3dHashStr(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100003) / 100003; }
+/* 施設の行きたい区画（tx, tz）と、ふさがっていたときに広がる向き（pa） */
+function ks3dPlaceOf(f) {
+  const at = (dx, dz, r, key) => ({ tx: Math.round(dx * r), tz: Math.round(dz * r), pa: r ? Math.atan2(dz, dx) : (key === 'east' ? 0.35 : ks3dHashStr(key) * Math.PI * 2) });
+  if (f.hq) return at(0, 0, 0, 'east');
+  const nm = f.store ? String(f.n || '') : '';
+  if (nm) for (const [re, dx, dz, r] of KS_3D_NAME_AT) if (re.test(nm)) return at(dx, dz, r, r ? nm : 'east');
+  const z = KS_3D_ZONE[f.kind];
+  if (z) return at(z[0], z[1], z[2], f.id);
+  const h = ks3dHashStr(nm || f.id) * Math.PI * 2;
+  return at(Math.cos(h), Math.sin(h), 3, f.id);
+}
+/* 区画を決める（DOM を使わない計算だけ）。own・riv は { w, d, tx, tz, pa, wet, near } の並び（自社は古い順）。
+ * それぞれに c（列）・r（行）を入れ、町の広さ（c0〜c1・r0〜r1）・駅の区画・海の行を返す */
+function ks3dTownPlan(own, riv, o = {}) {
+  const key = (c, r) => `${c},${r}`;
+  const occ = new Map();
+  const pts = [];
+  const station = o.rail ? [0, -1] : null;
+  if (station) occ.set(key(0, -1), 'st');
+  const cheb = (a, b, c, r) => Math.max(Math.abs(a - c), Math.abs(b - r));
+  const free2 = (c, r) => !occ.has(key(c, r)) && pts.every(q => cheb(q[0], q[1], c, r) >= 2);
+  const angDiff = (a, b) => { const d = Math.abs(a - b) % (Math.PI * 2); return d > Math.PI ? Math.PI * 2 - d : d; };
+  // 行きたい区画に近い順（同じ近さなら、広がる向きに近いほう）に空いている区画を探す
+  const find = (tx, tz, pa, test) => {
+    for (let d = 0; d < 60; d++) {
+      const ring = [];
+      for (let c = tx - d; c <= tx + d; c++) for (let r = tz - d; r <= tz + d; r++) if (cheb(c, r, tx, tz) === d) ring.push([c, r]);
+      ring.sort((a, b) => Math.hypot(a[0] - tx, a[1] - tz) - Math.hypot(b[0] - tx, b[1] - tz) || angDiff(Math.atan2(a[1] - tz, a[0] - tx), pa) - angDiff(Math.atan2(b[1] - tz, b[0] - tx), pa) || a[1] - b[1] || a[0] - b[0]);
+      for (const q of ring) if (test(q[0], q[1])) return q;
+    }
+    return [tx, tz];
+  };
+  const put = (x, q) => { x.c = q[0]; x.r = q[1]; occ.set(key(q[0], q[1]), x); };
+  const dry = own.filter(x => !x.wet), wet = own.filter(x => x.wet);
+  for (const x of dry) { const q = find(x.tx, x.tz, x.pa, free2); put(x, q); pts.push(q); }
+  // 港・漁港は海ぞいの行（いちばん南）に並べ、その先を海にする
+  let seaRow = null;
+  if (wet.length) {
+    seaRow = Math.max(o.town ? 2 : 0, ...dry.map(x => x.r + 2), station ? 1 : -99);
+    for (const x of wet) { const q = find(x.tx, seaRow, x.pa, (c, r) => r === seaRow && free2(c, r)); put(x, q); pts.push(q); }
+  }
+  // ライバル：かかわる施設のとなり（東・南東・南…の順）
+  const nb = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [1, -1], [-1, -1], [0, -1]];
+  for (const v of riv) {
+    const b = v.near ? [v.near.c, v.near.r] : [v.tx, v.tz];
+    const test = (c, r) => !occ.has(key(c, r)) && (seaRow === null || r < seaRow || (r === seaRow && !!(v.near && v.near.wet)));
+    let q = null;
+    for (const [dc, dr] of nb) if (test(b[0] + dc, b[1] + dr)) { q = [b[0] + dc, b[1] + dr]; break; }
+    put(v, q || find(b[0], b[1], 0, test));
+  }
+  const all = own.concat(riv);
+  const cs = all.map(x => x.c), rs = all.map(x => x.r);
+  if (station) { cs.push(0); rs.push(-2, -1); }
+  if (o.town) { cs.push(0); rs.push(0); }
+  if (!cs.length) { cs.push(0); rs.push(0); }
+  const c0 = Math.min(...cs) - 1, c1 = Math.max(...cs) + 1, r0 = Math.min(...rs) - 1;
+  const r1 = seaRow === null ? Math.max(...rs) + 1 : seaRow;
+  return { occ, station, seaRow, c0, c1, r0, r1, key };
+}
+
+/* ---------- 町並みの色 ---------- */
+function ks3dSnowNow() { const e = K3.env || {}; return e.tint === 'snow' || e.wx === 'snow'; }
+function ks3dSnowHex(hex) { return ks3dSnowNow() ? ks3dMix(hex, K3.P.dark ? '#cfd8dc' : '#ffffff', K3.P.dark ? 0.3 : 0.68) : hex; }
+function ks3dGrassHex() { const P = K3.P, t = K3.env ? K3.env.tint : ''; return ks3dSnowHex(ks3dMix(P.ground, t === 'bare' || t === 'koyo' ? P.field2 : P.field, t === 'bare' ? 0.35 : 0.55)); }
+/* 田畑：季節で色が変わる（5〜6月は水を張った田、夏は緑、秋は黄金色、冬は土） */
+function ks3dFieldHex(h) {
+  const P = K3.P, mo = K3.env ? K3.env.mo : 6;
+  if (h < 0.3) return ks3dSnowHex(ks3dMix(P.field, P.tree, 0.4)); // 畑
+  const soil = ks3dMix(P.sand, P.ground, 0.35);
+  const c = mo === 5 || mo === 6 ? ks3dMix(P.water, P.field, 0.35) : mo === 7 || mo === 8 ? ks3dMix(P.field, P.tree, 0.2) : mo === 9 || mo === 10 ? (h < 0.65 ? P.field2 : soil) : soil;
+  return ks3dSnowHex(c);
+}
+function ks3dTownPal() {
+  const P = K3.P;
+  return P.dark
+    ? { bldg: ['#b9bdb6', '#aeb4ae', '#bdb5a8', '#a9b2b4'], wall: ['#c9c7bf', '#bfc2bb', '#cbc3b6'], roof: ['#56626b', '#6a5a4d', '#56665d'], yard: '#33403b', plaza: '#3a4541', gravel: '#3d433f', sleeper: '#4d4a44' }
+    : { bldg: ['#e7e9e5', '#dde1dc', '#ebe5da', '#d9dfe1'], wall: ['#f2efe8', '#ebe7de', '#efe8dc'], roof: ['#8d99a1', '#a5897a', '#86978d'], yard: '#dfe3dc', plaza: '#e9e8e2', gravel: '#c3c1b9', sleeper: '#9b927f' };
+}
+
+/* ---------- 町並みの区画（施設のない区画） ----------
+ * どれも (g, w, d, x, z, o)：区画の幅 w・奥行き d・中心 x, z */
+const KS_3D_FILL = {
+  /* 町の中心：中くらいのビル（夜は窓に明かり） */
+  town(g, w, d, x, z, o) {
+    const P = K3.P, C = ks3dTownPal();
+    K3G.pave(g, w - 0.2, d - 0.2, C.plaza, x, z, -0.006);
+    const nx = w > 4.6 ? 3 : 2, nz = d > 4.6 ? 3 : 2, lw = (w - 0.4) / nx, ld = (d - 0.4) / nz;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const bx = x - w / 2 + 0.2 + lw * (i + 0.5), bz = z - d / 2 + 0.2 + ld * (j + 0.5);
+      const h = ks3dHash(bx * 1.3, bz * 2.1);
+      if (h < 0.08) { K3G.tree(g, bx, bz, 1); continue; }
+      const bw = lw * (0.62 + 0.25 * ks3dHash(bx, 3)), bd = ld * (0.6 + 0.25 * ks3dHash(bz, 5));
+      const bh = 0.55 + h * (o.core ? 2.6 : 1.4);
+      K3.curLit = h < 0.5 ? 1 : 2;
+      K3G.winBox(g, bw, bh, bd, C.bldg[Math.floor(h * 97) % C.bldg.length], Math.max(2, Math.round(bh / 0.36)), 0.42, 'win', bx, 0, bz);
+      K3G.box(g, bw + 0.04, 0.05, bd + 0.04, P.roof, bx, bh, bz, { cast: false });
+    }
+    K3.curLit = 0;
+  },
+  /* 住宅地：小さな家（四角い屋根）と庭木 */
+  house(g, w, d, x, z) {
+    const C = ks3dTownPal(), sp = 1.08;
+    const nx = Math.max(1, Math.floor((w - 0.3) / sp)), nz = Math.max(1, Math.floor((d - 0.3) / sp));
+    const ox = x - (nx - 1) * sp / 2, oz = z - (nz - 1) * sp / 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const hx = ox + i * sp, hz = oz + j * sp, h = ks3dHash(hx * 1.7, hz * 2.3);
+      if (h < 0.14) { K3G.tree(g, hx, hz, 0.9); continue; }
+      const hw = 0.5 + h * 0.12, hd = 0.44 + (1 - h) * 0.08, hh = h > 0.72 ? 0.52 : 0.34;
+      K3G.box(g, hw, hh, hd, C.wall[Math.floor(h * 31) % 3], hx, 0, hz);
+      K3G.mesh(g, new K3.T.ConeGeometry(Math.hypot(hw, hd) / 2 + 0.05, 0.24, 4), ks3dMat(C.roof[Math.floor(h * 53) % 3]), hx, hh + 0.12, hz, { ry: Math.PI / 4 });
+    }
+  },
+  /* 公園：芝生と木、池 */
+  park(g, w, d, x, z) {
+    const P = K3.P;
+    K3G.pave(g, w - 0.3, d - 0.3, ks3dGrassHex(), x, z, -0.006);
+    const n = Math.max(6, Math.round((w + d) * 1.4));
+    for (let i = 0; i < n; i++) {
+      const t = i / n * 2 * (w + d - 1.2), a = w - 0.6, b = d - 0.6;
+      const [tx, tz] = t < a ? [-a / 2 + t, -b / 2] : t < a + b ? [a / 2, -b / 2 + t - a] : t < 2 * a + b ? [a / 2 - (t - a - b), b / 2] : [-a / 2, b / 2 - (t - 2 * a - b)];
+      K3G.tree(g, x + tx, z + tz, 0.9 + ks3dHash(i, x) * 0.3);
+    }
+    if (ks3dHash(x, z) < 0.55) K3G.box(g, w * 0.34, 0.02, d * 0.26, P.water, x + w * 0.06, 0.004, z - d * 0.04, { cast: false });
+    else { K3G.box(g, 0.7, 0.04, 0.7, P.roof, x, 0.4, z); for (const sx of [-0.3, 0.3]) for (const sz of [-0.3, 0.3]) K3G.box(g, 0.04, 0.4, 0.04, P.roofDark, x + sx, 0, z + sz, { cast: false }); }
+  },
+  /* 田畑：季節の色の田と畑、ときどき農家 */
+  field(g, w, d, x, z) {
+    const along = w >= d, L = (along ? w : d) - 0.3, n = Math.max(2, Math.round(L / 1.5)), s = L / n;
+    for (let i = 0; i < n; i++) {
+      const col = ks3dFieldHex(ks3dHash(x + i * 1.9, z - i));
+      const c = -L / 2 + (i + 0.5) * s;
+      if (along) K3G.box(g, s - 0.14, 0.02, d - 0.4, col, x + c, -0.004, z, { cast: false, map: 'paddy' });
+      else K3G.box(g, w - 0.4, 0.02, s - 0.14, col, x, -0.004, z + c, { cast: false, map: 'paddy' });
+    }
+    if (ks3dHash(z, x) < 0.35) { const C = ks3dTownPal(), hx = x + w / 2 - 0.7, hz = z - d / 2 + 0.6; K3G.box(g, 0.6, 0.36, 0.48, C.wall[1], hx, 0, hz); K3G.mesh(g, new K3.T.ConeGeometry(0.44, 0.26, 4), ks3dMat(C.roof[1]), hx, 0.49, hz, { ry: Math.PI / 4 }); K3G.tree(g, hx - 0.6, hz, 1.1); }
+  },
+  /* 林 */
+  forest(g, w, d, x, z) {
+    K3G.pave(g, w - 0.3, d - 0.3, ks3dMix(ks3dGrassHex(), K3.P.tree, 0.3), x, z, -0.006);
+    const sp = 0.62, nx = Math.max(1, Math.floor((w - 0.4) / sp)), nz = Math.max(1, Math.floor((d - 0.4) / sp));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const tx = x - (nx - 1) * sp / 2 + i * sp + (ks3dHash(i, j + x) - 0.5) * 0.25, tz = z - (nz - 1) * sp / 2 + j * sp + (ks3dHash(j, i + z) - 0.5) * 0.25;
+      const h = ks3dHash(tx, tz);
+      if (h < 0.1) continue;
+      K3G.tree(g, tx, tz, 0.95 + h * 0.55);
+    }
+  },
+  /* 工業地：低い倉庫とコンテナ */
+  works(g, w, d, x, z) {
+    const P = K3.P, C = ks3dTownPal();
+    K3G.pave(g, w - 0.3, d - 0.3, C.yard, x, z, -0.006);
+    const n = w > 4.2 ? 2 : 1, sw = (w - 0.8) / n;
+    for (let i = 0; i < n; i++) {
+      const sx = x - (w - 0.8) / 2 + sw * (i + 0.5), h = ks3dHash(sx, z);
+      const bw = sw * 0.85, bd = d * (0.38 + h * 0.15);
+      K3G.box(g, bw, 0.62, bd, ks3dMix(P.wall2, P.roof, 0.3), sx, 0, z - d * 0.12);
+      K3G.gable(g, bw, bd, 0.18, P.roof, sx, 0.62, z - d * 0.12, { cast: false });
+    }
+    const cc = P.dark ? ['#6f5a46', '#4f6272', '#5b6b52'] : ['#a98a6c', '#7d93a3', '#8fa07f'];
+    for (let i = 0; i < 4; i++) K3G.box(g, 0.5, 0.22, 0.2, cc[i % 3], x - w / 2 + 0.7 + i * 0.62, 0, z + d / 2 - 0.5);
+  },
+  /* 海ぞい：砂浜と松 */
+  beach(g, w, d, x, z) {
+    const P = K3.P;
+    K3G.pave(g, w - 0.2, d - 0.2, ks3dSnowHex(P.sand), x, z, -0.006);
+    for (let i = 0; i < Math.max(3, Math.round(w / 0.8)); i++) K3G.tree(g, x - w / 2 + 0.5 + i * 0.8, z - d / 2 + 0.5 + ks3dHash(i, z) * 0.4, 1.0);
+  },
+  /* 駅：ホームと屋根、駅舎、駅前の広場（バスとタクシー） */
+  station(g, w, d, x, z) {
+    const P = K3.P, C = ks3dTownPal(), top = z - d / 2;
+    K3G.box(g, w - 0.3, 0.1, 0.46, P.dark ? '#6b706c' : '#cfd1cb', x, 0, top + 0.25);
+    K3G.box(g, (w - 0.3) * 0.6, 0.03, 0.4, P.roofDark, x, 0.42, top + 0.25, { cast: false });
+    for (let i = 0; i < 4; i++) K3G.box(g, 0.03, 0.32, 0.03, P.roofDark, x - (w - 0.3) * 0.27 + i * (w - 0.3) * 0.18, 0.1, top + 0.25, { cast: false });
+    K3G.winBox(g, 1.6, 0.66, 0.8, P.wall, 2, 0.4, 'win', x, 0, top + 0.95);
+    K3G.box(g, 1.7, 0.06, 0.9, P.roof, x, 0.66, top + 0.95);
+    K3G.box(g, 0.9, 0.16, 0.03, P.dark ? '#5f7f99' : '#3f6482', x, 0.42, top + 1.37, { cast: false });
+    K3G.pave(g, w - 0.6, Math.max(0.8, d - 1.8), C.plaza, x, top + 1.45 + Math.max(0.8, d - 1.8) / 2, -0.004);
+    K3G.box(g, 0.95, 0.3, 0.28, P.dark ? '#7f9a8f' : '#8fb0a3', x - 0.8, 0.02, top + 1.9);
+    K3G.car(g, x + 0.6, top + 1.85, 0, '#e4c75a'); K3G.car(g, x + 1.15, top + 1.85, 0, '#e4c75a');
+    for (const sx of [-1, 1]) K3G.tree(g, x + sx * (w / 2 - 0.45), z + d / 2 - 0.45, 1);
+  },
+};
+/* 施設の区画のふち（自社は会社の色、グループの会社は真鍮、ライバルは赤） */
+function ks3dLotFrame(g, w, d, x, z, hex) {
+  const t = 0.07, o = { cast: false };
+  K3G.box(g, w, 0.035, t, hex, x, 0, z - d / 2 + t / 2, o); K3G.box(g, w, 0.035, t, hex, x, 0, z + d / 2 - t / 2, o);
+  K3G.box(g, t, 0.035, d - 2 * t, hex, x - w / 2 + t / 2, 0, z, o); K3G.box(g, t, 0.035, d - 2 * t, hex, x + w / 2 - t / 2, 0, z, o);
+}
+/* ライバルの「値下げ」の看板（建物の横に、赤い板の看板） */
+function ks3dSaleSign(g, txt) {
+  const T = K3.T, bb = new T.Box3().setFromObject(g), sz = bb.getSize(new T.Vector3());
+  const x = bb.max.x - 0.2, z = bb.max.z - 0.1, h = Math.min(2.2, Math.max(1.1, sz.y + 0.5));
+  K3G.box(g, 0.05, h, 0.05, K3.P.roofDark, x, 0, z, { cast: false });
+  K3G.box(g, 0.96, 0.46, 0.05, K3.P.dark ? '#c4513f' : '#c0392b', x, h - 0.1, z);
+  const m = new T.Mesh(new T.PlaneGeometry(0.9, 0.42), ks3dNameMat(txt, '#ffffff', 46));
+  m.position.set(x, h + 0.13, z + 0.03);
+  g.add(m);
+}
+
+/* ---------- 拠点（1つの都道府県の施設を、町の地図の区画に置く） ---------- */
+function ks3dBuildSite(p, facs, opt = {}) {
+  const T = K3.T, P = K3.P;
+  ks3dClear();
+  const R = K3.root;
+  const all = facs.filter(f => f.cc === 'jp' && f.pref === p);
+  // 店がとても多いときは、24店まで模型にして、残りは数だけ
+  const stores = all.filter(f => f.store).sort((a, b) => (b.mine !== false) - (a.mine !== false) || (b.k || 1) - (a.k || 1) || (b.value || 0) - (a.value || 0));
+  const keep = new Set(all.filter(f => !f.store).concat(stores.slice(0, 24)));
+  const hidden = stores.length - Math.min(24, stores.length);
+  // 場所を決める順：自社の本社 → 自社 → グループの会社。同じなら古い順（新しい施設が増えても、前からある施設は動かない）
+  const ordered = all.map((f, i) => ({ f, i })).filter(x => keep.has(x.f))
+    .sort((a, b) => !!(b.f.hq && b.f.mine !== false) - !!(a.f.hq && a.f.mine !== false) || (b.f.mine !== false) - (a.f.mine !== false) || (a.f.builtM ?? 0) - (b.f.builtM ?? 0) || a.i - b.i)
+    .map(x => x.f);
+  const measure = (f, extra) => { const m = ks3dFacModel(f, false); if (extra) extra(m); const bb = new T.Box3().setFromObject(m); const sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3()); return { f, m, w: sz.x + 1.1, d: sz.z + 1.1, h: sz.y, cx: c.x, cz: c.z }; };
+  const items = ordered.map(f => Object.assign(measure(f), ks3dPlaceOf(f), { wet: KS_3D_WET.has(f.kind) }));
+  // ライバル会社の店や工場（社史の当時の姿には出さない）
+  const rItems = [];
+  const rvs = !opt.hist && typeof ksRivalsIn === 'function' ? ksRivalsIn(p) : [];
+  for (const v of rvs) {
+    const near = items.find(it => it.f.id === v.fid) || null;
+    if (v.fid && !near) continue;
+    const f = { id: 'rv:' + v.id, kind: v.kind, n: v.n, rv: v, scale: v.scale || 1, cond: 0.85, since: 5, life: 30, act: v.act ?? 0.7, stage: 'ok', mine: false, k: 1, cc: 'jp', pref: p };
+    rItems.push(Object.assign(measure(f, v.sale ? (m => ks3dSaleSign(m, '値下げ')) : null), { near, wet: false, tx: near ? near.tx : 2, tz: near ? near.tz : 2, pa: 0 }));
+  }
+  const town = items.some(it => it.f.hq || it.f.store) || items.length >= 2;
+  const rail = town && (items.length >= 2 || items.some(it => it.f.store && /駅/.test(it.f.n || '')));
+  const plan = ks3dTownPlan(items, rItems, { town, rail });
+  const { c0, c1, r0, r1, seaRow, station } = plan;
+  // 列の幅・行の奥行き（施設の大きさに合わせる）と、道路の幅（大通り・線路は広く）
+  const FMIN = 3.2;
+  const colW = {}, rowD = {};
+  for (let c = c0; c <= c1; c++) colW[c] = FMIN;
+  for (let r = r0; r <= r1; r++) rowD[r] = FMIN;
+  for (const it of items.concat(rItems)) { colW[it.c] = Math.max(colW[it.c], it.w + 0.3); rowD[it.r] = Math.max(rowD[it.r], it.d + 0.3); }
+  if (station) { colW[0] = Math.max(colW[0], 3.8); rowD[-1] = Math.max(rowD[-1], 3.3); }
+  const gapX = c => (town && c === 0 ? 0.95 : 0.62);
+  const gapZ = r => (station && r === -2 ? 1.5 : town && r === 0 ? 0.95 : 0.62);
+  const xL = {}, zT = {};
+  let W = 0, D = 0;
+  for (let c = c0; c <= c1; c++) { xL[c] = W; W += colW[c] + (c < c1 ? gapX(c) : 0); }
+  for (let r = r0; r <= r1; r++) { zT[r] = D; D += rowD[r] + (r < r1 ? gapZ(r) : 0); }
+  const ox = -W / 2, oz = -D / 2, M = 2.4;
+  const X = c => ox + xL[c] + colW[c] / 2, Z = r => oz + zT[r] + rowD[r] / 2;
+  const G3 = new T.Group(); // 町並み（まとめて1つにする）
+  R.add(G3);
+  // 地面と海
+  const sea = seaRow !== null;
+  const zEnd = sea ? D / 2 : D / 2 + M;
+  K3G.box(G3, W + 2 * M, 0.2, zEnd + D / 2 + M, ks3dGroundHex(), 0, -0.2, (zEnd - D / 2 - M) / 2, { cast: false });
+  if (sea) {
+    K3G.box(G3, W + 2 * M + 6, 0.06, 7, P.water, 0, -0.08, D / 2 + 3.5, { cast: false });
+    K3G.box(G3, W + 2 * M, 0.05, 0.16, P.dark ? '#5d625e' : '#c9cbc4', 0, -0.03, D / 2 + 0.02, { cast: false }); // 岸壁
+  }
+  // 道路（区画のあいだの格子。町の中心の大通りには白い線）
+  const zTop = oz, zBot = oz + D;
+  for (let c = c0; c < c1; c++) {
+    const gx = ox + xL[c] + colW[c] + gapX(c) / 2, gw = gapX(c);
+    K3G.pave(G3, gw, D + (sea ? 0.6 : 1.2), P.road, gx, sea ? (zTop - 0.6 + zBot) / 2 : (zTop + zBot) / 2, -0.004);
+    if (gw > 0.9) for (let z = zTop; z < zBot; z += 0.6) K3G.box(G3, 0.04, 0.005, 0.28, P.line, gx, 0.02, z + 0.15, { cast: false });
+  }
+  for (let r = r0; r < r1; r++) {
+    if (station && r === -2) continue; // 線路
+    const gz = oz + zT[r] + rowD[r] + gapZ(r) / 2, gw = gapZ(r);
+    K3G.pave(G3, W + 1.2, gw, P.road, 0, gz, -0.004);
+    if (gw > 0.9) for (let x = ox - 0.6; x < ox + W + 0.6; x += 0.6) K3G.box(G3, 0.28, 0.005, 0.04, P.line, x + 0.15, 0.02, gz, { cast: false });
+  }
+  // 線路と駅
+  let zRail = null;
+  if (station) {
+    zRail = oz + zT[-2] + rowD[-2] + gapZ(-2) / 2;
+    const C = ks3dTownPal(), L = W + 2 * M;
+    K3G.box(G3, L, 0.04, 1.0, C.gravel, 0, -0.012, zRail, { cast: false });
+    for (let x = -L / 2 + 0.15; x < L / 2; x += 0.34) K3G.box(G3, 0.07, 0.02, 0.5, C.sleeper, x, 0.026, zRail, { cast: false });
+    for (const dz of [-0.15, 0.15]) K3G.box(G3, L, 0.03, 0.035, P.roofDark, 0, 0.03, zRail + dz, { cast: false });
+    KS_3D_FILL.station(G3, colW[0], rowD[-1], X(0), Z(-1));
+  }
+  // 町並み：施設のない区画（町の中心はビル、そのまわりは住宅地、外は田畑と林。工場のそばは工業地）
+  const near = (c, r, set) => items.some(it => set.has(it.f.kind) && Math.max(Math.abs(it.c - c), Math.abs(it.r - r)) <= 1);
+  for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
+    if (plan.occ.has(plan.key(c, r))) continue;
+    const h = ks3dHash(c * 7.1 + 3, r * 3.7 + 11);
+    const dc = town ? Math.max(Math.abs(c), Math.abs(r)) : 9;
+    const edge = c === c0 || c === c1 || r === r0 || (!sea && r === r1);
+    let t;
+    if (sea && r === seaRow) t = h < 0.6 ? 'beach' : 'park';
+    else if (near(c, r, KS_3D_IND)) t = h < 0.65 ? 'works' : 'field';
+    else if (near(c, r, KS_3D_RURAL)) t = h < 0.6 ? 'field' : 'forest';
+    else if (dc <= 1) t = 'town';
+    else if (dc === 2) t = h < 0.45 ? 'town' : h < 0.9 ? 'house' : 'park';
+    else if (edge && dc >= 4) t = h < 0.5 ? 'field' : h < 0.8 ? 'forest' : 'house';
+    else if (dc <= 4) t = h < 0.12 ? 'park' : 'house';
+    else t = h < 0.4 ? 'field' : h < 0.75 ? 'house' : 'forest';
+    KS_3D_FILL[t](G3, colW[c], rowD[r], X(c), Z(r), { core: dc === 0 });
+  }
+  // 町のまわりの木
+  const nT = Math.round((W + D) * 1.1);
+  for (let i = 0; i < nT; i++) {
+    const t = (i * 0.618) % 1, side = i % 4;
+    if (side === 3 && sea) continue;
+    const off = 0.9 + ks3dHash(i, 2) * 1.2;
+    const tx = side < 2 ? (side ? ox + W + off : ox - off) : ox - 1 + t * (W + 2);
+    const tz = side < 2 ? oz - 1 + t * (D + 2) : side === 2 ? oz - off : oz + D + off;
+    K3G.tree(G3, tx, tz, 0.9 + (i % 3) * 0.18);
+  }
+  // 施設の区画（敷地とふち。町並みといっしょにまとめる）
+  for (const it of items.concat(rItems)) {
+    K3G.pave(G3, colW[it.c] - 0.1, rowD[it.r] - 0.1, P.lot, X(it.c), Z(it.r), -0.005);
+    ks3dLotFrame(G3, colW[it.c] - 0.16, rowD[it.r] - 0.16, X(it.c), Z(it.r), it.f.rv ? P.rival : it.f.mine === false ? P.subAcc : P.accent);
+  }
+  ks3dBake(G3);
+  // 施設（区画の真ん中に。港は海ぞいに寄せる）
+  for (const it of items.concat(rItems)) {
+    const cx = X(it.c), cz = it.wet ? oz + zT[it.r] + rowD[it.r] - it.d / 2 : Z(it.r);
+    it.m.position.set(cx - it.cx, 0, cz - it.cz);
+    R.add(it.m);
+  }
+  // 模型をまとめて、選べるように。名前の札
+  const selId = UI.k3d && UI.k3d.sel;
+  for (const it of items.concat(rItems)) {
+    ks3dBake(it.m);
+    it.m.traverse(o => { if (o.isMesh) { o.userData.fid = it.f.id; K3.picks.push(o); } if (o.userData.anim) K3.anims.push(o); });
+    const top = new T.Vector3(it.m.position.x + it.cx, Math.min(it.h, 7) + 0.35, it.m.position.z + it.cz);
+    it.top = top;
+    const isSel = it.f.id === selId;
+    if (it.f.rv) {
+      const v = it.f.rv;
+      ks3dAddLabel(`<b>${esc(v.n)}</b><span>${esc(v.tag || 'ライバル')}</span>${v.eff ? `<em class="bad">${esc(v.eff)}</em>` : ''}`, top, { pri: (isSel ? 100 : 0) + 2, fid: it.f.id, cls: `rv${isSel ? ' sel' : ''}` });
+      continue;
+    }
+    const st = ksFacCondLabel(it.f);
+    const nm = it.f.hq ? (it.f.mine === false ? `${it.f.co}の本社` : '本社') : it.f.store ? it.f.n : it.f.kind === 'land' ? '自社の土地' : (it.f.mine === false ? it.f.co : '') + KS_FAC_KINDS[it.f.kind].n.split('・')[0];
+    ks3dAddLabel(`<b>${esc(nm)}</b>${it.f.k > 1 ? `<span>${fmtNum(it.f.k, 0)}店</span>` : ''}${st[1] === 'bad' || st[1] === 'warn' ? `<em class="${st[1]}">${esc(st[0])}</em>` : ''}`, top, { pri: (isSel ? 100 : 0) + (it.f.hq ? 30 : 0) + (it.f.scale || 1) * 5 + 5, fid: it.f.id, cls: isSel ? 'sel' : '' });
+  }
+  if (station) ks3dAddLabel('<span>駅</span>', new T.Vector3(X(0), 1.5, oz + zT[-1] + 0.95), { pri: -5, cls: 'place' });
+  if (hidden > 0) ks3dAddLabel(`<span>ほか ${fmtNum(hidden, 0)}か所の店</span>`, new T.Vector3(ox + W - 1, 0.5, oz + D - 0.5), { pri: 1 });
+  // 数字と連動する動き：煙突の煙（稼働率）・道を走るトラックと車（忙しさ）・線路の電車・災害のあとの雨や雪
+  for (const it of items.concat(rItems)) for (const [tx, ty, tz] of it.m.userData.tops || []) { const sm = ks3dSmoke(it.m, tx, ty, tz, it.m.userData.act); if (sm) K3.anims.push(sm); }
+  const roadBelow = r => (r < r1 && !(station && r === -2) ? oz + zT[r] + rowD[r] + gapZ(r) / 2 : r > r0 && !(station && r - 1 === -2) ? oz + zT[r] - gapZ(r - 1) / 2 : null);
+  const lanes = [];
+  for (const it of items) {
+    const w = (KS_3D_TRAFFIC[it.f.kind] || 0) * (it.f.act ?? 0.7) * Math.min(3, it.f.k || 1) ** 0.5;
+    const z = roadBelow(it.r);
+    if (w > 0 && z !== null) lanes.push({ z, w, car: !!it.f.store || ['restaurant', 'hotel', 'ryokan', 'hospital', 'office', 'hq', 'tower', 'mall'].includes(it.f.kind) });
+  }
+  const flow = sum(lanes, l => l.w);
+  const nV = clamp(Math.round(flow), lanes.length ? 1 : 0, 8);
+  const L0 = ox - 1.4, L1 = ox + W + 1.4;
+  for (let i = 0; i < nV; i++) {
+    // 忙しい施設の前の道ほど多く走る
+    let k = (i + 0.5) / nV * flow, ln = lanes[0];
+    for (const l of lanes) { if (k <= l.w) { ln = l; break; } k -= l.w; }
+    const east = i % 2 === 0, car = ln.car ? i % 3 !== 2 : i % 3 === 2;
+    const v = car ? ks3dCarG(R) : K3G.truck(R, 0, 0, 0);
+    v.rotation.y = east ? 0 : Math.PI;
+    Object.assign(v.userData, { anim: 'drive', x0: east ? L0 : L1, x1: east ? L1 : L0, z0: ln.z + (east ? 0.15 : -0.15), z1: ln.z + (east ? 0.15 : -0.15), ph: i / nV, spd: 0.035 + (i % 3) * 0.008 });
+    ks3dDriveStep(v, 0.4);
+    K3.anims.push(v);
+  }
+  // 町の大通り（縦）にも車を少し
+  if (town && c0 < 0 && c1 > 0) {
+    const gx = ox + xL[0] + colW[0] + gapX(0) / 2;
+    for (let i = 0; i < 2; i++) {
+      const down = i === 0, v = ks3dCarG(R);
+      v.rotation.y = down ? -Math.PI / 2 : Math.PI / 2;
+      Object.assign(v.userData, { anim: 'drive', x0: gx + (down ? -0.2 : 0.2), x1: gx + (down ? -0.2 : 0.2), z0: down ? oz - 1 : zBot + (sea ? -0.3 : 1), z1: down ? zBot + (sea ? -0.3 : 1) : oz - 1, ph: i * 0.5, spd: 0.05 });
+      ks3dDriveStep(v, 0.4);
+      K3.anims.push(v);
+    }
+  }
+  if (zRail !== null) {
+    const tr = K3G.train(R, 0, 0, 3, 0);
+    Object.assign(tr.userData, { anim: 'drive', x0: ox - M - 3, x1: ox + W + M + 3, z0: zRail, z1: zRail, ph: 0.3, spd: 0.025 });
+    ks3dDriveStep(tr, 0.4);
+    K3.anims.push(tr);
+  }
+  const env = K3.env || {};
+  if (['rain', 'storm', 'snow', 'flurry'].includes(env.wx)) K3.anims.push(ks3dWeather(R, env.wx, W + 2, D + 2));
+  K3.items = items.concat(rItems);
+  K3.town = { W, D };
+  K3.bounds = { cx: 0, cz: 0, r: Math.max(5, Math.hypot(W, D) / 2 + 1) };
+  ks3dLightFit(Math.max(W, D) / 2 + 4);
+  ks3dSelRing();
+}
+
+/* ---- 29x_kaisha_rival.js ---- */
+/* =========================================================
+ *  29x_kaisha_rival.js : ライバル会社（会社経営モード）
+ *   ・事業ごとに、同じ地域の主なライバルが1社（架空の会社）。店の近くに競合店が開店すると、その店もライバルになる
+ *   ・ライバルはときどき値下げを始める（2〜4か月）。そのあいだ、かかわる事業の客足（需要）が数％減る
+ *   ・競合店は、まれに閉店する（客足が戻る）
+ *   ・3Dマップでは、ライバルの店や工場を自社の施設のとなりの区画に置き、値下げ中は赤い看板を出す（29w_kaisha_3d_town.js）
+ *  需要への掛け算は ksDemandAdj（29x_kaisha_wx.js）から ksRivalAdj を呼ぶ
+ * ========================================================= */
+
+/* 文字から 0〜1 の決まった値（乱数の並びを使わない） */
+function ksRvHash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
+
+/* 架空の会社・店の名前（業種ごと） */
+const KS_RIVAL_NAMES = {
+  super: ['スーパーまるやす', 'フレッシュタカノ', 'ハートマート', 'さくらストア', 'ファミリーやまと', 'スーパーひかり', 'ベストフーズ', 'あおば生鮮館'],
+  drug: ['ドラッグあおば', 'くすりのミドリ', 'ヘルスワン', 'ドラッグひまわり', 'くすりのコスモ'],
+  conv: ['デイリーポケット', 'ミニマートいろは', 'クイックス', 'まちかどマート'],
+  home: ['ホームプラザ大地', 'ホームセンターつばさ', 'DIYワールド'],
+  shop: ['マルフク商店', 'ショップいちばん', 'みなと屋', 'ライフプラス', 'セレクトあさひ', 'まるまんストア'],
+  rest: ['食堂まるや', 'キッチンことぶき', 'らーめん大吉', 'カフェ・モリノ', 'とんかつ勝山', 'そば処みやび', 'ファミリーダイニングひまわり', '洋食グリルたけだ'],
+  mfg: ['カナメ精機', 'ツバサ工業', 'ミドリ製作所', 'ホクト精工', 'ヤマブキ工業', 'アサギ化成', 'コマツバラ製作所'],
+  build: ['ヒノデ建設', 'アオイ組', 'マルタ工務店', 'ミナミ建設', 'サカキ土木'],
+  trade: ['カネヨ商事', 'サカエ物産', 'トモエ商会', 'マルニ通商'],
+  pro: ['アクシス総研', 'ミライ設計', 'リンクス会計事務所', 'ソウセイ企画'],
+  subs: ['ネクストリンク', 'クラウドみなと', 'ツナグ', 'ポケットプラス'],
+  hotel: ['ホテルサンライズ', 'シティホテル湊', 'ステーションイン', 'ホテル潮風'],
+  ryokan: ['湯宿こもれび', '旅館やまぶき', '温泉宿つきみ'],
+  care: ['ケアホームあおぞら', 'デイサービスひだまり', 'さくら苑'],
+  med: ['みなみ総合病院', 'あおば記念病院', 'ひかりクリニック'],
+  school: ['ひまわり学習塾', 'みらいスクール', 'あすなろ教室'],
+  cap: ['ミナト倉庫', 'サンエイ興産', 'ツバサ開発', 'アサヒ不動産'],
+  power: ['ミナトエナジー', 'ソラ電力', 'ヤマト新電力'],
+  trans: ['ハヤテ運輸', 'ツバメ交通', 'アサヒ物流', 'カモメ急便'],
+  farm: ['みどり農園', 'あおぞらファーム', '大地の会'],
+};
+function ksRivalGenre(u, kind) {
+  const S = ksS(u), t = String(u.type || S.name || '');
+  if (kind === 'store') return /ドラッグ|薬/.test(t) ? 'drug' : /コンビニ/.test(t) ? 'conv' : /ホームセンター/.test(t) ? 'home' : /スーパー|食品/.test(t) ? 'super' : 'shop';
+  if (kind === 'restaurant') return 'rest';
+  if (kind === 'hotel') return 'hotel';
+  if (kind === 'ryokan') return 'ryokan';
+  if (kind === 'care') return 'care';
+  if (kind === 'hospital') return 'med';
+  if (kind === 'school') return 'school';
+  if (['solar', 'wind', 'thermal', 'hydro', 'nuclear', 'battery'].includes(kind)) return 'power';
+  if (['farm', 'greenhouse', 'barn', 'forest'].includes(kind)) return 'farm';
+  return KS_RIVAL_NAMES[S.eng] ? S.eng : S.eng === 'trans' ? 'trans' : 'cap';
+}
+/* 値下げで減るもの（業種ごとの言い方） */
+function ksRivalWord(u) { return { shop: '客足', rest: '客足', cap: '利用', mfg: '注文', trade: '注文', build: '受注', pro: '依頼', subs: '新しい契約', trans: '荷動き' }[ksS(u).eng] || '需要'; }
+function ksRivalBook() { if (!G.rv) G.rv = { list: [], seq: 0 }; return G.rv; }
+function ksRivalMake(u, s, o = {}) {
+  const B = ksRivalBook(), S = ksS(u);
+  const kind = s ? (S.eng === 'rest' ? 'restaurant' : 'store') : (typeof ksFacKindOfUnit === 'function' ? ksFacKindOfUnit(u) : 'office');
+  const names = KS_RIVAL_NAMES[ksRivalGenre(u, kind)];
+  const used = new Set(B.list.filter(v => !v.gone).map(v => v.n));
+  const i0 = Math.floor(ksRvHash(`${G.seed}|${u.id}|${s ? s.n : ''}|${B.seq}`) * names.length);
+  let n = names[i0];
+  for (let j = 1; j < names.length && used.has(n); j++) n = names[(i0 + j) % names.length];
+  if (used.has(n)) n = `${n}・${['新館', '二号店', '本館', '別館'][B.seq % 4]}`;
+  return { id: 'R' + (++B.seq), n, kind, u: u.id, store: s ? s.n : null, main: !!o.main, pow: o.pow || 0, m0: o.m0 ?? G.m, sale: null, last: null };
+}
+/* ライバルの一覧をそろえる（事業ごとの主なライバル・競合店。前のセーブで競合店の影響だけあるときも） */
+function ksRivalEnsure() {
+  if (!G || G.mode !== 'kaisha' || G.hist) return [];
+  const B = ksRivalBook();
+  const act = ksActiveUnits();
+  for (const u of act) {
+    const S = ksS(u);
+    const stores = u.op && (u.op.stores || u.op.shops);
+    const storeEng = stores && (S.eng === 'shop' || S.eng === 'rest');
+    if (!B.list.some(v => v.u === u.id && v.main)) B.list.push(ksRivalMake(u, storeEng && stores.length ? stores[0] : null, { main: true, m0: G.m - 120 }));
+    if (storeEng) for (const s of stores) if (s.comp < 0.995 && !B.list.some(v => v.u === u.id && v.store === s.n && !v.main)) B.list.push(ksRivalMake(u, s, { pow: 1 - s.comp, m0: G.m - 6 }));
+  }
+  // 事業をやめた・店がなくなったライバルは外す（主なライバルは、事業の最初の店へ移す）
+  B.list = B.list.filter(v => {
+    const u = act.find(x => x.id === v.u);
+    if (!u) return false;
+    const stores = u.op && (u.op.stores || u.op.shops);
+    if (v.store && stores && !stores.some(s => s.n === v.store)) { if (!v.main || !stores.length) return false; v.store = stores[0].n; }
+    return true;
+  });
+  return B.list;
+}
+/* 店の近くに競合店が開店したとき（22_kaisha_ind.js の店の出来事から）。eff は客数の減り（割合） */
+function ksRivalOpen(u, s, eff) {
+  const v = ksRivalMake(u, s, { pow: eff, m0: G.m });
+  ksRivalBook().list.push(v);
+  return v;
+}
+function ksRivalById(id) { return (G.rv && G.rv.list || []).find(v => v.id === id) || null; }
+/* 値下げが、その事業の需要のどれだけに効くか（店のライバルは、その店の分。主なライバルは事業の大半） */
+function ksRivalWeight(v, u) {
+  const stores = u.op && (u.op.stores || u.op.shops);
+  if (v.main) return stores ? 0.6 : 1;
+  if (!stores || !stores.length) return 1;
+  const s = stores.find(x => x.n === v.store);
+  const tot = sum(stores.filter(x => !x.closed), ksStoreK) || 1;
+  return s ? Math.min(1, ksStoreK(s) / tot) : 0;
+}
+function ksRivalSaleOn(v, m = G.m) { return !!(v.sale && m >= v.sale.m0 && m < v.sale.m1); }
+/* その月の、事業の需要への掛け算（値下げ中のライバルの分） */
+function ksRivalAdj(u, m = G.m) {
+  if (!G || !G.rv) return 1;
+  let f = 1;
+  for (const v of G.rv.list) if (v.u === u.id && ksRivalSaleOn(v, m)) f *= 1 - v.sale.d * ksRivalWeight(v, u);
+  return f;
+}
+/* 毎月（月末を締めたあと。ksExtMonth から）：値下げの始まりと終わり、競合店の閉店 */
+function ksRivalMonth() {
+  if (G.hist) return;
+  const list = ksRivalEnsure();
+  for (const v of list) {
+    const u = ksUnit(v.u);
+    if (!u) continue;
+    const near = v.store ? `${v.store}の近くの` : '';
+    if (v.sale && G.m + 1 >= v.sale.m1) {
+      ksNews(`${ksUName(u)}：${near}${v.n}の値下げが終わります。${ksRivalWord(u)}が戻りそうです`, 'info');
+      v.sale = null; v.last = G.m;
+      continue;
+    }
+    if (!v.sale && G.m - (v.last ?? v.m0) >= 8 && chance2(v.main ? 0.03 : 0.02)) {
+      const d = Math.round(uni2(0.03, 0.08) * 100) / 100, len = 2 + Math.floor(rand2() * 3);
+      v.sale = { m0: G.m + 1, m1: G.m + 1 + len, d };
+      const pct = Math.max(1, Math.round(d * ksRivalWeight(v, u) * 100));
+      ksNews(`${ksUName(u)}：${near}${v.n}が値下げを始めます（${ymLabel(G.m + 1)}から${len}か月ほど）。${ksRivalWord(u)}が${pct}%ほど減りそうです。対抗するなら現場の画面で売値を見直します`, 'bad');
+      continue;
+    }
+    // 競合店の閉店（まれに。客足が戻る）
+    if (!v.main && v.pow > 0 && G.m - v.m0 >= 24 && chance2(0.004)) {
+      const stores = u.op && (u.op.stores || u.op.shops);
+      const s = stores && stores.find(x => x.n === v.store);
+      if (s && s.comp) s.comp = Math.min(1, s.comp / (1 - v.pow));
+      v.gone = true;
+      ksNews(`${ksUName(u)}：${near}${v.n}が閉店しました。${v.store || 'その店'}の客足が戻りそうです`, 'good');
+    }
+  }
+  G.rv.list = G.rv.list.filter(v => !v.gone);
+}
+/* 都道府県 p のライバル（3Dマップ用）。fid はとなりに置く自社の施設 */
+function ksRivalsIn(p) {
+  const out = [];
+  for (const v of ksRivalEnsure()) {
+    const u = ksUnit(v.u);
+    if (!u) continue;
+    const stores = u.op && (u.op.stores || u.op.shops);
+    const s = v.store && stores ? stores.find(x => x.n === v.store) : null;
+    const pref = s && s.pref ? s.pref : (typeof ksUnitPref === 'function' ? ksUnitPref(u) : null);
+    if (pref !== p) continue;
+    const fid = s ? `s:${u.id}:${s.n}` : `u:${u.id}`;
+    const on = ksRivalSaleOn(v) || (v.sale && v.sale.m0 === G.m + 1);
+    const w = ksRivalWeight(v, u);
+    const eff = on ? `値下げ中 −${Math.max(1, Math.round(v.sale.d * w * 100))}%` : v.pow > 0 ? `客 −${Math.max(1, Math.round(v.pow * 100))}%` : '';
+    out.push({ id: v.id, n: v.n, kind: v.kind, fid, pref, sale: !!on, eff, tag: v.kind === 'store' || v.kind === 'restaurant' ? '競合店' : 'ライバル', scale: v.kind === 'store' || v.kind === 'restaurant' ? 1 : 0.85, act: on ? 0.95 : 0.6, v });
+  }
+  return out;
+}
+
+/* ---- 29x_kaisha_wx.js ---- */
+/* =========================================================
+ *  29x_kaisha_wx.js : 季節の出来事（会社経営モード）
+ *   ・年ごとに、桜の早い・遅い、長梅雨・空梅雨、猛暑・冷夏、暖冬・厳冬が決まる（会社の乱数の種と年から。乱数の並びは使わない。
+ *     グループの会社は、親会社の景気（G.eco）と同じ種を使うので、同じ天気になる）
+ *   ・事業の季節の型（夏に売れる・冬に売れる・行楽・農業・太陽光…）ごとに、その月の需要に掛ける（猛暑で飲み物が売れる、花見でにぎわう など）
+ *   ・見通しは前の月のニュースで知らせる。3Dマップの景色（雪・雨・桜・夏の日ざし）にも出す（29s_kaisha_3d.js の ks3dEnv）
+ *  需要への掛け算 ksDemandAdj は、月次の営業（21_kaisha_core.js）と見込み（24_kaisha_ops.js）から呼ぶ
+ * ========================================================= */
+
+/* 出来事の名前・見通しの言い方・時期 */
+const KS_WX_EV = {
+  sakura: { early: ['桜が早い', '今年の桜は早く、3月に満開になりそうです', '3〜4月'], late: ['桜が遅い', '今年の桜は遅く、4月に入ってから満開になりそうです', '3〜4月'] },
+  tsuyu: { long: ['長梅雨', '今年の梅雨は長く、雨の日が多くなりそうです', '6〜7月'], short: ['空梅雨', '今年の梅雨は雨が少なそうです', '6〜7月'] },
+  summer: { hot: ['猛暑', '今年の夏は猛暑になりそうです', '7〜9月'], cool: ['冷夏', '今年の夏は気温の低い冷夏になりそうです', '7〜9月'] },
+  winter: { warm: ['暖冬', 'この冬は暖かく、雪が少なそうです', '12〜2月'], cold: ['厳冬', 'この冬は寒さが厳しく、雪が多そうです', '12〜2月'] },
+};
+/* 季節の型ごとの、出来事のはね返り（いちばん強い月の、需要の増減の割合）。hot・cool 夏、rain 長梅雨（空梅雨は逆向きに半分）、cold・warm 冬、hanami 花見 */
+const KS_WX_PROF = {
+  summer: { hot: 0.10, cool: -0.08, rain: -0.04 },
+  beach: { hot: 0.12, cool: -0.12, rain: -0.10 },
+  winter: { cold: 0.08, warm: -0.08 },
+  ski: { cold: 0.12, warm: -0.20 },
+  power: { hot: 0.06, cool: -0.04, cold: 0.05, warm: -0.05 },
+  cold: { hot: 0.05, cool: -0.03 },
+  tourism: { rain: -0.06, hanami: 0.05 },
+  travel: { rain: -0.05, hanami: 0.04 },
+  leisure: { rain: -0.06, hanami: 0.04 },
+  hotel: { rain: -0.03, hanami: 0.03 },
+  food: { hot: 0.02, rain: -0.01, cold: 0.01 },
+  retail: { rain: -0.02, hot: 0.01, cold: 0.01 },
+  fashion: { hot: 0.04, cool: -0.04, cold: 0.05, warm: -0.06, rain: -0.03 },
+  rice: { hot: -0.04, cool: -0.08, rain: -0.03 },
+  veg: { hot: -0.04, cool: -0.03, rain: -0.04 },
+  fruit: { hot: -0.03, cool: -0.04, rain: -0.05 },
+  solar: { rain: -0.10, hot: 0.05, cool: -0.04 },
+  con: { rain: -0.05, cold: -0.03 },
+  rest: { hanami: 0.03, rain: -0.03, hot: 0.01, cold: 0.01 },
+};
+/* その年の出来事（暦の年。winter はその年の12月〜翌2月） */
+function ksWxYear(y) {
+  if (!G) return {};
+  if (G.eco && G.eco.wxSeed === undefined && !G.isSub) G.eco.wxSeed = G.seed | 0;
+  const seed = G.eco && G.eco.wxSeed !== undefined ? G.eco.wxSeed : G.seed | 0;
+  const h = k => ksRvHash(`wx|${seed}|${y}|${k}`);
+  const a = h('sakura'), b = h('tsuyu'), c = h('summer'), d = h('winter');
+  return {
+    sakura: a < 0.3 ? 'early' : a > 0.8 ? 'late' : '',
+    tsuyu: b < 0.25 ? 'long' : b > 0.85 ? 'short' : '',
+    summer: c < 0.35 ? 'hot' : c > 0.85 ? 'cool' : '',
+    winter: d < 0.3 ? 'warm' : d > 0.8 ? 'cold' : '',
+  };
+}
+/* 月 m にかかわる出来事 [{ s 季節, v 出来事, n 名前, wt その月の強さ, y 年 }] */
+function ksWxAt(m) {
+  const mo = calMonth(m), y = ymOf(m).y, out = [];
+  const add = (s, Y, wt) => { const v = ksWxYear(Y)[s]; if (v) out.push({ s, v, y: Y, wt, n: KS_WX_EV[s][v][0] }); };
+  if (mo === 3 || mo === 4) add('sakura', y, 1);
+  if (mo === 6) add('tsuyu', y, 0.8);
+  if (mo === 7) { add('tsuyu', y, 0.6); add('summer', y, 0.8); }
+  if (mo === 8) add('summer', y, 1);
+  if (mo === 9) add('summer', y, 0.5);
+  if (mo === 12) add('winter', y, 0.6);
+  if (mo === 1) add('winter', y - 1, 1);
+  if (mo === 2) add('winter', y - 1, 0.9);
+  return out;
+}
+/* 事業の季節の型（出来事の影響を受けないものは null） */
+function ksWxProfKey(u) {
+  const S = ksS(u);
+  if (KS_WX_PROF[S.seasonKey]) return S.seasonKey;
+  if (S.eng === 'rest') return 'rest';
+  if (S.eng === 'build') return 'con';
+  return null;
+}
+function ksWxEff(p, e, mo) {
+  if (e.s === 'summer' || e.s === 'winter') return (p[e.v] || 0) * e.wt;
+  if (e.s === 'tsuyu') return (p.rain || 0) * e.wt * (e.v === 'long' ? 1 : -0.5);
+  if (e.s === 'sakura') { const h = p.hanami || 0; return e.v === 'early' ? (mo === 3 ? h : -0.5 * h) : (mo === 3 ? -0.5 * h : 0.5 * h); }
+  return 0;
+}
+/* その月の、事業の需要への掛け算（季節の出来事の分）と、その中身 */
+function ksWxAdjOf(u, m = G.m) {
+  const k = ksWxProfKey(u), p = k ? KS_WX_PROF[k] : null;
+  const parts = [];
+  let f = 1;
+  if (p) for (const e of ksWxAt(m)) { const x = ksWxEff(p, e, calMonth(m)); if (Math.abs(x) >= 0.005) { f += x; parts.push({ e, x }); } }
+  return { f: clamp(f, 0.7, 1.3), parts };
+}
+function ksWxAdj(u, m = G.m) { return ksWxAdjOf(u, m).f; }
+/* 需要への掛け算（ライバルの値下げ × 季節の出来事）。月次の営業と見込みで、季節の型（S.season）に掛ける */
+function ksDemandAdj(u, m = G.m) {
+  if (!G || G.hist) return 1;
+  return (typeof ksRivalAdj === 'function' ? ksRivalAdj(u, m) : 1) * ksWxAdj(u, m);
+}
+/* 毎月（月末を締めたあと）：次に来る季節の出来事の見通しを、影響のある事業があればニュースで */
+function ksWxMonth() {
+  if (G.hist || G.isSub) return;
+  const mo = calMonth(G.m), y = ymOf(G.m).y;
+  const s = { 2: 'sakura', 5: 'tsuyu', 6: 'summer', 11: 'winter' }[mo];
+  if (!s) return;
+  const v = ksWxYear(y)[s];
+  if (!v) return;
+  // 影響のいちばん大きい月で、事業ごとの増減
+  const months = { sakura: [3, 4], tsuyu: [6, 7], summer: [7, 8, 9], winter: [12, 13, 14] }[s].map(x => G.m + (x - mo));
+  const hits = [];
+  for (const u of ksActiveUnits()) {
+    let best = 0;
+    for (const m of months) { const a = ksWxAdjOf(u, m); for (const p of a.parts) if (p.e.s === s && Math.abs(p.x) > Math.abs(best)) best = p.x; }
+    if (Math.abs(best) >= 0.01) hits.push(`${ksUName(u)} ${best > 0 ? '+' : '−'}${Math.round(Math.abs(best) * 100)}%`);
+  }
+  if (!hits.length) return;
+  ksNews(`季節の見通し：${KS_WX_EV[s][v][1]}（${KS_WX_EV[s][v][2]}）。需要への影響の見込み：${hits.slice(0, 4).join('・')}${hits.length > 4 ? 'など' : ''}（いちばん大きい月）`, 'info');
+}
+
+/* ---- 29y_kaisha_cast.js ---- */
+/* =========================================================
+ *  29y_kaisha_cast.js : 人物の顔と台詞（会社経営モード）
+ *   ・専務（番頭役）・経理部長・現場の長（工場長・店長・支配人…）・総務部長・銀行の担当者が、報告や面談を話しことばで伝える
+ *   ・顔は、その場で組み立てる小さな絵（SVG。肌・髪型と髪の色・眼鏡・服・表情）。会社の乱数の種から決まり、いつ見ても同じ人
+ *   ・社内に「経理・財務」「総務」の部があれば、その部長が話す（29p_kaisha_org.js の部長の名前）
+ *  使うところ：社長室（専務のひとこと）、月次決算（経理部長・現場の長）、融資の回答（銀行の担当者）、
+ *  法令と安全（総務部長）、決算の確定（経理部長）、出来事（専務）
+ * ========================================================= */
+
+const KS_CAST_FEMALE = new Set(['恵子', '美穂', '裕子', '彩', '智子', '由美', '香織', '陽子', '千尋', '舞', '真由美', '直子', '由美子', '明美', '久美子', '恵美', 'さくら', '優子', '奈々']);
+const KS_CAST_SURN = ['佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '山本', '中村', '小林', '加藤', '吉田', '佐々木', '松本', '井上', '木村', '清水', '山口', '森', '池田', '橋本', '石川', '前田', '藤田', '岡田', '後藤', '長谷川', '村上', '近藤', '坂本', '遠藤', '青木', '西村', '福田', '太田', '三浦', '原田', '中川', '小野', '田村', '竹内'];
+const KS_CAST_GIVEN = ['健一', '誠', '浩', '隆', '修', '大輔', '直樹', '和也', '剛', '博之', '正人', '康弘', '茂', '聡', '徹', '亮', '美穂', '恵子', '裕子', '直子', '智子', '陽子', '明美', '香織', '千尋', '彩', '優子'];
+/* 役 → 肩書き・年のころ・服 */
+const KS_CAST_ROLE = {
+  banto: { title: '専務', age: 2, wear: 'suit' },
+  keiri: { title: '経理部長', age: 1, wear: 'suit', glasses: 0.7 },
+  genba: { title: '現場の長', age: 1, wear: 'work' },
+  somu: { title: '総務部長', age: 1, wear: 'suit' },
+  bank: { title: '担当者', age: 0, wear: 'bank' },
+};
+/* 現場の長の肩書きと服（いちばん大きい事業の型から） */
+function ksCastGenba() {
+  const us = ksActiveUnits().slice().sort((a, b) => (typeof ksUnitSales12 === 'function' ? ksUnitSales12(b) - ksUnitSales12(a) : 0));
+  const u = us[0];
+  if (!u) return { title: '現場の長', wear: 'suit' };
+  const S = ksS(u), eng = S.eng;
+  const kind = typeof ksFacKindOfUnit === 'function' ? ksFacKindOfUnit(u) : '';
+  const stores = u.op && (u.op.stores || u.op.shops);
+  if (eng === 'shop') return { title: `${stores && stores[0] ? stores[0].n : ''}の店長`, wear: 'apron', u };
+  if (eng === 'rest') return { title: `${stores && stores[0] ? stores[0].n : ''}の料理長`, wear: 'chef', u };
+  if (eng === 'mfg') return { title: '工場長', wear: 'work', u };
+  if (eng === 'build') return { title: '工事部長', wear: 'helmet', u };
+  if (eng === 'trade') return { title: '営業部長', wear: 'suit', u };
+  if (eng === 'pro') return { title: '現場のリーダー', wear: 'suit', u };
+  if (eng === 'subs') return { title: 'サービス責任者', wear: 'casual', u };
+  if (eng === 'trans') return { title: '運行管理者', wear: 'uniform', u };
+  return { title: { hotel: '支配人', ryokan: '支配人', hospital: '事務長', care: '施設長', school: '教室長' }[kind] || '所長', wear: kind === 'hotel' || kind === 'ryokan' ? 'suit' : 'work', u };
+}
+/* 社内の部（経理・財務、総務）の部長 */
+function ksCastDept(fn) {
+  if (!G.org || !G.org.nodes) return null;
+  const n = G.org.nodes.find(x => x.fn === fn && x.head && x.head.name);
+  if (!n) return null;
+  const nm = String(n.name || '');
+  return { name: n.head.name, title: /部$/.test(nm) ? `${nm}長` : `${nm}の${typeof ksDeptHeadTitle === 'function' ? ksDeptHeadTitle(n) : '部長'}` };
+}
+const KS_CAST_CACHE = new Map();
+/* 役の人（名前・肩書き・顔の作り）。bank は銀行ごとの担当者 */
+function ksCastOf(role, o = {}) {
+  const R = KS_CAST_ROLE[role] || KS_CAST_ROLE.banto;
+  const dept = role === 'keiri' ? ksCastDept('acct') : role === 'somu' ? ksCastDept('admin') : null;
+  const gen = role === 'genba' ? ksCastGenba() : null;
+  const bank = role === 'bank' ? KS_BANKS[o.bank || 'mirai'] || KS_BANKS.mirai : null;
+  const key = `${G.seed}|${G.coName}|${role}|${o.bank || ''}|${dept ? dept.name : ''}|${gen ? gen.title + gen.wear : ''}`;
+  if (KS_CAST_CACHE.has(key)) return KS_CAST_CACHE.get(key);
+  const h = k => ksRvHash(`cast|${G.seed}|${role}|${o.bank || ''}|${k}`);
+  // 名前（役どうしで名字が重ならないように）
+  let name = dept ? dept.name : null;
+  if (!name) {
+    const taken = new Set(['banto', 'keiri', 'genba', 'somu'].filter(r => r !== role).map(r => Math.floor(ksRvHash(`cast|${G.seed}|${r}||s`) * KS_CAST_SURN.length)));
+    let si = Math.floor(h('s') * KS_CAST_SURN.length);
+    while (taken.has(si)) si = (si + 1) % KS_CAST_SURN.length;
+    name = `${KS_CAST_SURN[si]} ${KS_CAST_GIVEN[Math.floor(h('g') * KS_CAST_GIVEN.length)]}`;
+  }
+  const female = KS_CAST_FEMALE.has(name.split(' ')[1] || '');
+  const age = R.age + (h('a') < 0.3 ? 1 : 0); // 0 若い 1 中堅 2 ベテラン 3 年配
+  const wear = gen ? gen.wear : R.wear;
+  const look = {
+    skin: ['#f3d2b8', '#eac3a4', '#e2b593', '#f6dcc7'][Math.floor(h('k') * 4)],
+    hair: age >= 3 && h('gr') < 0.7 ? ['#8b8782', '#a8a49e'][Math.floor(h('hc') * 2)] : age === 2 && h('gr') < 0.4 ? '#5d5852' : ['#2b2420', '#3b2b22', '#4a3628'][Math.floor(h('hc') * 3)],
+    style: female ? ['bob', 'long', 'bun', 'bob'][Math.floor(h('st') * 4)] : age >= 2 && h('st') < 0.35 ? 'thin' : ['short', 'part', 'short'][Math.floor(h('st') * 3)],
+    glasses: h('gl') < (R.glasses ?? 0.3),
+    wear, female,
+    tie: ['#8a2f3b', '#2f5a8a', '#2f6b4f', '#6b5a2f'][Math.floor(h('t') * 4)],
+    bg: { banto: '#e9dcc0', keiri: '#d7e3ea', genba: '#dbe6d3', somu: '#e6dde9', bank: '#d9e0ec' }[role] || '#e3e6e1',
+  };
+  const title = dept ? dept.title : gen ? gen.title : bank ? `${bank.short}の担当者` : R.title;
+  const c = { name, title, look, role };
+  KS_CAST_CACHE.set(key, c);
+  return c;
+}
+/* 顔（64×64 の SVG）。mood：smile ふつうの笑顔・happy うれしい・worry 心配・neutral まじめ */
+function ksFaceSvg(L, mood = 'smile') {
+  const skin = L.skin, shade = ks3dMixSafe(skin, '#9c6b52', 0.35), hair = L.hair, hairD = ks3dMixSafe(hair, '#000000', 0.25);
+  const back = { bob: `<path d="M17.5 37C16 21 21 11.5 32 11.5S48 21 46.5 37C46 40 43 41 41 39.5L23 39.5C21 41 18 40 17.5 37Z" fill="${hair}"/>`, long: `<path d="M17 35C15 18 22 10.5 32 10.5S49 18 47 35L48.5 51C44.5 54 40.5 53 39.5 49L24.5 49C23.5 53 19.5 54 15.5 51Z" fill="${hair}"/>`, bun: `<circle cx="32" cy="10" r="5" fill="${hair}"/>` }[L.style] || '';
+  const front = {
+    short: `<path d="M19.4 27.5C18.6 15 25.5 11.2 32 11.2S45.4 15 44.6 27.5C43 21 40 18.6 32 18.6S21 21 19.4 27.5Z" fill="${hair}"/>`,
+    part: `<path d="M19.4 27C18.8 14 26.5 10.8 33 11.2C41 11.7 45.6 17 44.6 27C42.6 20.2 38.5 17.4 30 18.6C25 19.3 21.4 22 19.4 27Z" fill="${hair}"/><path d="M28 12.2C26.5 14.6 25.6 16.8 25.4 19" stroke="${hairD}" stroke-width=".8" fill="none"/>`,
+    thin: `<path d="M19.6 29C19 23 20.4 19.6 23 18.2L23.4 26Z M44.4 29C45 23 43.6 19.6 41 18.2L40.6 26Z" fill="${hair}"/><path d="M22 18.5C25 15.6 39 15.6 42 18.5" stroke="${hair}" stroke-width="1.6" fill="none" opacity=".6"/>`,
+    bob: `<path d="M19.4 27C19.4 16 25 12.6 32 12.6S44.6 16 44.6 27C40.5 20.4 35.5 19.2 32 21.4C28.5 19.2 23.5 20.4 19.4 27Z" fill="${hair}"/>`,
+    long: `<path d="M19.4 28C19.4 16 25 12.4 32 12.4S44.6 16 44.6 28C42 21.5 37 18.6 31 19.8C26 20.8 22 23.5 19.4 28Z" fill="${hair}"/>`,
+    bun: `<path d="M19.4 27C19.6 16 25 12.8 32 12.8S44.4 16 44.6 27C42 20.6 37 18.2 32 18.6S22 20.6 19.4 27Z" fill="${hair}"/>`,
+  }[L.style] || '';
+  // 服（スーツ・作業着・エプロン・白衣・ヘルメット・制服・ふだん着・銀行）
+  const w = L.wear;
+  const body = w === 'apron' ? `<path d="M7 64C9 50 19 46 32 46S55 50 57 64Z" fill="#f4f4f1"/><path d="M22 49L42 49L44 64L20 64Z" fill="#2f6b55"/><path d="M24 49L26 44M40 49L38 44" stroke="#2f6b55" stroke-width="1.6"/>`
+    : w === 'chef' ? `<path d="M7 64C9 50 19 46 32 46S55 50 57 64Z" fill="#fbfbf8"/><path d="M32 47L32 64" stroke="#d9d9d3"/><circle cx="35" cy="52" r=".9" fill="#b9b9b2"/><circle cx="35" cy="57" r=".9" fill="#b9b9b2"/>`
+    : w === 'work' || w === 'helmet' ? `<path d="M7 64C9 50 19 46 32 46S55 50 57 64Z" fill="#7d93a1"/><path d="M25 46L32 52L39 46L37 45L32 49L27 45Z" fill="#5e7381"/><rect x="38" y="53" width="7" height="4" rx="1" fill="#f1f1ec"/>`
+    : w === 'uniform' ? `<path d="M7 64C9 50 19 46 32 46S55 50 57 64Z" fill="#33506b"/><path d="M26 46L32 55L38 46Z" fill="#f2f2ee"/><path d="M31 48H33L33.6 56L32 58L30.4 56Z" fill="#7a2f2f"/>`
+    : w === 'casual' ? `<path d="M7 64C9 50 19 46 32 46S55 50 57 64Z" fill="#5b6b7a"/><path d="M25 46C27 50 37 50 39 46" stroke="#47545f" stroke-width="2" fill="none"/>`
+    : `<path d="M7 64C9 50 19 46 32 46S55 50 57 64Z" fill="${w === 'bank' ? '#2c3a52' : '#3d4450'}"/><path d="M25.5 46L32 57L38.5 46Z" fill="#f6f6f2"/>${L.female ? '' : `<path d="M31 48.2H33L33.8 57L32 59.6L30.2 57Z" fill="${L.tie}"/>`}<path d="M25.5 46L32 57L29 64L21 64Z" fill="${ks3dMixSafe(w === 'bank' ? '#2c3a52' : '#3d4450', '#000000', 0.18)}" opacity=".5"/>${w === 'bank' ? '<circle cx="41" cy="52" r="1.3" fill="#c9a44a"/>' : ''}`;
+  const helmet = w === 'helmet' ? `<path d="M18.6 25C18.6 13.5 25 9.6 32 9.6S45.4 13.5 45.4 25Z" fill="#f2f2ee"/><path d="M17 25H47" stroke="#d7d7d0" stroke-width="2.2" stroke-linecap="round"/><path d="M32 10V24" stroke="#d7d7d0" stroke-width="1.4"/><rect x="29" y="15" width="6" height="3" rx="1" fill="#2f6b55"/>` : '';
+  const worry = mood === 'worry';
+  const brows = worry
+    ? `<path d="M24.2 24.2L29.6 22.8M34.4 22.8L39.8 24.2" stroke="${hairD}" stroke-width="1.4" stroke-linecap="round"/>`
+    : `<path d="M24.2 23.6Q27 22 29.6 23.4M34.4 23.4Q37 22 39.8 23.6" stroke="${hairD}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  const eyes = mood === 'happy' ? `<path d="M25.4 28.6Q27 26.8 28.6 28.6M35.4 28.6Q37 26.8 38.6 28.6" stroke="#2a2a2a" stroke-width="1.5" fill="none" stroke-linecap="round"/>` : `<ellipse cx="27" cy="28.3" rx="1.35" ry="1.65" fill="#2a2a2a"/><ellipse cx="37" cy="28.3" rx="1.35" ry="1.65" fill="#2a2a2a"/>`;
+  const glasses = L.glasses ? `<g stroke="#3a3a3a" stroke-width="1" fill="none"><rect x="22.8" y="25.4" width="8.4" height="6" rx="2"/><rect x="32.8" y="25.4" width="8.4" height="6" rx="2"/><path d="M31.2 28H32.8M22.8 27.6L20 26.8M41.2 27.6L44 26.8"/></g>` : '';
+  const mouth = mood === 'happy' ? `<path d="M27.6 35.2Q32 40.4 36.4 35.2Z" fill="#8a4038"/>` : mood === 'worry' ? `<path d="M28.6 37.4Q32 35.2 35.4 37.4" stroke="#7a3b32" stroke-width="1.4" fill="none" stroke-linecap="round"/>` : mood === 'neutral' ? `<path d="M29 36.4H35" stroke="#7a3b32" stroke-width="1.4" stroke-linecap="round"/>` : `<path d="M28.4 35.6Q32 38.6 35.6 35.6" stroke="#7a3b32" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  const cheek = mood === 'happy' || mood === 'smile' ? `<ellipse cx="24.4" cy="33" rx="2.1" ry="1.2" fill="#e8897a" opacity=".22"/><ellipse cx="39.6" cy="33" rx="2.1" ry="1.2" fill="#e8897a" opacity=".22"/>` : '';
+  const sweat = worry ? '<path d="M45.5 20.5Q47.4 23.6 45.5 25Q43.6 23.6 45.5 20.5Z" fill="#8fc2e6" opacity=".9"/>' : '';
+  return `<svg viewBox="0 0 64 64" class="face" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="${L.bg}"/>${back}${body}<rect x="27.6" y="37" width="8.8" height="10" rx="3.4" fill="${shade}"/><ellipse cx="19.6" cy="29.6" rx="2.5" ry="3.4" fill="${skin}"/><ellipse cx="44.4" cy="29.6" rx="2.5" ry="3.4" fill="${skin}"/><ellipse cx="32" cy="28" rx="12.6" ry="14" fill="${skin}"/>${front}${helmet}${brows}${eyes}${glasses}<path d="M32.2 29.8Q31 32.6 32.8 33.2" stroke="${shade}" stroke-width="1.1" fill="none" stroke-linecap="round"/>${mouth}${cheek}${sweat}</svg>`;
+}
+/* 色を混ぜる（3Dの道具がないときも使えるように） */
+function ks3dMixSafe(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const m = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return '#' + ((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, '0');
+}
+/* 台詞の吹き出し。html は、そのまま入れる（呼ぶ側で esc する） */
+function ksSay(role, html, o = {}) {
+  if (!G || G.mode !== 'kaisha') return '';
+  const c = ksCastOf(role, o);
+  const mood = o.mood || 'smile';
+  return `<div class="say say-${mood}${o.cls ? ' ' + o.cls : ''}"><div class="say-face" title="${esc(c.name)}（${esc(c.title)}）">${ksFaceSvg(c.look, mood)}</div><div class="say-b"><div class="say-who"><b>${esc(c.name)}</b><span>${esc(c.title)}</span></div><div class="say-t">${html}</div></div></div>`;
+}
+
+/* ---------- 社長室：専務のひとこと ---------- */
+function ksBantoLines() {
+  const out = [];
+  if (G.over) return out;
+  if (G.closing) out.push({ p: 100, mood: 'neutral', t: '社長、決算整理の途中です。棚卸や減価償却など、残りの手続きを片付けて決算を確定させましょう。' });
+  // 資金繰り（3か月の見込みで足りなくなる）
+  const fc = typeof ksForecast === 'function' ? ksForecast(3) : [];
+  const short = fc.find(f => f.bal < 0);
+  if (short) out.push({ p: 90, mood: 'worry', t: `社長、このままだと${ymOf(short.m).mo}月に現預金が足りなくなりそうです（${fmtYen(short.bal)}）。早めに銀行に相談しましょう。` });
+  // 近い予定（大きな支払い）
+  const evs = typeof ksCalEvents === 'function' ? ksCalEvents(G.m, G.m + 1).filter(e => e.big) : [];
+  if (evs.length) { const e = evs[0]; out.push({ p: 60, mood: 'neutral', t: `${e.m === G.m ? '今月' : '来月'}は${esc(e.t)}${e.amt ? `（${fmtYen(e.amt)}ほど）` : ''}があります。${e.tip ? esc(e.tip) : '資金繰り表で、支払いの月のお金を確かめておきましょう。'}` }); }
+  // ライバルの値下げ
+  if (typeof ksRivalEnsure === 'function') {
+    const on = ksRivalEnsure().filter(v => ksRivalSaleOn(v) || (v.sale && v.sale.m0 === G.m));
+    if (on.length) { const v = on[0], u = ksUnit(v.u); if (u) out.push({ p: 70, mood: 'worry', t: `ライバルの${esc(v.n)}が値下げをしています（${ymOf(v.sale.m1 - 1).mo}月まで）。${esc(ksUName(u))}の${ksRivalWord(u)}が${fmtNum(Math.max(1, Math.round(v.sale.d * ksRivalWeight(v, u) * 100)), 0)}%ほど減りそうです。売値で対抗するか、待つかを決めましょう。` }); }
+  }
+  // 季節の出来事（来月から）
+  if (typeof ksWxAdjOf === 'function') {
+    for (const u of ksActiveUnits()) {
+      const a = ksWxAdjOf(u, G.m + 1);
+      const p = a.parts.sort((x, y) => Math.abs(y.x) - Math.abs(x.x))[0];
+      if (p && Math.abs(p.x) >= 0.03) { out.push({ p: 50, mood: p.x > 0 ? 'happy' : 'worry', t: `来月は${esc(p.e.n)}の影響で、${esc(ksUName(u))}の需要が${p.x > 0 ? '+' : '−'}${fmtNum(Math.round(Math.abs(p.x) * 100), 0)}%ほど${p.x > 0 ? '増えそうです。仕入と人手を早めに手配しましょう' : '減りそうです。仕入を控えめにしましょう'}。` }); break; }
+    }
+  }
+  // 先月の結果
+  const n = G.months.length, x = G.months[n - 1], pv = G.months[n - 2];
+  if (x && pv) {
+    const d = x.mg.ord - pv.mg.ord;
+    out.push({ p: 20, mood: x.mg.ord < 0 ? 'worry' : d >= 0 ? 'happy' : 'smile', t: `${ymOf(x.m).mo}月の経常利益は${fmtYen(x.mg.ord)}でした（前の月より${d >= 0 ? '+' : '−'}${fmtYen(Math.abs(d))}）。${x.mg.ord < 0 ? '赤字が続かないよう、費用の大きいところから見直しましょう。' : d >= 0 ? 'この調子でいきましょう。' : '下がった理由は「経常利益が変わった理由」で確かめられます。'}` });
+  } else out.push({ p: 10, mood: 'smile', t: '社長、よろしくお願いします。まずは「今月やること」から片付けて、月末を締めてみましょう。' });
+  return out.sort((a, b) => b.p - a.p);
+}
+function ksBantoBrief() {
+  const ls = ksBantoLines();
+  if (!ls.length) return '';
+  const top = ls.slice(0, 2);
+  return ksSay('banto', top.map(l => `<p>${l.t}</p>`).join(''), { mood: top[0].mood, cls: 'brief' });
+}
+/* ---------- 月次決算：経理部長と現場の長 ---------- */
+function ksMonthSay(x) {
+  const i = G.months.indexOf(x), pv = i > 0 ? G.months[i - 1] : null;
+  const head = `${ymOf(x.m).mo}月の経常利益は<b>${fmtYen(x.mg.ord)}</b>でした。${pv ? esc(ksBridgeText(pv.mg, x.mg)) : ''}`;
+  let html = ksSay('keiri', `<p>${head}</p><p class="small">${esc(ksMonthTip(x))}</p>`, { mood: x.mg.ord < 0 ? 'worry' : pv && x.mg.ord >= pv.mg.ord ? 'happy' : 'smile' });
+  // 現場の長：その月の季節の出来事・ライバルの値下げ
+  const lines = [];
+  for (const u of ksActiveUnits()) {
+    const a = typeof ksWxAdjOf === 'function' ? ksWxAdjOf(u, x.m) : { parts: [] };
+    for (const p of a.parts) if (Math.abs(p.x) >= 0.02) lines.push({ g: p.x > 0, t: `${esc(p.e.n)}で、${esc(ksUName(u))}の需要が${p.x > 0 ? '+' : '−'}${fmtNum(Math.round(Math.abs(p.x) * 100), 0)}%ほど${p.x > 0 ? '増えました' : '減りました'}。` });
+    const r = typeof ksRivalAdj === 'function' ? ksRivalAdj(u, x.m) : 1;
+    if (r < 0.995) lines.push({ g: false, t: `ライバルの値下げで、${esc(ksUName(u))}の${ksRivalWord(u)}が${fmtNum(Math.round((1 - r) * 100), 0)}%ほど減りました。` });
+  }
+  if (lines.length) html += ksSay('genba', lines.slice(0, 3).map(l => l.t).join(''), { mood: lines.some(l => !l.g) ? 'worry' : 'happy', cls: 'sm' });
+  return `<div class="say-row" style="margin-top:12px">${html}</div>`;
+}
+/* ---------- 法令と安全：総務部長 ---------- */
+function ksLawSay(tasks, insp, acc) {
+  const over = tasks.filter(x => x.st === 'over').length, due = tasks.filter(x => x.st === 'due').length;
+  const t = over ? `社長、期限を過ぎた手続きが<b>${over}件</b>あります。監督署の指導や罰則のもとになるので、すぐに済ませましょう。`
+    : insp.length || acc.length ? `${acc.length ? '労災の手続き' : '立入検査の指摘への対応'}が残っています。期限までに対応して、報告を出しましょう。`
+      : due ? `期限の近い手続きが<b>${due}件</b>あります。「まとめて済ませる」で片付けられます。`
+        : '法令で決められた手続きは、いまのところ期限内です。この調子で続けましょう。';
+  return ksSay('somu', t, { mood: over || insp.length || acc.length ? 'worry' : due ? 'neutral' : 'smile', cls: 'sm' });
+}
+/* ---------- 決算の確定：経理部長 ---------- */
+function ksResultSay(fy, st, prev, gb, ga) {
+  const ord = st.pl.ord, d = prev ? ord - prev.pl.ord : null;
+  const t = `${ksFyLabel(fy)}の経常利益は<b>${fmtYen(ord)}</b>${d === null ? 'でした。' : `で、前期より${d >= 0 ? '+' : '−'}${fmtYen(Math.abs(d))}でした。`}${gb && ga < gb ? '銀行の格付が上がりました。お金を借りやすくなります。' : gb && ga > gb ? '銀行の格付が下がりました。借入の条件が厳しくなるかもしれません。' : ''}${ord < 0 ? '赤字の原因を、決算書の費用から確かめましょう。' : '今期の予算づくりに生かしましょう。'}`;
+  return ksSay('keiri', t, { mood: ord < 0 || (gb && ga > gb) ? 'worry' : d !== null && d > 0 ? 'happy' : 'smile' });
+}
+
+/* ---- 29z_kaisha_cal.js ---- */
+/* =========================================================
+ *  29z_kaisha_cal.js : 予定（月のカレンダー。会社経営モード）
+ *   ・給料日・税金と社会保険料の納付・借入の返済・賞与・決算・株主総会・法人税の申告・労働保険の年度更新・最低賃金の改定
+ *   ・法令の手続きの期限、借入の最終返済、工事の完成・開店、社長の任期、季節の出来事（猛暑・長梅雨…）、繁忙期、ライバルの値下げ
+ *   ・曜日はほんとうの暦。土日に当たる支払いは、前の平日（給料）・次の平日（納付）にずらす
+ *   ・社長室に「近いうちの予定」、専務のひとことにも大きな支払いを出す
+ * ========================================================= */
+
+KS_TABS.splice(KS_TABS.findIndex(t => t[0] === 'k_dash') + 1, 0, ['k_cal', '予定']);
+Object.assign(UI, { kCalOff: 0 });
+const KS_CAL_CLS = { pay: ['支払', 'pay'], tax: ['税・保険', 'tax'], fy: ['決算', 'fy'], law: ['法令', 'law'], work: ['工事・開店', 'work'], season: ['季節', 'season'], rival: ['ライバル', 'rival'] };
+const KS_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+
+/* 暦：月 m の年・月・日数・1日の曜日 */
+function ksCalMonthInfo(m) { const { y, mo } = ymOf(m); return { y, mo, days: new Date(y, mo, 0).getDate(), dow1: new Date(y, mo - 1, 1).getDay() }; }
+/* 土日なら平日にずらす（dir -1 前の平日・+1 次の平日）。月をまたがない */
+function ksCalBizDay(y, mo, d, dir) {
+  const last = new Date(y, mo, 0).getDate();
+  let x = Math.min(d, last);
+  for (let i = 0; i < 4; i++) { const w = new Date(y, mo - 1, x).getDay(); if (w !== 0 && w !== 6) break; const nx = x + dir; if (nx < 1 || nx > last) { dir = -dir; } x += dir; }
+  return x;
+}
+/* 月 m0〜m1 の予定 [{ m, d 日, k 種類, t 名前, sub 説明, amt 金額, big 大きな支払い, tip, act ボタン }] */
+function ksCalEvents(m0, m1) {
+  const out = [];
+  if (!G || G.mode !== 'kaisha') return out;
+  const head = typeof ksHeadcount === 'function' ? ksHeadcount() : 0;
+  const pp = typeof ksPayParts === 'function' ? ksPayParts() : { base: 0, bonus: 0, wf: 0 };
+  const owns = ksB('land') > 0 || ksB('bldg') > 0;
+  const lastFy = typeof ksLastFY === 'function' ? ksLastFY() : null;
+  const add = (m, d, k, t, o = {}) => out.push(Object.assign({ m, d, k, t }, o));
+  for (let m = m0; m <= m1; m++) {
+    const I = ksCalMonthInfo(m), mo = I.mo, end = ksCalBizDay(I.y, mo, I.days, -1);
+    if (head > 0) {
+      add(m, ksCalBizDay(I.y, mo, 10, 1), 'tax', '源泉所得税・住民税の納付', { sub: '先月の給料から預かった所得税と住民税を納めます' });
+      add(m, ksCalBizDay(I.y, mo, 25, -1), 'pay', '給料日', { amt: Math.round(pp.base), sub: '毎月の給料（社会保険料・税金を引いて振り込み）' });
+      add(m, end, 'tax', '社会保険料の納付', { amt: Math.round(pp.wf * 2), sub: '先月分の健康保険・厚生年金（会社と本人の分）' });
+    }
+    if ((mo === 6 || mo === 12) && head > 0 && (G.bonusLv ?? 1) > 0) add(m, ksCalBizDay(I.y, mo, 10, -1), 'pay', '賞与の支給', { amt: Math.round(pp.bonus), big: true, tip: '賞与の月は、利益より先にお金が出ていきます。資金繰り表で確かめておきましょう。' });
+    // 借入の返済（今月の元金と利息）
+    const loans = G.loans.filter(L => L.bal > 0 && L.kind !== 'od' && m < L.matM + 1);
+    const rep = sum(loans, L => (m >= L.matM ? L.bal : L.prin || 0) + L.bal * (L.rate || 0) / 1200);
+    if (rep > 0) add(m, end, 'pay', '借入金の返済', { amt: Math.round(rep), sub: `${[...new Set(loans.map(L => KS_BANKS[L.bank] ? KS_BANKS[L.bank].short : ''))].filter(Boolean).join('・')}（元金と利息）` });
+    for (const L of G.loans) if (L.bal > 0 && L.kind !== 'od' && L.matM === m) add(m, end, 'pay', `${KS_BANKS[L.bank] ? KS_BANKS[L.bank].short : '銀行'}の借入の最終返済`, { amt: Math.round(L.bal), big: L.bal >= 1e7, tip: L.termM <= 12 ? '手形貸付は期日に一括で返します。折り返し（借り直し）の相談は早めに。' : '' });
+    add(m, I.days, 'fy', '月末の締め（月次決算）', { sub: '「月末を締めて翌月へ」で、その月の成績が出ます' });
+    // 年の予定
+    if (mo === 3) add(m, I.days, 'fy', '決算日', { sub: '今期の最後の日。締めたあと、棚卸・減価償却などの決算整理をして決算書を作ります' });
+    if (mo === 4) add(m, 1, 'fy', '新しい期の始まり・予算を決める', { act: ['予算と実績へ', 'tab', { tab: 'k_budget' }] });
+    if (mo === 5) add(m, ksCalBizDay(I.y, mo, I.days, 1), 'tax', '法人税・住民税・事業税の申告と納付（期限）', { amt: m === G.m || (m > G.m && ksB('taxPay') > 0 && m - G.m < 12) ? Math.round(ksB('taxPay')) : 0, big: ksB('taxPay') > 0, tip: '決算で計算した税金（未払法人税等）を、決算日から2か月以内に納めます。' });
+    if (mo === 6) add(m, ksCalBizDay(I.y, mo, 26, -1), 'fy', '定時株主総会', { sub: '決算書を株主に報告し、配当と役員を決めます' });
+    if (mo === 7 && head > 0) { add(m, ksCalBizDay(I.y, mo, 10, 1), 'law', '労働保険の年度更新・社会保険の算定基礎届（期限）', { sub: '6月1日〜7月10日。前の年度の賃金で、労働保険料を申告して納めます' }); }
+    if (mo === 10) add(m, 1, 'law', '最低賃金の改定', { sub: 'パート・アルバイトの時給が、新しい最低賃金を下回っていないか確かめます', act: ['方針と人事へ', 'tab', { tab: 'k_hr' }] });
+    if (mo === 12 && head > 0) add(m, ksCalBizDay(I.y, mo, 25, -1), 'tax', '年末調整', { sub: '1年分の所得税を計算し直して、払いすぎ・足りない分を12月の給料で調整します' });
+    if (mo === 1) add(m, ksCalBizDay(I.y, mo, 31, 1), 'tax', '源泉徴収票・給与支払報告書・償却資産の申告（期限）', { sub: '1月31日まで' });
+    if (owns && [4, 7, 12, 2].includes(mo)) add(m, end, 'tax', `固定資産税（第${[4, 7, 12, 2].indexOf(mo) + 1}期）`, { amt: Math.round(((ksB('land') || 0) * 0.7 + (ksB('bldg') || 0)) * 0.014 / 4), sub: '土地と建物にかかる市町村の税金（年4回）' });
+    // 社長の任期
+    if (G.termYears && m === KS_START_M + G.termYears * 12 && !G.termEnded) add(m, 1, 'fy', '社長の任期満了', { sub: `就任から${G.termYears}年`, big: true });
+    // 季節の出来事と、繁忙期・閑散期
+    if (typeof ksWxAt === 'function') for (const e of ksWxAt(m)) {
+      if ((e.s === 'sakura' && mo !== 3) || (e.s === 'tsuyu' && mo !== 6) || (e.s === 'summer' && mo !== 7) || (e.s === 'winter' && mo !== 12)) continue;
+      const hits = ksActiveUnits().map(u => { let best = 0; for (let k = 0; k < 3; k++) { const a = ksWxAdjOf(u, m + k); for (const p of a.parts) if (p.e.s === e.s && Math.abs(p.x) > Math.abs(best)) best = p.x; } return Math.abs(best) >= 0.01 ? `${ksUName(u)} ${best > 0 ? '+' : '−'}${Math.round(Math.abs(best) * 100)}%` : ''; }).filter(Boolean);
+      add(m, 1, 'season', `${e.n}（${KS_WX_EV[e.s][e.v][2]}）の見込み`, { sub: `${KS_WX_EV[e.s][e.v][1]}${hits.length ? `。需要：${hits.slice(0, 3).join('・')}` : ''}` });
+    }
+    for (const u of ksActiveUnits()) {
+      const S = ksS(u), si = ksMonthIndex(m), v = S.season[si], pv = S.season[(si + 11) % 12];
+      if (v >= 1.15 && pv < 1.15) add(m, 1, 'season', `繁忙期のはじまり（${ksUName(u)}）`, { sub: `需要がふだんの${fmtNum(v * 100, 0)}%ほど。人手と仕入を早めに` });
+      if (v <= 0.85 && pv > 0.85) add(m, 1, 'season', `閑散期のはじまり（${ksUName(u)}）`, { sub: `需要がふだんの${fmtNum(v * 100, 0)}%ほど。休みや設備の手入れに` });
+    }
+    // ライバルの値下げ
+    if (G.rv) for (const v of G.rv.list) if (v.sale && v.sale.m0 === m) { const u = ksUnit(v.u); if (u) add(m, 1, 'rival', `${v.n}の値下げ（${ymOf(v.sale.m1 - 1).mo}月まで）`, { sub: `${ksUName(u)}の${ksRivalWord(u)}が${Math.max(1, Math.round(v.sale.d * ksRivalWeight(v, u) * 100))}%ほど減りそう`, act: ['現場へ', 'kGoUnit', { u: u.id }] }); }
+  }
+  // 法令の手続きの期限
+  if (G.law && typeof ksLawTasks === 'function') for (const x of ksLawTasks()) {
+    if (x.st === 'ok') continue;
+    // 期限の月は、状態の文（「2027年4月までに」など）から。期限切れは今月に
+    const mm = /(\d{4})年(\d{1,2})月/.exec(x.next || ''), y0 = ymOf(G.m);
+    let dm = mm ? G.m + (+mm[1] - y0.y) * 12 + (+mm[2] - y0.mo) : G.m;
+    if (x.st === 'over' || dm < G.m) dm = G.m;
+    if (dm < m0 || dm > m1) continue;
+    const I = ksCalMonthInfo(dm);
+    add(dm, I.days, 'law', `${x.name}${x.st === 'over' ? '（期限切れ）' : '（期限）'}`, { sub: x.next || '', over: x.st === 'over', act: ['法令と安全へ', 'kGo', { tab: 'k_law' }] });
+  }
+  // 工事の完成・開店
+  const bw = typeof ksBw === 'function' ? ksBw() : null;
+  if (bw) for (const w of bw.works.filter(w => !w.done && w.m1 >= m0 && w.m1 <= m1)) add(w.m1, 1, 'work', `${w.kind === 'rebuild' ? '建て替え' : '改修'}の完成（${w.n || ''}）`, { act: ['3Dマップへ', 'k3dGo', { v: w.fid }] });
+  if (G.loc) for (const L of G.loc.lands) if (L.bldg && L.bldg.openM >= m0 && L.bldg.openM <= m1 && L.bldg.openM > G.m - 1) add(L.bldg.openM, 1, 'work', `自社の建物の竣工（${ksPrefName(L.pref)}）`, {});
+  for (const u of ksActiveUnits()) for (const s of (u.op && (u.op.stores || u.op.shops)) || []) if (s.openM >= m0 && s.openM <= m1 && s.openM > G.m - 1 && s.openM > 0) add(s.openM, 1, 'work', `${s.n}の開店`, {});
+  return out.sort((a, b) => a.m - b.m || a.d - b.d || (b.big ? 1 : 0) - (a.big ? 1 : 0));
+}
+function ksCalChip(e, short) {
+  const C = KS_CAL_CLS[e.k] || KS_CAL_CLS.fy;
+  return `<span class="cal-ev c-${C[1]}${e.big ? ' big' : ''}${e.over ? ' over' : ''}" title="${esc(e.t)}${e.amt ? `（${fmtYen(e.amt)}）` : ''}">${esc(short ? e.t.replace(/（.*$/, '') : e.t)}</span>`;
+}
+KS_SCREENS.k_cal = () => {
+  const off = clamp(UI.kCalOff | 0, -1, 11);
+  const m = G.m + off;
+  const I = ksCalMonthInfo(m);
+  const evs = ksCalEvents(m, m);
+  const byDay = {};
+  for (const e of evs) (byDay[e.d] = byDay[e.d] || []).push(e);
+  // 月の表（日曜はじまり）
+  let cells = '';
+  for (let i = 0; i < I.dow1; i++) cells += '<div class="cal-d pad" aria-hidden="true"></div>';
+  for (let d = 1; d <= I.days; d++) {
+    const w = (I.dow1 + d - 1) % 7, list = byDay[d] || [];
+    cells += `<div class="cal-d${w === 0 ? ' sun' : w === 6 ? ' sat' : ''}${list.length ? ' has' : ''}"><span class="cal-n">${d}</span>${list.slice(0, 3).map(e => ksCalChip(e, true)).join('')}${list.length > 3 ? `<span class="cal-more">ほか${list.length - 3}件</span>` : ''}<span class="cal-dots" aria-hidden="true">${list.map(e => `<i class="c-${(KS_CAL_CLS[e.k] || KS_CAL_CLS.fy)[1]}"></i>`).join('')}</span></div>`;
+  }
+  const tot = (I.dow1 + I.days) % 7;
+  if (tot) for (let i = tot; i < 7; i++) cells += '<div class="cal-d pad" aria-hidden="true"></div>';
+  const nav = `<div class="cal-nav">${btn('‹ 前の月', 'kCalOff', { v: off - 1 }, 'sm ghost', off <= -1 ? { disabled: '' } : {})}<b>${I.y}年${I.mo}月${off === 0 ? '<span class="tag brass">今月</span>' : ''}</b>${btn('次の月 ›', 'kCalOff', { v: off + 1 }, 'sm ghost', off >= 11 ? { disabled: '' } : {})}${off ? btn('今月へ', 'kCalOff', { v: 0 }, 'sm') : ''}</div>`;
+  const legend = `<div class="cal-legend">${Object.values(KS_CAL_CLS).map(([n, c]) => `<span><i class="c-${c}"></i>${n}</span>`).join('')}</div>`;
+  const grid = `<div class="cal-grid" role="table" aria-label="${I.y}年${I.mo}月の予定"><div class="cal-hd" role="row">${KS_WEEK.map((w, i) => `<div role="columnheader" class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}</div><div class="cal-body">${cells}</div></div>`;
+  const pays = evs.filter(e => e.amt > 0 && (e.k === 'pay' || e.k === 'tax'));
+  const list = evs.length ? `<ul class="plain cal-list">${evs.map(e => `<li class="${e.over ? 'over' : ''}"><span class="cal-when">${I.mo}/${e.d}（${KS_WEEK[(I.dow1 + e.d - 1) % 7]}）</span><span class="cal-what">${ksCalChip(e)}${e.amt ? ` <b class="cal-amt">${fmtYen(e.amt)}</b>` : ''}${e.sub ? `<span class="small muted">${esc(e.sub)}</span>` : ''}${e.tip ? `<span class="small">${esc(e.tip)}</span>` : ''}</span>${e.act ? btn(e.act[0], e.act[1], e.act[2], 'sm ghost') : ''}</li>`).join('')}</ul>` : '<div class="empty">この月の予定はありません</div>';
+  // これからの12か月（大きなもの・年の予定・季節）
+  const year = ksCalEvents(G.m, G.m + 11).filter(e => e.big || e.k === 'season' || e.k === 'rival' || e.k === 'work' || (e.k === 'fy' && !/月末の締め/.test(e.t)) || (e.k === 'law' && !/源泉/.test(e.t)) || (e.k === 'tax' && /法人税|年末調整|固定資産税/.test(e.t)));
+  const byM = new Map();
+  for (const e of year) { if (!byM.has(e.m)) byM.set(e.m, []); byM.get(e.m).push(e); }
+  const yearH = `<ol class="plain cal-year">${[...byM.entries()].map(([mm, es]) => `<li><button type="button" class="linkish" data-act="kCalOff" data-v="${mm - G.m}">${ymOf(mm).mo}月</button><div>${es.map(e => ksCalChip(e)).join('')}</div></li>`).join('')}</ol>`;
+  const sumH = pays.length ? `<p class="small" style="margin:0 0 8px">この月の主な支払い：<b>${fmtYen(sum(pays, e => e.amt))}</b>（${pays.length}件）${btn('資金繰り表へ', 'tab', { tab: 'k_bank' }, 'sm ghost')}</p>` : '';
+  return `<h1 class="h1">予定</h1><p class="lead">給料日や税金の納付、賞与・決算・株主総会、法令の期限、工事の完成、季節の出来事を月のカレンダーで。土日に当たる支払いは平日にずらしています。</p>
+    ${typeof ksSay === 'function' && off === 0 ? ksSay('somu', ksCalSayText(evs), { mood: evs.some(e => e.over) ? 'worry' : 'smile', cls: 'sm' }) : ''}
+    <div class="grid g-side"><div class="stack">${panel('月のカレンダー', `${nav}${grid}${legend}`, { flush: false })}${panel(`${I.mo}月の予定`, `${sumH}${list}`)}</div>
+    <div class="stack">${panel('これからの12か月', yearH)}</div></div>`;
+};
+function ksCalSayText(evs) {
+  const big = evs.filter(e => e.big);
+  const over = evs.filter(e => e.over);
+  if (over.length) return `期限を過ぎた手続きがあります（${esc(over[0].t.replace(/（.*$/, ''))}など）。早めに済ませましょう。`;
+  if (big.length) return `今月は${big.map(e => esc(e.t)).slice(0, 2).join('と')}があります。${big[0].amt ? `${fmtYen(big[0].amt)}ほどの支払いです。` : ''}資金繰り表で確かめておきましょう。`;
+  return '今月は大きな支払いはありません。給料日と納付の日だけ確かめておきましょう。';
+}
+ACTIONS.kCalOff = d => { UI.kCalOff = clamp(+d.v || 0, -1, 11); render(); };
+/* 社長室：近いうちの予定 */
+function ksCalDashCard() {
+  const evs = ksCalEvents(G.m, G.m + 1).filter(e => !/月末の締め/.test(e.t));
+  if (!evs.length) return '';
+  const pick = evs.filter(e => e.big || e.over || ['fy', 'law', 'work', 'season', 'rival'].includes(e.k)).concat(evs.filter(e => e.k === 'pay')).filter((e, i, a) => a.indexOf(e) === i).slice(0, 5);
+  return panel('近いうちの予定', `<ul class="plain cal-mini">${pick.map(e => `<li><span class="cal-when">${ymOf(e.m).mo}/${e.d}</span>${ksCalChip(e)}${e.amt ? ` <span class="small muted">${fmtYen(e.amt)}</span>` : ''}</li>`).join('')}</ul>`, { aside: btn('予定を見る', 'tab', { tab: 'k_cal' }, 'ghost sm') });
 }
 
 /* ---- 30_gyosei_core.js ---- */

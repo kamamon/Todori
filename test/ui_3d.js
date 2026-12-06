@@ -1,5 +1,5 @@
 // 3Dマップと建物の更新、会社経営の画面の見やすさの工夫（まとまりのある画面一覧・大事な数字・設備のまとめ・目次）、
-// 見込み・利益の増減の理由・健康診断・法令と安全の小見出し・3Dの昼と夜・竣工の演出・社史のテスト
+// 見込み・利益の増減の理由・健康診断・法令と安全の小見出し・3Dの昼と夜・竣工の演出・社史・町の地図とライバル・予定・推移のグラフ・人物の台詞のテスト
 //   node test/ui_3d.js [--shots] [--mobile]
 //   ・拠点と地図 → 3Dマップ：全国の盤と、拠点を近くで見る画面が描けるか（WebGL が使えないときは、その知らせが出るか）
 //   ・建物を選んで、画面から改修を始め、月を進めて完成させる。帳簿が合っているか
@@ -201,6 +201,34 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
   const site = await page.evaluate(() => ({ mode: window.Toudori.ui().k3d.mode, n: document.querySelectorAll('.k3d-side [data-act="k3dSel"]').length }));
   if (site.mode !== 'site' || site.n < 2) errors.push('拠点を近くで見る画面にならない ' + JSON.stringify(site));
   await shot('site');
+  // 町の地図：施設はそれぞれ別の区画（あいだに1区画以上）。店の名前の方角（南店は南＝手前、北部店は北＝奥）。ライバルの区画と札
+  if (gl) {
+    await page.evaluate(() => {
+      const G = window.Toudori.G;
+      const u = G.units.find(x => x.op && (x.op.stores || x.op.shops));
+      const list = u.op.stores || u.op.shops;
+      window.__added = [];
+      for (const [n, dm] of [['南店', -40], ['北部店', -20], ['駅前店', -10]]) if (!list.some(s => s.n === n)) { list.push({ n, openM: G.m + dm, renovM: G.m + dm }); window.__added.push(n); }
+      window.Toudori.render();
+    });
+    await wait(1400);
+    const town = await page.evaluate(() => { const K = window.Toudori.k3(); return { own: K.items.filter(it => !it.f.rv).map(it => [it.f.store ? it.f.n : it.f.hq ? '本社' : it.f.id, it.c, it.r]), rv: K.items.filter(it => it.f.rv).map(it => it.f.id), rvLab: document.querySelectorAll('.k3d-lab.rv').length, station: [...document.querySelectorAll('.k3d-lab.place')].some(e => /駅/.test(e.textContent)) }; });
+    const at = n => town.own.find(x => x[0] === n);
+    for (let i = 0; i < town.own.length; i++) for (let j = i + 1; j < town.own.length; j++) { const a = town.own[i], b = town.own[j]; if (Math.max(Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])) < 2) errors.push(`町の地図：${a[0]}と${b[0]}がとなり合っている`); }
+    if (!at('南店') || !at('北部店') || !(at('南店')[2] > 0 && at('北部店')[2] < 0)) errors.push('町の地図：南店・北部店の方角がおかしい ' + JSON.stringify(town.own));
+    if (!town.rv.length || !town.rvLab) errors.push('町の地図にライバルの区画か札がない ' + JSON.stringify(town));
+    if (!town.station) errors.push('町の地図に駅がない');
+    console.log('町の地図', JSON.stringify(town.own), 'ライバル', town.rv.length);
+    await shot('town');
+    // ライバルを選ぶと、くわしい情報（値下げ中なら値下げの期間）
+    await page.evaluate(() => { const G = window.Toudori.G; const v = G.rv.list[0]; v.sale = { m0: G.m, m1: G.m + 2, d: 0.06 }; });
+    await click(`.k3d-side [data-act="k3dSel"][data-v="${town.rv[0]}"]`, 'sel rival'); await wait(900);
+    const rvp = await page.evaluate(() => ({ sel: window.Toudori.ui().k3d.sel, side: document.querySelector('.k3d-side').textContent }));
+    if (!/^rv:/.test(rvp.sel || '') || !/ライバル|競合店/.test(rvp.side) || !/値下げ/.test(rvp.side)) errors.push('ライバルを選んでも、くわしい情報が出ない ' + JSON.stringify(rvp).slice(0, 200));
+    await shot('rival');
+    await page.evaluate(() => { const G = window.Toudori.G; G.rv.list[0].sale = null; const u = G.units.find(x => x.op && (x.op.stores || x.op.shops)); const list = u.op.stores || u.op.shops; for (const n of window.__added) list.splice(list.findIndex(s => s.n === n), 1); G.rv.list = G.rv.list.filter(v => !v.store || list.some(s => s.n === v.store)); window.Toudori.ui().k3d.sel = null; window.Toudori.render(); });
+    await wait(1200);
+  }
   // 工場を選んで改修
   const fac = await page.$$eval('.k3d-side [data-act="k3dSel"]', bs => bs.map(b => [b.dataset.v, b.textContent]).find(x => /工場/.test(x[1])));
   if (!fac) errors.push('工場が一覧にない');
@@ -262,6 +290,39 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
     }
     await page.click('.tab[data-tab="k_map"]'); await wait(1000);
   }
+  // ===== 予定（月のカレンダー） =====
+  await page.click('.tab[data-tab="k_cal"]'); await wait(200);
+  await screenErr('cal'); await hscroll('cal');
+  const cal = await page.evaluate(() => ({ days: document.querySelectorAll('.cal-body .cal-d:not(.pad)').length, cells: document.querySelectorAll('.cal-body .cal-d').length, ev: document.querySelectorAll('.cal-list li').length, pay: /給料日/.test((document.querySelector('.cal-list') || {}).textContent || ''), say: !!document.querySelector('#main .say'), year: document.querySelectorAll('.cal-year li').length }));
+  if (cal.days < 28 || cal.days > 31 || cal.cells % 7 || cal.ev < 3 || !cal.pay || !cal.say || cal.year < 3) errors.push('予定の画面がおかしい ' + JSON.stringify(cal));
+  await shot('cal', true);
+  const t0 = await page.$eval('.cal-nav b', e => e.textContent);
+  await click('[data-act="kCalOff"][data-v="1"]', 'cal next'); await wait(150);
+  if (t0 === await page.$eval('.cal-nav b', e => e.textContent)) errors.push('予定：次の月へ進めない');
+  await click('[data-act="kCalOff"][data-v="0"]', 'cal back');
+  // ===== 表の行から推移のグラフへ =====
+  for (const [tab, setup] of [['k_fs', 'month'], ['k_fs', 'pl'], ['k_bank', null], ['k_budget', null]]) {
+    await page.evaluate(([tab, v]) => { const U = window.Toudori.ui(); U.tab = tab; if (v) U.kFsView = v; window.Toudori.render(); }, [tab, setup]);
+    await wait(150);
+    const tb = await page.$('#main .trend-b');
+    if (!tb) { if ((tab === 'k_fs' && setup === 'month') || tab === 'k_bank') errors.push(`推移の印がない（${tab} ${setup || ''}）`); continue; }
+    await tb.click(); await wait(250);
+    await modalErr('trend ' + tab);
+    const tm = await page.evaluate(() => ({ title: (document.querySelector('#modal-root .modal h2') || {}).textContent || '', charts: document.querySelectorAll('#modal-root svg.chart').length }));
+    if (!/推移/.test(tm.title) || tm.charts < 1) errors.push(`推移のグラフが出ない（${tab}） ` + JSON.stringify(tm));
+    if (tab === 'k_fs' && setup === 'month') await shot('trend');
+    await closeModals();
+  }
+  // ===== 人物の台詞：社長室の専務、月次決算の経理部長、融資の担当者 =====
+  await page.click('.tab[data-tab="k_dash"]'); await wait(150);
+  if (!(await page.$('#main .say.brief .say-face svg'))) errors.push('社長室に専務のひとことがない');
+  await page.evaluate(() => window.Toudori.show('kMonth', { m: window.Toudori.G.months[window.Toudori.G.months.length - 1].m })); await wait(200);
+  if (!(await page.$('#modal-root .say'))) errors.push('月次決算に経理部長の台詞がない');
+  await closeModals();
+  await page.click('.tab[data-tab="k_bank"]'); await wait(150);
+  if (await click('[data-act="kLoanNew"]', 'loan new')) { await click('[data-act="kLoanEval"]', 'loan eval'); await wait(150); if (!(await page.$('#modal-root .say'))) errors.push('融資の回答に銀行の担当者が出ない'); await shot('loan_say'); }
+  await closeModals();
+  await page.click('.tab[data-tab="k_map"]'); await wait(1000);
   // 全国へ戻る
   await click('[data-act="k3dMode"][data-v="jp"]', 'back jp'); await wait(900);
   // ほかの地図の小見出し（2D）も壊れていない

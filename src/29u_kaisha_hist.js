@@ -23,7 +23,7 @@ function ksHistSnap(pref) {
   if (typeof ksFacilities !== 'function') return null;
   const fs = ksFacilities().filter(f => f.cc === 'jp' && f.pref === pref && f.kind !== 'land').slice(0, 30);
   if (!fs.length) return null;
-  return fs.map(f => ({ i: f.id, k: f.kind, s: +(f.scale || 1).toFixed(2), n: f.k || 1, st: f.stage, w: f.work ? f.work.kind : 0, h: f.hq ? 1 : 0, o: f.since > f.life ? 1 : 0, c: +(f.cond ?? 1).toFixed(2), a: +(f.act ?? 0.7).toFixed(2), nm: f.store ? f.n : '', v: f.veh || 0 }));
+  return fs.map(f => ({ i: f.id, k: f.kind, s: +(f.scale || 1).toFixed(2), n: f.k || 1, st: f.stage, w: f.work ? f.work.kind : 0, h: f.hq ? 1 : 0, o: f.since > f.life ? 1 : 0, c: +(f.cond ?? 1).toFixed(2), a: +(f.act ?? 0.7).toFixed(2), nm: f.store ? f.n : '', v: f.veh || 0, b: f.builtM ?? 0 }));
 }
 function ksHistAdd(k, t, d, o = {}) {
   const H = ksHistBook();
@@ -134,5 +134,5 @@ function ksHistFy(fy) {
 }
 /* 記録した姿を、3Dマップの施設の形に戻す */
 function ksHistFacs(e) {
-  return (e.snap || []).map(x => ({ id: x.i, kind: x.k, scale: x.s, k: x.n, stage: x.st, work: x.w ? { kind: x.w } : null, hq: !!x.h, store: x.nm || null, n: x.nm || (KS_FAC_KINDS[x.k] ? KS_FAC_KINDS[x.k].n : '施設'), since: x.o ? 11 : Math.max(0, (1 - x.c) * 10), life: 10, cond: x.c, act: x.a, mine: true, co: G.coName, cc: 'jp', pref: e.pref, value: x.s, veh: x.v || null, owned: false }));
+  return (e.snap || []).map(x => ({ id: x.i, kind: x.k, scale: x.s, k: x.n, stage: x.st, work: x.w ? { kind: x.w } : null, hq: !!x.h, store: x.nm || null, n: x.nm || (KS_FAC_KINDS[x.k] ? KS_FAC_KINDS[x.k].n : '施設'), since: x.o ? 11 : Math.max(0, (1 - x.c) * 10), life: 10, cond: x.c, act: x.a, mine: true, co: G.coName, cc: 'jp', pref: e.pref, value: x.s, veh: x.v || null, owned: false, builtM: x.b }));
 }

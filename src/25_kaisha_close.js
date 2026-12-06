@@ -334,6 +334,7 @@ MODALS.kResult = () => {
   const gb = r.gradeBefore, ga = r.gradeAfter;
   const gtxt = !gb ? '' : ga < gb ? `<span class="pos">${gb} → ${ga} に上がりました</span>` : ga > gb ? `<span class="neg">${gb} → ${ga} に下がりました</span>` : `${ga} のまま`;
   const body = `<div class="row" style="gap:16px;align-items:center;margin-bottom:12px"><div class="gradebig">${ga}</div><div><b>銀行の格付</b> ${gtxt}<div class="small">${ksGradeText(ga)}</div></div></div>
+    ${typeof ksResultSay === 'function' ? ksResultSay(r.fy, st, prev, gb, ga) : ''}
     ${st.bankNote ? `<p class="callout bad">${esc(st.bankNote)}</p>` : ''}
     <table class="t compact"><thead><tr><th></th><th class="n">前期</th><th class="n">今期</th></tr></thead><tbody>
       ${row(ksSalesName(), 'sales', st.pl.sales, prev && prev.pl.sales)}${row('経常利益', 'ord', st.pl.ord, prev && prev.pl.ord)}${row('当期純利益', 'ni', st.pl.ni, prev && prev.pl.ni)}

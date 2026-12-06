@@ -71,7 +71,7 @@ function ksWhatRun(u, over, months) {
       G.curU = cu.id;
       const si = ksMonthIndex(G.m);
       const h0 = (cu.op.hid || 0) + (cu.op.matHid || 0);
-      const r = E.month(cu, { si, mo: calMonth(G.m), season: S.season[si] }) || {};
+      const r = E.month(cu, { si, mo: calMonth(G.m), season: S.season[si] * (typeof ksDemandAdj === 'function' ? ksDemandAdj(cu, G.m) : 1) }) || {};
       const shrink = Math.max(0, (cu.op.hid || 0) + (cu.op.matHid || 0) - h0);
       cu.kpi = r.kpi || {};
       if (r.afterPayroll) r.afterPayroll();
