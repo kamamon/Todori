@@ -132,6 +132,30 @@ if (doShots && !fs.existsSync(shots)) fs.mkdirSync(shots);
   // 視点のボタン
   for (const v of ['in', 'out', 'left', 'right', 'reset']) await click(`[data-act="k3dNudge"][data-v="${v}"]`, 'nudge ' + v);
   await wait(500);
+  // スマホ：1本の指で縦に滑らせるとページがスクロールし（地図は回らない）、2本の指で広げると近づく
+  if (mobile && gl) {
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
+    const view = () => page.evaluate(() => { const K = window.Toudori.k3(); return { sy: window.scrollY, d: K.cam.position.distanceTo(K.ctl.target), az: Math.atan2(K.cam.position.x - K.ctl.target.x, K.cam.position.z - K.ctl.target.z) }; });
+    await page.evaluate(() => document.getElementById('k3d-stage').scrollIntoView({ block: 'center' })); await wait(200);
+    let bb = await (await page.$('#k3d-stage')).boundingBox();
+    const v0 = await view();
+    await touch('touchStart', [[bb.x + bb.width / 2, bb.y + bb.height * 0.7]]);
+    for (let k = 1; k <= 8; k++) { await touch('touchMove', [[bb.x + bb.width / 2, bb.y + bb.height * 0.7 - k * 20]]); await wait(16); }
+    await touch('touchEnd', []); await wait(500);
+    const v1 = await view();
+    if (v1.sy < v0.sy + 40) errors.push('スマホ：1本の指で地図の上を滑らせても、ページがスクロールしない');
+    if (Math.abs(v1.az - v0.az) > 0.01) errors.push('スマホ：1本の指で地図が回ってしまう');
+    await page.evaluate(() => document.getElementById('k3d-stage').scrollIntoView({ block: 'center' })); await wait(200);
+    bb = await (await page.$('#k3d-stage')).boundingBox();
+    const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
+    await touch('touchStart', [[cx - 30, cy], [cx + 30, cy]]);
+    for (let k = 1; k <= 8; k++) { await touch('touchMove', [[cx - 30 - k * 8, cy], [cx + 30 + k * 8, cy]]); await wait(16); }
+    await touch('touchEnd', []); await wait(700);
+    const v2 = await view();
+    if (!(v2.d < v1.d - 0.3)) errors.push('スマホ：2本の指で広げても近づかない');
+    await click('[data-act="k3dNudge"][data-v="reset"]', 'reset'); await wait(800);
+  }
   // 盤を押す（真ん中あたり）。押しても壊れないこと
   if (gl) { const st = await page.$('#k3d-stage canvas'); const bb = await st.boundingBox(); await page.mouse.click(bb.x + bb.width * 0.6, bb.y + bb.height * 0.55); await wait(300); }
   // 本社のある都道府県を選び直す（盤を押すと、ほかの都道府県が選ばれていることがある）

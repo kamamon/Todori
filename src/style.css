@@ -1567,6 +1567,8 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
 .k3d-ctl .btn { min-width: 36px; background: color-mix(in srgb, var(--sheet) 92%, transparent); backdrop-filter: blur(4px); }
 .k3d-hint { position: absolute; left: 10px; top: 10px; margin: 0; max-width: min(62%, 420px); font-size: 12px; color: var(--ink-2); background: color-mix(in srgb, var(--sheet) 88%, transparent); border-radius: var(--r-s); padding: 4px 8px; pointer-events: none; z-index: 3; }
 .k3d-hint.off { opacity: 0; transition: opacity .5s; }
+.k3d-toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; padding: 10px 16px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 82%, transparent); color: var(--sheet); font-size: 14px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+.k3d-toast.on { opacity: 1; }
 .k3d-ph, .k3d-fail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); font-size: 14px; }
 .k3d-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
 .k3d-legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -1590,4 +1592,4 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
   .k3d-ctl .btn { min-height: 40px; min-width: 40px; padding: 4px 8px; }
   .k3d-lab { font-size: 11px; padding: 1px 6px 2px; }
 }
-@media (prefers-reduced-motion: reduce) { .k3d-lab, .k3d-hint.off { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .k3d-lab, .k3d-hint.off, .k3d-toast { transition: none; } }

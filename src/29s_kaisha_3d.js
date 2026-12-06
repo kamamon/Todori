@@ -993,6 +993,25 @@ function ks3dInit() {
     ctl.addEventListener('change', () => { K3.dirty = true; ks3dWake(); });
     ctl.addEventListener('start', () => { K3.tween = null; ks3dWake(); });
     K3.ctl = ctl;
+    // スマホ・タブレット：1本の指はページのスクロールと「押して選ぶ」に使い、2本の指で回す・広げて拡大
+    // （地図の上でページが止まってしまわないように。ボタンでも回せる）
+    K3.coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (K3.coarse) {
+      ctl.touches = { ONE: -1, TWO: 3 }; // 3 = THREE.TOUCH.DOLLY_ROTATE
+      K3.canvas.style.touchAction = 'pan-y';
+      const two = e => { if (e.touches && e.touches.length >= 2 && e.cancelable) e.preventDefault(); };
+      K3.canvas.addEventListener('touchstart', two, { passive: false });
+      K3.canvas.addEventListener('touchmove', two, { passive: false });
+      K3.tp = new Set();
+      K3.canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') K3.tp.add(e.pointerId); });
+      for (const ev of ['pointerup', 'pointercancel']) K3.canvas.addEventListener(ev, e => K3.tp.delete(e.pointerId));
+      K3.canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch' && K3.tp.size === 1 && K3.down && Math.abs(e.clientX - K3.down.x) > 28) ks3dTouchHint(); });
+      K3.toast = document.createElement('div');
+      K3.toast.className = 'k3d-toast';
+      K3.toast.setAttribute('aria-hidden', 'true');
+      K3.toast.textContent = '2本の指で回す・広げて拡大';
+      K3.wrap.append(K3.toast);
+    }
     K3.canvas.addEventListener('pointerdown', e => { ks3dWake(); ks3dPointer(e, 'down'); if (!K3.touched) { K3.touched = true; const h = K3.wrap && K3.wrap.parentNode && K3.wrap.parentNode.querySelector('.k3d-hint'); if (h) h.classList.add('off'); } });
     K3.canvas.addEventListener('wheel', () => ks3dWake(), { passive: true });
     K3.canvas.addEventListener('pointerup', e => ks3dPointer(e, 'up'));
@@ -1005,6 +1024,12 @@ function ks3dInit() {
     K3.ok = false;
   }
   return K3.ok;
+}
+/* 1本の指で地図を動かそうとしたとき、2本の指で動かすことを知らせる */
+function ks3dTouchHint() {
+  if (!K3.toast || K3.toastT) return;
+  K3.toast.classList.add('on');
+  K3.toastT = setTimeout(() => { K3.toast.classList.remove('on'); setTimeout(() => { K3.toastT = 0; }, 600); }, 1600);
 }
 function ks3dResize() {
   if (!K3.renderer || !K3.wrap.isConnected) return;
