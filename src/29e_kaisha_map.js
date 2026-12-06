@@ -325,7 +325,8 @@ function ksMapDisaster(p, k) {
   const assets = ksActiveAssets().filter(a => ['bldg', 'mach', 'equip', 'veh'].includes(a.acct) && (us.some(u => u.id === a.u) || ((!a.u || a.u === 'HQ') && +p === Lc.hq)));
   const base = sum(assets, a => a.cost - a.booked) + sum(us, u => sum(KS_ENGINE[ksS(u).eng].stockCount(u) || [], it => it.book));
   const bcp = typeof ksHrF === 'function' ? ksHrF(null, 'bcp') : 1;
-  const loss = Math.round(Math.max(base * uni2(D.dmg[0], D.dmg[1]) * bcp, 50e4) / 1e4) * 1e4;
+  const oldF = typeof ksBldgOldShare === 'function' ? 1 + 0.6 * ksBldgOldShare(p) : 1; // 耐用年数を過ぎた建物が多いほど被害が大きい
+  const loss = Math.round(Math.max(base * uni2(D.dmg[0], D.dmg[1]) * bcp * oldF, 50e4) / 1e4) * 1e4;
   ksPost('disaster', [['disaster', loss, 0], ['cash', 0, loss]], { u: 'HQ', cf: 'other', desc: `${ksPrefName(p)}の${D.n}の被害の復旧` });
   let ins = 0;
   if (D.ins === 'eq' && Lc.eqIns) ins = Math.round(loss * 0.5 / 1e4) * 1e4;

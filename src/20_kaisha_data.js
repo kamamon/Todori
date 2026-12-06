@@ -101,6 +101,7 @@ const KS_ACCT = {
   stockCost: { n: '株式交付費', t: 'X', g: 'noe', tk: 'ipoCost' },
   fines: { n: '罰金及び科料', t: 'X', g: 'noe', tk: 'soken' },
   lossSale: { n: '固定資産売却損', t: 'X', g: 'exl', tk: 'extra' },
+  lossRetire: { n: '固定資産除却損', t: 'X', g: 'exl', tk: 'extra' },
   subLoss: { n: '関係会社株式売却損・評価損', t: 'X', g: 'exl', tk: 'subShares' },
   mergeLoss: { n: '抱合せ株式消滅差損', t: 'X', g: 'exl', tk: 'gappei' },
   disaster: { n: '災害による損失', t: 'X', g: 'exl', tk: 'extra' },

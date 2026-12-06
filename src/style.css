@@ -172,6 +172,35 @@ html { background: var(--paper); }
 }
 .tab:hover { background: var(--sheet-3); color: var(--ink); }
 .tab[aria-current="page"] { color: var(--ink); font-weight: 700; background: var(--sheet); border-left-color: var(--vault); }
+/* 画面のまとまり（会社経営）：左の列に小さな見出し */
+.tabg { display: flex; flex-direction: column; gap: 2px; }
+.tabg + .tabg { margin-top: 10px; }
+.tabg-h { padding: 4px 18px 3px 21px; font-size: 11px; font-weight: 700; color: var(--ink-3); letter-spacing: .12em; }
+.tab-all, .strip-more { display: none; }
+/* 設備の表：同じ設備をまとめた行 */
+.eqwrap { max-height: 440px; overflow: auto; }
+.eqtog { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 0; margin: 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.eqtog svg { color: var(--vault); transition: transform .15s; flex: none; }
+.eqtog[aria-expanded="true"] svg { transform: rotate(90deg); }
+.eqtog:hover b { color: var(--vault); text-decoration: underline; }
+table.t tr.eqgrp.on td { background: var(--sheet-2); }
+table.t tr.eqsub td:first-child { padding-left: 30px; }
+table.t tr.eqsub td { background: var(--sheet-2); }
+@media (prefers-reduced-motion: reduce) { .eqtog svg { transition: none; } }
+/* 長い画面の目次 */
+.ktoc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; contain: inline-size; grid-column: 1 / -1; }
+.ktoc-h { flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--ink-3); margin-right: 2px; }
+.ktoc .chip { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+#main section.panel { scroll-margin-top: 12px; }
+#main section.panel.flash { animation: kflash 1.2s ease-out; }
+@keyframes kflash { 0% { box-shadow: 0 0 0 3px var(--vault-soft), 0 0 0 4px var(--vault); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { #main section.panel.flash { animation: none; } }
+.navsheet { display: grid; gap: 14px; }
+.navsheet h3 { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .12em; }
+.navgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.navbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: var(--r-m); background: var(--sheet); color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; }
+.navbtn:hover { border-color: var(--vault); }
+.navbtn[aria-current="page"] { border-color: var(--vault); box-shadow: inset 3px 0 0 var(--vault); font-weight: 700; background: var(--vault-soft); }
 .badge {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
   background: var(--vault); color: var(--on-vault); font-size: 11px; font-weight: 700;
@@ -1063,9 +1092,37 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
   .strip > div:last-child { border-right: 0; }
   .strip .v { font-size: 17px; }
   .strip .d { overflow: hidden; text-overflow: ellipsis; }
+  /* 会社経営：大事な4つを横に並べて、滑らせずに見られるように。ほかは「すべて」で開く */
+  .strip.kstrip { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)) 40px; grid-auto-columns: auto; overflow: visible; }
+  .strip.kstrip > div, .strip.kstrip > div:nth-child(n) { display: none; padding: 7px 6px 8px 10px; border-right: 1px solid var(--rule); border-bottom: 0; }
+  .strip.kstrip > div.key { display: block; }
+  .strip.kstrip .kf, .strip.kstrip .d { display: none; }
+  .strip.kstrip .v { font-size: 15px; }
+  .strip.kstrip .v .unit { font-size: 11px; }
+  .strip-more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; background: var(--sheet-2); color: var(--vault); font-size: 10px; font-weight: 700; padding: 0; cursor: pointer; }
+  .strip-more span { line-height: 1.1; }
+  .strip.kstrip.all { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strip.kstrip.all > div { display: block; padding: 8px 12px 9px; border-bottom: 1px solid var(--rule); }
+  .strip.kstrip.all > div:nth-child(2n) { border-right: 0; }
+  .strip.kstrip.all .kf { display: inline; }
+  .strip.kstrip.all .d { display: block; }
+  .strip.kstrip.all .v { font-size: 17px; }
+  .strip.kstrip.all .strip-more { grid-column: 1 / -1; flex-direction: row; gap: 6px; min-height: 40px; font-size: 13px; }
+  .strip.kstrip.all .strip-more svg { transform: rotate(180deg); }
+  .eqwrap { max-height: none; }
+  .ktoc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 12px; padding: 0 12px; }
+  .ktoc::-webkit-scrollbar { display: none; }
+  .ktoc .chip { flex: none; min-height: 36px; font-size: 13px; padding: 6px 12px; }
+  #main section.panel { scroll-margin-top: calc(var(--band) + 60px); }
+  table.t.stk tr.eqsub td:first-child { padding-left: 12px; }
+  table.t.stk tr.eqsub { border-left: 3px solid var(--rule-strong); }
 
   /* ---- 画面の切り替え（タブ） ---- */
   .tab { padding: 12px 14px; font-size: 15px; min-height: 48px; }
+  .tabg { flex-direction: row; flex: none; gap: 0; }
+  .tabg + .tabg { margin-top: 0; box-shadow: inset 1px 0 0 var(--rule); }
+  .tabg-h { display: none; }
+  .tab.tab-all { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; position: sticky; left: 0; z-index: 2; padding: 4px 10px; min-width: 52px; font-size: 10px; font-weight: 700; color: var(--vault); background: var(--sheet-2); box-shadow: 1px 0 0 var(--rule-strong), 6px 0 10px -8px rgba(0, 0, 0, .35); }
   .tab .badge { margin-left: 2px; }
   .subtabs { margin-bottom: 12px; scrollbar-width: none; }
   .subtabs::-webkit-scrollbar { display: none; }
@@ -1478,3 +1535,61 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
   .orgsteps { grid-template-columns: repeat(5, minmax(56px, 1fr)); overflow-x: auto; }
   .liccard, .progrow { flex-direction: column; align-items: stretch; }
 }
+
+/* ---------- 3Dマップ（会社経営：拠点と地図） ----------
+   台帳の紙の上に置いた社屋の模型。札は帳票の付箋のように、選んだものだけ金庫の緑 */
+.k3d-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; margin-bottom: 16px; }
+.k3d-main { min-width: 0; }
+.k3d-crumbs { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 14px; color: var(--ink-2); min-height: 32px; }
+.k3d-crumbs b { color: var(--ink); }
+.k3d-stage { position: relative; height: clamp(380px, 60vh, 640px); border: 1px solid var(--rule-strong); border-radius: var(--r-l); overflow: hidden; background: var(--sheet-2); box-shadow: var(--shadow); }
+.k3d-wrap { position: absolute; inset: 0; }
+.k3d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
+.k3d-canvas:active { cursor: grabbing; }
+.k3d-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.k3d-lab {
+  position: absolute; left: 0; top: 0; display: none; white-space: nowrap; will-change: transform;
+  font-size: 12px; line-height: 1.35; color: var(--ink); background: var(--sheet);
+  border: 1px solid var(--rule-strong); border-radius: 4px; padding: 2px 7px 3px;
+  box-shadow: 0 3px 8px -5px rgba(23, 36, 43, .5);
+}
+.k3d-lab::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit; border-right: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); transform: rotate(45deg); }
+.k3d-lab b { font-weight: 700; }
+.k3d-lab span { color: var(--ink-3); margin-left: 5px; }
+.k3d-lab em { font-style: normal; font-weight: 700; margin-left: 6px; color: var(--warn); }
+.k3d-lab em.bad { color: var(--shu); }
+.k3d-lab.sel { background: var(--vault); color: var(--on-vault); border-color: var(--vault); z-index: 2; }
+.k3d-lab.sel span, .k3d-lab.sel em { color: var(--on-vault); opacity: .85; }
+.k3d-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; }
+.k3d-dot.warn { background: var(--warn); }
+.k3d-dot.work { background: var(--brass); box-shadow: 0 0 0 2px var(--brass-soft); }
+.k3d-ctl { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; z-index: 3; }
+.k3d-ctl .btn { min-width: 36px; background: color-mix(in srgb, var(--sheet) 92%, transparent); backdrop-filter: blur(4px); }
+.k3d-hint { position: absolute; left: 10px; top: 10px; margin: 0; max-width: min(62%, 420px); font-size: 12px; color: var(--ink-2); background: color-mix(in srgb, var(--sheet) 88%, transparent); border-radius: var(--r-s); padding: 4px 8px; pointer-events: none; z-index: 3; }
+.k3d-hint.off { opacity: 0; transition: opacity .5s; }
+.k3d-toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; padding: 10px 16px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 82%, transparent); color: var(--sheet); font-size: 14px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+.k3d-toast.on { opacity: 1; }
+.k3d-ph, .k3d-fail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); font-size: 14px; }
+.k3d-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+.k3d-legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.k3d-sw-cip { background: repeating-linear-gradient(45deg, var(--brass) 0 3px, var(--brass-soft) 3px 6px); }
+.k3d-sw-renov { background: #8fc0a8; }
+.k3d-sw-old { background: var(--warn); }
+.k3d-side { min-width: 0; }
+.k3d-flist { margin: 0; }
+.k3d-flist li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 4px 0; border-bottom: 1px dashed var(--rule); }
+.k3d-flist li:last-child { border-bottom: 0; }
+.k3d-flist li.on .linkish { font-weight: 700; color: var(--ink); text-decoration: none; }
+.k3d-cond { display: grid; gap: 4px; margin: 10px 0; }
+.k3d-acts { margin-top: 10px; flex-wrap: wrap; }
+@media (max-width: 1180px) {
+  .k3d-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .k3d-stage { height: min(60vh, 470px); border-radius: var(--r-m); margin: 0 -4px; }
+  .k3d-hint { font-size: 11px; max-width: 70%; }
+  .k3d-ctl { right: 8px; bottom: 8px; }
+  .k3d-ctl .btn { min-height: 40px; min-width: 40px; padding: 4px 8px; }
+  .k3d-lab { font-size: 11px; padding: 1px 6px 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .k3d-lab, .k3d-hint.off, .k3d-toast { transition: none; } }

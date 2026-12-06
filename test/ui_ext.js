@@ -146,6 +146,7 @@ if (!fs.existsSync(shots)) fs.mkdirSync(shots);
 
   // 拠点と地図
   await page.click('.tab[data-tab="k_map"]'); await wait(80);
+  await click('[data-act="kMapSec"][data-v="jp"]', 'map 2d'); // 最初は3Dマップ。2Dの地図へ
   for (const m of ['mw', 'wage', 'risk', 'pop', 'land']) await click(`[data-act="kMapMetric"][data-v="${m}"]`, 'metric ' + m);
   await click('[data-act="kMapPref"][data-v="8"]', 'pref 8');
   await click('[data-act="kLandUse"][data-v="ind"]', 'land use');

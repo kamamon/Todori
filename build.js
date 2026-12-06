@@ -25,6 +25,13 @@ const art = {};
 if (fs.existsSync(imgDir)) for (const f of fs.readdirSync(imgDir).sort()) { const m = f.match(/^([a-z0-9_-]+)\.(webp|jpe?g|png)$/i); if (m) art[m[1]] = 'img/' + f; }
 const artJs = `const ART_FILES = ${JSON.stringify(art)};\n`;
 const tpl = fs.readFileSync(path.join(dir, 'template.html'), 'utf8');
-const out = tpl.replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => "'use strict';\n(function () {\n" + artJs + js + '\n})();');
+// 3Dマップの部品（three.js の必要な部分）は、ふだんは読み込まない文字として入れておき、3Dマップを初めて開いたときに動かす
+const vendorDir = path.join(__dirname, 'vendor');
+const libs = ['three-k'].filter(n => fs.existsSync(path.join(vendorDir, n + '.min.js'))).map(n => {
+  const code = fs.readFileSync(path.join(vendorDir, n + '.min.js'), 'utf8');
+  if (/<\/script|<!--/i.test(code)) { console.error(`vendor/${n}.min.js に HTML の中に入れられない文字列があります`); process.exit(1); }
+  return `<script type="text/plain" id="lib-${n}">${code}</script>`;
+}).join('\n');
+const out = tpl.replace('/*__CSS__*/', () => css).replace('<!--__LIBS__-->', () => libs).replace('/*__JS__*/', () => "'use strict';\n(function () {\n" + artJs + js + '\n})();');
 fs.writeFileSync(path.join(__dirname, 'index.html'), out);
 console.log('index.html', (out.length / 1024).toFixed(0) + ' KB', '画像', Object.keys(art).length + '枚');

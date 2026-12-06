@@ -65,7 +65,38 @@ function renderK() {
   app.innerHTML = `${ksMast()}${typeof ksSubBanner === 'function' ? ksSubBanner() : ''}${ksStrip()}<div class="body"><nav class="tabs" aria-label="画面の切り替え">${ksTabsHtml()}</nav><main id="main">${ksScreen()}</main></div>`;
   const t2 = $('.tabs');
   if (t2) t2.scrollLeft = sl;
+  if (typeof ks3dAfterRender === 'function') ks3dAfterRender(); // 3Dマップ（拠点と地図）のキャンバスを付け替える
+  ksToc();
 }
+/* 長い画面の目次：パネルが5つ以上ある画面は、上に見出しの一覧を出して、押すとそのパネルへ移る */
+function ksToc() {
+  const main = document.getElementById('main');
+  if (!main || UI.tab === 'k_map') return;
+  const ps = [...main.querySelectorAll('section.panel')].filter(p => !p.parentElement.closest('section.panel'));
+  const items = ps.map((p, i) => { const h = p.querySelector(':scope > .ph > h2'); return h && h.textContent.trim() ? [p, h.textContent.trim(), i] : null; }).filter(Boolean);
+  if (items.length < 5 || main.scrollHeight < window.innerHeight * 1.8) return; // 2画面に満たない画面には出さない
+  // 見出し（h1）と最初のパネルの両方を含むいちばん内側の箱の中で、最初のパネルの手前に置く
+  const first = items[0][0], h1 = main.querySelector('.h1');
+  let box = h1 ? h1.parentElement : main;
+  while (box && box !== main && !box.contains(first)) box = box.parentElement;
+  if (!box || !box.contains(first)) box = main;
+  let top = first;
+  while (top.parentElement && top.parentElement !== box) top = top.parentElement;
+  if (top.parentElement !== box) return;
+  for (const [p, , i] of items) if (!p.id) p.id = `kp-${UI.tab}-${i}`;
+  const nav = document.createElement('nav');
+  nav.className = 'ktoc';
+  nav.setAttribute('aria-label', 'この画面の目次');
+  nav.innerHTML = `<span class="ktoc-h">目次</span>${items.slice(0, 16).map(([p, t]) => `<button type="button" class="chip" data-act="kToc" data-v="${esc(p.id)}" title="${esc(t)}">${esc(t)}</button>`).join('')}`;
+  box.insertBefore(nav, top);
+}
+ACTIONS.kToc = d => {
+  const el = document.getElementById(d.v);
+  if (!el) return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+};
 function ksScreen() {
   try { return (KS_SCREENS[UI.tab] || KS_SCREENS.k_dash)(); } catch (err) {
     console.error(err);
@@ -94,18 +125,20 @@ function ksStrip() {
   const low = Math.min(...fc.map(x => x.bal));
   const short = fc.some(x => x.short);
   const cashD = prev ? ksB('cash') - prev.cash : 0;
+  // 4つ目の値が 1 のものは、スマホで いつも見せる大事な数字（ほかは「すべて」で開く）。.kf はスマホでは省く言葉
   const cells = [
-    ['現預金', fmtYen(ksB('cash')), prev ? `<span class="muted">先月末比 </span>${deltaTxt(cashD)}` : ''],
+    ['現預金', fmtYen(ksB('cash')), prev ? `<span class="muted">先月末比 </span>${deltaTxt(cashD)}` : '', 1],
     ['借入金', fmtYen(ksDebt()), od && od.limit ? `<span class="muted">当座貸越の空き ${fmtYen(Math.max(0, od.limit - od.bal))}</span>` : '<span class="muted">当座貸越なし</span>'],
     [`今期の${ksSalesName()}`, fmtYen(ytd.sales), `<span class="muted">${ksFyLabel(fyOf(G.m))}・${ytd.n}か月（月次）</span>`],
-    ['今期の経常利益', `<span class="${ytd.ord < 0 ? 'neg' : ''}">${fmtYen(ytd.ord)}</span>`, `<span class="muted">月次の累計</span>`],
+    ['<span class="kf">今期の</span>経常利益', `<span class="${ytd.ord < 0 ? 'neg' : ''}">${fmtYen(ytd.ord)}</span>`, `<span class="muted">月次の累計</span>`, 1],
     ['自己資本比率', isFinite(eq) ? `<span class="${eq < 10 ? 'neg' : ''}">${fmtPct(eq, 1)}</span>` : '―', `<span class="muted">直近の決算</span>`],
-    ['銀行の格付', `${G.grade || '―'}<span class="unit"> /10</span>`, `<span class="muted">${G.grade <= 3 ? '優良' : G.grade <= 6 ? '正常' : G.grade <= 8 ? '要注意' : '破綻懸念'}</span>`],
+    ['<span class="kf">銀行の</span>格付', `${G.grade || '―'}<span class="unit"> /10</span>`, `<span class="muted">${G.grade <= 3 ? '優良' : G.grade <= 6 ? '正常' : G.grade <= 8 ? '要注意' : '破綻懸念'}</span>`, 1],
     !ksActiveUnits().length && G.group && G.group.hq ? ['本社の社員', `${fmtNum(G.group.hq.staff, 0)}<span class="unit">人</span>`, `<span class="muted">持株会社・人件費 月${fmtYen(G.group.hq.staff * G.group.hq.wage)}</span>`] : ['従業員', `${fmtNum(ksHeadcount(), 0)}<span class="unit">人</span>`, `<span class="muted">人件費 月${fmtYen(ksPayrollEstimate().total)}</span>`],
-    ['資金繰り', short ? '<span class="neg">不足の見込み</span>' : low < ksMonthlyFixedOut() * 0.5 ? '<span class="warnc">注意</span>' : '安全', `<span class="muted">3か月の最低 ${fmtYen(low)}</span>`],
+    ['資金繰り', short ? '<span class="neg">不足<span class="kf">の見込み</span></span>' : low < ksMonthlyFixedOut() * 0.5 ? '<span class="warnc">注意</span>' : '安全', `<span class="muted">3か月の最低 ${fmtYen(low)}</span>`, 1],
   ];
   void last;
-  return `<div class="strip" role="group" aria-label="主要な数字">${cells.map(([k, v, d]) => `<div><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('')}</div>`;
+  const all = !!UI.kStripAll;
+  return `<div class="strip kstrip${all ? ' all' : ''}" role="group" aria-label="主要な数字">${cells.map(([k, v, d, key]) => `<div${key ? ' class="key"' : ''}><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('')}<button type="button" class="strip-more" data-act="kStripAll" aria-expanded="${all}" aria-label="${all ? '主要な数字を4つだけにする' : '主要な数字をすべて見る'}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${all ? '閉じる' : 'すべて'}</span></button></div>`;
 }
 function ksTabBadge(id) {
   switch (id) {
@@ -116,9 +149,42 @@ function ksTabBadge(id) {
     default: return '';
   }
 }
-function ksTabsHtml() {
-  return KS_TABS.map(([id, label]) => `<button type="button" class="tab" data-act="tab" data-tab="${id}"${UI.tab === id ? ' aria-current="page"' : ''}><span>${label}</span>${ksTabBadge(id)}</button>`).join('');
+/* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
+ * ここにない画面（あとから足したもの）は「経営」の最後に入る */
+const KS_TAB_GROUPS = [
+  ['経営', ['k_dash', 'k_news']],
+  ['現場', ['k_ops', 'k_map', 'k_law']],
+  ['人と組織', ['k_hr', 'k_org']],
+  ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
+  ['成長と学び', ['k_grow', 'k_group', 'k_learn']],
+];
+function ksTabGroups() {
+  const names = new Map(KS_TABS);
+  const used = new Set();
+  const gs = KS_TAB_GROUPS.map(([n, ids]) => {
+    const ts = [];
+    for (const id of ids) if (names.has(id) && !used.has(id)) { used.add(id); ts.push([id, names.get(id)]); }
+    return [n, ts];
+  });
+  for (const t of KS_TABS) if (!used.has(t[0])) gs[0][1].push(t);
+  return gs.filter(g => g[1].length);
 }
+const KS_GRID_ICON = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="6.5" height="6.5" rx="1.5"/><rect x="11.5" y="2" width="6.5" height="6.5" rx="1.5"/><rect x="2" y="11.5" width="6.5" height="6.5" rx="1.5"/><rect x="11.5" y="11.5" width="6.5" height="6.5" rx="1.5"/></g></svg>';
+function ksTabsHtml() {
+  const one = ([id, label]) => `<button type="button" class="tab" data-act="tab" data-tab="${id}"${UI.tab === id ? ' aria-current="page"' : ''}><span>${label}</span>${ksTabBadge(id)}</button>`;
+  return `<button type="button" class="tab tab-all" data-act="kNavAll" aria-haspopup="dialog">${KS_GRID_ICON}<span>一覧</span></button>`
+    + ksTabGroups().map(([n, ts]) => `<div class="tabg" role="group" aria-label="${n}"><div class="tabg-h" aria-hidden="true">${n}</div>${ts.map(one).join('')}</div>`).join('');
+}
+/* スマホ：すべての画面を、まとまりごとに一覧で */
+MODALS.kNav = () => {
+  const body = `<div class="navsheet">${ksTabGroups().map(([n, ts]) => `<section><h3>${n}</h3><div class="navgrid">${ts.map(([id, label]) => `<button type="button" class="navbtn" data-act="kNavGo" data-v="${id}"${UI.tab === id ? ' aria-current="page"' : ''}><span>${label}</span>${ksTabBadge(id)}</button>`).join('')}</div></section>`).join('')}</div>`;
+  return modalFrame('画面を選ぶ', body, '', { sub: esc(G.coName) });
+};
+Object.assign(ACTIONS, {
+  kNavAll: () => showModal('kNav'),
+  kNavGo: d => { UI.modal = null; drawModal(); UI.tab = d.v; render(); scrollToMain(); },
+  kStripAll: () => { UI.kStripAll = !UI.kStripAll; render(); },
+});
 
 /* ---------- 社長室 ---------- */
 function ksInbox() {
@@ -146,6 +212,7 @@ function ksInbox() {
   if (ksFraudActive()) out.push({ ico: '粉', cls: 'bad', t1: '粉飾が発覚し、銀行の新しい融資が止まっています', t2: `${ymLabel(G.flags.fraudFoundM + 36)}まで格付は最低のままです。正しい決算を続けて信頼を取り戻しましょう`, act: '' });
   if ((G.supTrust ?? 3) < 3) out.push({ ico: '仕', cls: 'warn', t1: `仕入先に支払を待ってもらえるのは、あと${G.supTrust}回`, t2: '資金が足りず支払を延ばすたびに仕入先の信用が下がります。毎年4月に1回分戻ります', act: '' });
   if (typeof ksOpsAlerts === 'function') out.push(...ksOpsAlerts());
+  if (typeof ksBldgAlerts === 'function') out.push(...ksBldgAlerts());
   return out;
 }
 function ksInboxHtml(items) {
@@ -199,6 +266,7 @@ KS_SCREENS.k_dash = () => {
     ${charts}
   </div><div class="stack">
     ${panel('銀行の格付', `<div class="row" style="gap:14px;align-items:center"><div class="gradebig">${g || '―'}</div><div class="small">${ksGradeText(g)}${G.gradeHist.length > 1 ? `<br><span class="muted">格付の推移：${G.gradeHist.slice(-5).map(x => x.g).join(' → ')}</span>` : ''}</div></div><div class="row" style="margin-top:10px">${btn('銀行から見た決算書', 'kGo', { tab: 'k_bank', sec: 'view' }, 'sm')}${btn('融資を申し込む', 'kLoanNew', {}, 'sm')}</div>`)}
+    ${typeof ks3dDashCard === 'function' ? ks3dDashCard() : ''}
     ${panel('会社の概要', prof)}
     ${panel('最近の出来事', newsHtml, { flush: true, aside: btn('すべて', 'tab', { tab: 'k_news' }, 'ghost sm') })}
   </div></div>`;

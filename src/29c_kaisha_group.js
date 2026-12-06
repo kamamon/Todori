@@ -1150,6 +1150,7 @@ function ksExtMonth(ctx, res) {
   if (G.hist) return;
   if (typeof ksHrMonth === 'function' && G.hr) ksHrMonth(ctx, res);
   if (typeof ksMapMonth === 'function' && G.loc) ksMapMonth(ctx, res);
+  if (typeof ksBldgMonth === 'function') ksBldgMonth(ctx, res); // 建物の工事の完成と、古い建物の修繕費
   if (typeof ksLaw2Month === 'function' && G.law) ksLaw2Month(ctx, res);
   if (typeof ksEvt2Month === 'function') ksEvt2Month(ctx, res);
   if (typeof ksDeptMonth === 'function' && G.org && G.org.nodes.length) ksDeptMonth(ctx, res); // 社内の組織（部の費用・方針・定例会）
