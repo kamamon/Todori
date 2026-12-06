@@ -285,7 +285,9 @@ KS_ENGINE.shop = {
       // まとまり（k 店）の1店の近くなら、まとまり全体の客数は 7%÷k だけ減る
       const s = wpick(open, open.map(ksStoreK)), k = ksStoreK(s);
       s.comp = (s.comp || 1) * (1 - 0.07 / k);
-      ksNews(k > 1 ? `${ksUName(u)}：${s.n}（${fmtNum(k, 0)}店）のうち1店の近くに競合店が開店。その店の客数が7%ほど減りそうです` : `${ksUName(u)}：${s.n}の近くに競合店が開店。客数が7%ほど減りそうです`, 'bad');
+      const rv = typeof ksRivalOpen === 'function' ? ksRivalOpen(u, s, 0.07 / k) : null; // ライバルの一覧と3Dマップに
+      const rn = rv ? `「${rv.n}」` : '';
+      ksNews(k > 1 ? `${ksUName(u)}：${s.n}（${fmtNum(k, 0)}店）のうち1店の近くに競合店${rn}が開店。その店の客数が7%ほど減りそうです` : `${ksUName(u)}：${s.n}の近くに競合店${rn}が開店。客数が7%ほど減りそうです`, 'bad');
     }
     return { mgAdj, kpi: { cust, spend, sales, gpr: P.svc ? 1 : op.markup - wasteRate, invDays: op.invDays, waste, wasteRate, cap, n } };
   },

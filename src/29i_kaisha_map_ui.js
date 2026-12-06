@@ -323,7 +323,7 @@ MODALS.kEvt = a => {
   if (!E) return modalFrame('出来事', '<p>この出来事は終わりました。</p>', btn('閉じる', 'closeModal', {}, 'primary'));
   if (a.choose && !a.done) {
     const chs = E.ch.map((c, i) => `<button type="button" class="choice" data-act="kEvtCh" data-i="${i}">${esc(c[0])}</button>`).join('');
-    return modalFrame(esc(E.t), `<p>${esc(a.body)}</p><div class="choices">${chs}</div>`, '', { noClose: true, sub: `${ymLabel(G.m)}・どう対応するかを選んでください` });
+    return modalFrame(esc(E.t), `${typeof ksSay === 'function' ? ksSay('banto', `<p>社長、${esc(a.body)}</p><p class="small">どう対応しますか。</p>`, { mood: 'worry' }) : `<p>${esc(a.body)}</p>`}<div class="choices">${chs}</div>`, '', { noClose: true, sub: `${ymLabel(G.m)}・どう対応するかを選んでください` });
   }
   return modalFrame(esc(E.t), `<p>${esc(a.body)}</p>${a.msg ? `<div class="callout">${esc(a.msg)}</div>` : ''}`, btn('閉じる', 'closeModal', {}, 'primary'), { sub: ymLabel(G.m) });
 };

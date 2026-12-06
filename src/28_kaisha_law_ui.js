@@ -90,7 +90,7 @@ KS_SCREENS.k_law = () => {
   let body = '';
   if (sec === 'todo') {
     const urgent = (openInsp.length || newAcc.length) ? panel('すぐに対応が要る記録', `<ul class="plain lawurg">${openInsp.map(x => `<li><span>${tag(`期限 ${ymLabel(x.due)}`, 'warn')} ${LAW_AG[x.ag].n}の指摘（${x.finds.filter(f => !f.fixed).length}件）</span>${btn('対応する', 'kInspOpen', { id: x.id }, 'sm primary')}</li>`).join('')}${newAcc.map(a => `<li><span>${tag('労災', 'bad')} ${ymLabel(a.m)}：${esc(a.text)}</span>${btn('対応する', 'kRosaiOpen', { id: a.id }, 'sm primary')}</li>`).join('')}</ul>`) : '';
-    body = `${urgent}
+    body = `${typeof ksLawSay === 'function' ? ksLawSay(tasks, openInsp, newAcc) : ''}${urgent}
       ${panel(`法令で決められたこと（${tasks.filter(x => x.st === 'over').length ? `<span class="neg">期限切れ ${tasks.filter(x => x.st === 'over').length}件</span>` : '期限切れなし'}）`, `${ksLawAllBar()}${need.length ? `<div class="tbl-wrap"><table class="t">${thead}<tbody>${need.map(rowOf).join('')}</tbody></table></div>` : '<div class="empty">期限が近いものはありません。</div>'}
         ${done.length ? `<details class="lawdone"><summary>済んでいるもの（${done.length}件）</summary><div class="tbl-wrap"><table class="t">${thead}<tbody>${done.map(rowOf).join('')}</tbody></table></div></details>` : ''}
         <p class="note">費用は、健康診断なら福利厚生費、点検なら支払手数料や修繕費、講習なら採用教育費として仕訳されます（「帳簿」で確かめられます）。</p>`)}`;

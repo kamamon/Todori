@@ -68,15 +68,17 @@ function ks3dHtml() {
   if (he) { st.mode = 'site'; st.pref = he.pref; st.sel = null; }
   const site = st.mode === 'site';
   const sel = site ? K3F.find(f => f.id === st.sel && f.pref === st.pref) || null : null;
-  if (site && st.sel && !sel) st.sel = null;
+  // ライバル会社を選んだとき（3Dマップの赤い区画）
+  const rvSel = site && !he && String(st.sel || '').startsWith('rv:') && typeof ksRivalsIn === 'function' ? ksRivalsIn(st.pref).find(x => 'rv:' + x.id === st.sel) || null : null;
+  if (site && st.sel && !sel && !rvSel) st.sel = null;
   const P = KS_PREFS[st.pref];
   const crumbs = `<nav class="k3d-crumbs" aria-label="表示する範囲">${site ? btn('日本全体', 'k3dMode', { v: 'jp' }, 'sm ghost') + `<span aria-hidden="true">›</span><b>${esc(P.n)}</b>${he ? `<span class="tag brass">社史：${ymLabel(he.m)}の姿</span>` : ''}` : '<b>日本全体</b>'}</nav>`;
   const ctl = `<div class="k3d-ctl" role="group" aria-label="視点">${btn('＋', 'k3dNudge', { v: 'in' }, 'sm', { 'aria-label': '近づく' })}${btn('−', 'k3dNudge', { v: 'out' }, 'sm', { 'aria-label': '離れる' })}${btn('⟲', 'k3dNudge', { v: 'left' }, 'sm', { 'aria-label': '左へ回す' })}${btn('⟳', 'k3dNudge', { v: 'right' }, 'sm', { 'aria-label': '右へ回す' })}${btn('戻す', 'k3dNudge', { v: 'reset' }, 'sm', { 'aria-label': '視点を最初に戻す' })}${btn(UI.k3dNight ? '昼' : '夜', 'k3dNight', {}, `sm${UI.k3dNight ? ' on' : ''}`, { 'aria-pressed': String(!!UI.k3dNight), 'aria-label': UI.k3dNight ? '昼の姿にする' : '夜の姿にする（窓に明かり）' })}</div>`;
   const env = typeof ks3dEnv === 'function' ? (he ? ks3dEnv(he.pref, he.m, he.wx || null) : ks3dEnv(site ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m)) : null;
-  const envTxt = env ? `${env.mo}月・${{ sakura: '春（桜）', koyo: '秋（紅葉）', snow: '冬（雪）', bare: '冬', summer: '夏' }[env.tint] || (env.mo <= 5 ? '春' : '秋')}${site && env.dis ? `・${{ sn: '大雪', ty: '台風', fl: '豪雨', eq: '地震' }[env.dis.k] || '災害'}のあと` : ''}${UI.k3dNight ? '・夜' : ''}` : '';
+  const envTxt = env ? `${env.mo}月・${['冬', '春', '夏', '秋'][Math.floor((env.mo % 12) / 3)]}${{ sakura: '（桜）', koyo: '（紅葉）', snow: '（雪）' }[env.tint] || ''}${(env.ev || []).map(e => `・${e.n}`).join('')}${site && env.dis ? `・${{ sn: '大雪', ty: '台風', fl: '豪雨', eq: '地震' }[env.dis.k] || '災害'}のあと` : ''}${UI.k3dNight ? '・夜' : ''}` : '';
   const legend = `<div class="k3d-legend" aria-label="見方"><span><i class="sw" style="background:var(--vault)"></i>${esc(G.coName)}</span>${K3F.some(f => f.mine === false) ? '<span><i class="sw" style="background:var(--brass)"></i>グループの会社</span>' : ''}<span><i class="sw k3d-sw-cip"></i>建設中・建て替え中</span><span><i class="sw k3d-sw-renov"></i>改修中</span><span><i class="sw k3d-sw-old"></i>耐用年数を過ぎた（旗）</span></div>`;
   const stage = `<div class="k3d-stage" id="k3d-stage">${K3.wrap && K3.ok ? '' : '<div class="k3d-ph">3Dマップを準備しています…</div>'}${ctl}${envTxt ? `<span class="k3d-env">${esc(envTxt)}</span>` : ''}<p class="k3d-hint${K3.touched ? ' off' : ''}">${site ? '建物を押すと、くわしく見られます' : '都道府県を押して選び、もう一度押すと近くで見られます'}。${window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '2本の指で回す・広げて拡大' : 'ドラッグで回す・ホイールで拡大'}</p></div>`;
-  const side = he ? panel('社史：当時の姿', `<p style="margin:0 0 4px"><b>${ymLabel(he.m)}</b>　${esc(he.t)}</p>${he.d ? `<p class="small muted" style="margin:0 0 8px">${esc(he.d)}</p>` : ''}<p class="small">${esc(P.n)}の、そのときの建物の姿です。建物を押しても、くわしい情報は出ません。</p><div class="row">${btn('いまの姿に戻る', 'k3dHistBack', {}, 'primary sm')}${btn('社史へ戻る', 'kGo', { tab: 'k_hist' }, 'sm ghost')}</div>`) : site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
+  const side = rvSel ? ks3dRivalPanel(rvSel) + ks3dSitePanel(st, null, true) : he ? panel('社史：当時の姿', `<p style="margin:0 0 4px"><b>${ymLabel(he.m)}</b>　${esc(he.t)}</p>${he.d ? `<p class="small muted" style="margin:0 0 8px">${esc(he.d)}</p>` : ''}<p class="small">${esc(P.n)}の、そのときの建物の姿です。建物を押しても、くわしい情報は出ません。</p><div class="row">${btn('いまの姿に戻る', 'k3dHistBack', {}, 'primary sm')}${btn('社史へ戻る', 'kGo', { tab: 'k_hist' }, 'sm ghost')}</div>`) : site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
   return `<div class="k3d-grid"><div class="k3d-main">${crumbs}${stage}${legend}</div><div class="stack k3d-side">${side}</div></div>${ks3dListPanel()}`;
 }
 /* 全国：選んだ都道府県と、拠点のある都道府県の一覧 */
@@ -97,11 +99,33 @@ function ks3dJapanPanel(st, prefs) {
     ${panel('拠点のまとめ', `<p class="small" style="margin:0 0 8px">${sumAll || '拠点はまだありません'}</p>${pick}${abroad}`)}`;
 }
 /* 拠点：選んだ建物のくわしい情報と更新 */
-function ks3dSitePanel(st, f) {
+function ks3dSitePanel(st, f, listOnly) {
   const here = K3F.filter(x => x.cc === 'jp' && x.pref === st.pref);
+  // 近くのライバル（値下げ中のものを先に）
+  const rvs = typeof ksRivalsIn === 'function' ? ksRivalsIn(st.pref).sort((a, b) => b.sale - a.sale) : [];
+  const rvList = rvs.length ? `<h3 class="fsh">近くのライバル</h3><ul class="plain k3d-flist">${rvs.slice(0, 8).map(x => `<li${st.sel === 'rv:' + x.id ? ' class="on"' : ''}><button type="button" class="linkish" data-act="k3dSel" data-v="rv:${esc(x.id)}">${esc(x.n)}</button><span class="small muted">${esc(x.tag)}${x.v.store ? `・${esc(x.v.store)}の近く` : ''}</span>${x.eff ? ` ${tag(x.eff, x.sale ? 'bad' : 'warn')}` : ''}</li>`).join('')}</ul>` : '';
   const list = `<ul class="plain k3d-flist">${here.slice(0, 30).map(x => `<li${x === f ? ' class="on"' : ''}><button type="button" class="linkish" data-act="k3dSel" data-v="${esc(x.id)}">${esc(x.store ? x.n : x.hq ? '本社' : ks3dKindName(x))}</button>${x.k > 1 ? `<span class="small muted">（${fmtNum(x.k, 0)}店）</span>` : ''}${x.mine === false ? `<span class="small muted">・${esc(x.co)}</span>` : ''} ${ks3dStateTag(x)}</li>`).join('')}${here.length > 30 ? `<li class="small muted">ほか ${here.length - 30}か所</li>` : ''}</ul>`;
-  if (!f) return `${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `<p class="small muted" style="margin:0 0 6px">建物を押すか、一覧から選ぶと、くわしい情報と更新の操作が出ます。</p>${list}`)}`;
-  return `${panel(esc(f.store ? f.n : f.hq ? `本社${f.mine === false ? `（${f.co}）` : ''}` : f.n), ks3dFacDetail(f), { aside: ks3dStateTag(f) })}${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, list)}`;
+  if (listOnly) return panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `${list}${rvList}`);
+  if (!f) return `${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `<p class="small muted" style="margin:0 0 6px">建物を押すか、一覧から選ぶと、くわしい情報と更新の操作が出ます。施設は町の別々の場所にあります（赤い区画はライバル）。</p>${list}${rvList}`)}`;
+  return `${panel(esc(f.store ? f.n : f.hq ? `本社${f.mine === false ? `（${f.co}）` : ''}` : f.n), ks3dFacDetail(f), { aside: ks3dStateTag(f) })}${panel(`${esc(KS_PREFS[st.pref].n)}の拠点`, `${list}${rvList}`)}`;
+}
+/* ライバル会社のくわしい情報（値下げ・客足への影響と、対抗のしかた） */
+function ks3dRivalPanel(x) {
+  const v = x.v, u = ksUnit(v.u);
+  if (!u) return '';
+  const w = ksRivalWeight(v, u), on = ksRivalSaleOn(v) || (v.sale && v.sale.m0 === G.m);
+  const word = ksRivalWord(u);
+  const kindN = v.kind === 'store' || v.kind === 'restaurant' ? '競合店' : `${KS_FAC_KINDS[v.kind] ? KS_FAC_KINDS[v.kind].n.split('・')[0] : '事業所'}（ライバル会社）`;
+  const rows = [
+    ['種類', esc(kindN)],
+    ['競う事業', esc(ksUName(u))],
+    v.store ? ['近くの自社の店', esc(v.store)] : null,
+    ['出てきた時期', v.main ? '前から（同じ地域の主なライバル）' : ymLabel(v.m0)],
+    v.pow > 0 ? ['いつもの影響', `${esc(v.store || 'その店')}の客数 −${fmtNum(v.pow * 100, 0)}%`] : null,
+    on ? ['値下げ', `<b class="neg">${ymLabel(v.sale.m0)}〜${ymLabel(v.sale.m1 - 1)}</b>：${word} −${fmtNum(Math.max(1, Math.round(v.sale.d * w * 100)), 0)}%ほど`] : ['値下げ', 'いまはしていません'],
+  ];
+  const tip = on ? `値下げのあいだは${word}が減ります。売値を下げて対抗すると${word}は守れますが、粗利が減ります。終わるのを待つのも手です。` : v.pow > 0 ? '競合店が近くにあると、客数が少し減ったままになります。改装で店を新しくすると、客が戻りやすくなります。' : 'ライバルはときどき値下げをします。ニュースと3Dマップの赤い看板で分かります。';
+  return panel(esc(v.n), `${kv(rows)}<p class="small" style="margin:8px 0">${tip}</p><div class="row">${btn('現場の画面へ', 'kGoUnit', { u: u.id }, 'sm primary')}${btn('自社の施設を見る', 'k3dSel', { v: x.fid }, 'sm ghost')}</div>`, { aside: tag(x.tag, 'bad') });
 }
 function ks3dFacDetail(f) {
   const u = f.u && f.u !== 'HQ' && f.mine !== false ? ksUnit(f.u) : null;
@@ -173,6 +197,7 @@ function ks3dOnPick(ud) {
 Object.assign(ACTIONS, {
   k3dMode: d => { const st = ks3dState(); st.mode = d.v === 'site' ? 'site' : 'jp'; st.sel = null; st.hist = null; render(); },
   k3dSel: d => {
+    if (String(d.v).startsWith('rv:')) { const st = ks3dState(); st.sel = d.v; render(); setTimeout(() => ks3dFocus(d.v), 60); return; }
     const f = K3F.find(x => x.id === d.v);
     if (!f) return;
     const st = ks3dState();

@@ -155,7 +155,7 @@ function ksTabBadge(id) {
 /* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
  * ここにない画面（あとから足したもの）は「経営」の最後に入る */
 const KS_TAB_GROUPS = [
-  ['経営', ['k_dash', 'k_news', 'k_hist']],
+  ['経営', ['k_dash', 'k_cal', 'k_news', 'k_hist']],
   ['現場', ['k_ops', 'k_map', 'k_law']],
   ['人と組織', ['k_hr', 'k_org']],
   ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
@@ -380,6 +380,7 @@ KS_SCREENS.k_dash = () => {
   const lastHtml = last ? `${ksMgTable(last.mg, last.m)}<p class="note">月次決算は毎月の損益の速報です。減価償却費は月割の見込み、在庫は帳簿の数字で計算しています。正式な数字は3月末の決算整理で確定します。</p>` : '<div class="empty">まだ締めた月はありません</div>';
   return `<div class="row between" style="align-items:flex-end;margin-bottom:12px"><div><h1 class="h1">社長室</h1><p class="lead" style="margin:0">${esc(G.coName)}は${G.founded}年創業、${esc(I.label)}の会社。${G.closing ? '決算整理の途中です。' : calMonth(G.m) === 3 ? '今月末で今期が終わり、決算になります。' : `今期の決算（3月末）まであと${(15 - calMonth(G.m)) % 12 + 1}か月です。`}</p></div>${btn('この業種のお金の流れ', 'kGo', { tab: 'k_learn' }, 'ghost sm')}</div>
   ${ksHealthHtml()}
+  ${typeof ksBantoBrief === 'function' ? ksBantoBrief() : ''}
   <div class="grid g-side"><div class="stack">
     ${panel('今月やること', ksInboxHtml(inbox), { flush: true, aside: `${ymLabel(G.m)}` })}
     ${panel(last ? `${ymLabel(last.m)}の月次決算` : '月次決算', lastHtml, { aside: last ? btn('月次推移', 'kGoFs', { v: 'month' }, 'ghost sm') : '' })}
@@ -387,6 +388,7 @@ KS_SCREENS.k_dash = () => {
     ${charts}
   </div><div class="stack">
     ${panel('銀行の格付', `<div class="row" style="gap:14px;align-items:center"><div class="gradebig">${g || '―'}</div><div class="small">${ksGradeText(g)}${G.gradeHist.length > 1 ? `<br><span class="muted">格付の推移：${G.gradeHist.slice(-5).map(x => x.g).join(' → ')}</span>` : ''}</div></div><div class="row" style="margin-top:10px">${btn('銀行から見た決算書', 'kGo', { tab: 'k_bank', sec: 'view' }, 'sm')}${btn('融資を申し込む', 'kLoanNew', {}, 'sm')}</div>`)}
+    ${typeof ksCalDashCard === 'function' ? ksCalDashCard() : ''}
     ${typeof ks3dDashCard === 'function' ? ks3dDashCard() : ''}
     ${panel('会社の概要', prof)}
     ${panel('最近の出来事', newsHtml, { flush: true, aside: btn('すべて', 'tab', { tab: 'k_news' }, 'ghost sm') })}
@@ -408,7 +410,8 @@ function ksCfTable() {
   let body = `<tr class="sum"><td>月初の現預金</td>${cols.map(c => `<td class="${c.fc ? 'fc' : ''}">${fmtK(c.begin)}</td>`).join('')}</tr>`;
   for (const [k, name, sign] of KS_CF_ROWS) {
     if (sign === null) { body += `<tr class="head"><td colspan="${cols.length + 1}">${name}</td></tr>`; continue; }
-    body += `<tr class="i1"><td>${name}</td>${cols.map(c => cell(c, c.r[k] || 0)).join('')}</tr>`;
+    const tr = typeof ksTrendRow === 'function';
+    body += `<tr class="i1${tr ? ' trow' : ''}"${tr ? ksTrendRow('cf|' + k) : ''}><td>${name}${tr ? ksTrendBtn('cf|' + k, name) : ''}</td>${cols.map(c => cell(c, c.r[k] || 0)).join('')}</tr>`;
   }
   body += `<tr class="sum"><td>収支</td>${cols.map(c => cell(c, c.net)).join('')}</tr>`;
   body += `<tr class="grand"><td>月末の現預金</td>${cols.map(c => `<td class="${c.fc ? 'fc' : ''}${c.end < 0 ? ' neg' : ''}">${fmtK(c.end)}${c.short ? ' ⚠' : ''}</td>`).join('')}</tr>`;
@@ -474,7 +477,8 @@ KS_SCREENS.k_bank = () => {
 function ksPLRows(cur, prev) {
   const rows = [];
   const val = (st, f) => (st ? f(st.pl) : null);
-  const R = (label, f, cls = 'i1', tk = '', ded = false) => rows.push({ label, c: val(cur, f), p: val(prev, f), cls, tk, ded });
+  // f は期の損益から金額を取り出す関数、mk は月次の記録の科目（行を押すと推移のグラフ。23c_kaisha_trend.js）
+  const R = (label, f, cls = 'i1', tk = '', ded = false, mk = null) => rows.push({ label, c: val(cur, f), p: val(prev, f), cls, tk, ded, f, mk, src: 'pl' });
   const H = (label, cls) => rows.push({ label, head: true, cls });
   const union = key => { const s = new Set(); for (const st of [prev, cur]) if (st) for (const [k] of st.pl[key]) s.add(k); return KS_KEYS.filter(k => s.has(k)); };
   const item = (key, k) => pl => { const e = pl[key].find(x => x[0] === k); return e ? e[1] : 0; };
@@ -484,7 +488,7 @@ function ksPLRows(cur, prev) {
   const onlyCon = kinds.length === 1 && kinds[0] === 'con';
   const multi = kinds.length > 1;
   const v = (kd, f) => pl => { const o = K(pl, kd); return o ? Math.round(f(o)) : 0; };
-  R(`Ⅰ ${ksSalesName()}`, p => p.sales, 'sum', onlyCon ? 'conRev' : 'sales');
+  R(`Ⅰ ${ksSalesName()}`, p => p.sales, 'sum', onlyCon ? 'conRev' : 'sales', false, 'mg:sales');
   H(`Ⅱ ${onlyCon ? '完成工事原価' : '売上原価'}`);
   for (const kd of kinds) {
     if (multi) H(`（${KS_COGS_KINDS[kd]}）`, 'subhead');
@@ -515,20 +519,20 @@ function ksPLRows(cur, prev) {
     }
     if (multi) R(`${KS_COGS_KINDS[kd]} 計`, v(kd, o => o.total), 'i2');
   }
-  R(onlyCon ? '完成工事原価' : '売上原価', p => p.cogs, 'sum', onlyCon ? 'conCost' : 'cogs');
-  R(onlyCon ? '完成工事総利益' : '売上総利益', p => p.gp, 'sum', 'gp');
+  R(onlyCon ? '完成工事原価' : '売上原価', p => p.cogs, 'sum', onlyCon ? 'conCost' : 'cogs', false, 'mg:cogs');
+  R(onlyCon ? '完成工事総利益' : '売上総利益', p => p.gp, 'sum', 'gp', false, 'mg:gp');
   H('Ⅲ 販売費及び一般管理費');
-  for (const k of union('sgaItems')) R(ksAcctName(k), item('sgaItems', k), 'i1', KS_ACCT[k].tk);
-  R('販売費及び一般管理費 合計', p => p.sga, 'sum', 'sga');
-  R('営業利益', p => p.opi, 'sum', 'opi');
+  for (const k of union('sgaItems')) R(ksAcctName(k), item('sgaItems', k), 'i1', KS_ACCT[k].tk, false, 'acct:' + k);
+  R('販売費及び一般管理費 合計', p => p.sga, 'sum', 'sga', false, 'mg:sga');
+  R('営業利益', p => p.opi, 'sum', 'opi', false, 'mg:opi');
   const nk = union('noiItems');
-  if (nk.length) { H('Ⅳ 営業外収益'); for (const k of nk) R(ksAcctName(k), item('noiItems', k), 'i1', KS_ACCT[k].tk); }
+  if (nk.length) { H('Ⅳ 営業外収益'); for (const k of nk) R(ksAcctName(k), item('noiItems', k), 'i1', KS_ACCT[k].tk, false, 'acct:' + k); }
   const ek = union('noeItems');
-  if (ek.length) { H('Ⅴ 営業外費用'); for (const k of ek) R(ksAcctName(k), item('noeItems', k), 'i1', KS_ACCT[k].tk); }
-  R('経常利益', p => p.ord, 'sum', 'ord');
+  if (ek.length) { H('Ⅴ 営業外費用'); for (const k of ek) R(ksAcctName(k), item('noeItems', k), 'i1', KS_ACCT[k].tk, false, 'acct:' + k); }
+  R('経常利益', p => p.ord, 'sum', 'ord', false, 'mg:ord');
   const gk = union('exgItems'), lk = union('exlItems');
-  if (gk.length) { H('Ⅵ 特別利益'); for (const k of gk) R(ksAcctName(k), item('exgItems', k), 'i1', 'extra'); }
-  if (lk.length) { H('Ⅶ 特別損失'); for (const k of lk) R(ksAcctName(k), item('exlItems', k), 'i1', 'extra'); }
+  if (gk.length) { H('Ⅵ 特別利益'); for (const k of gk) R(ksAcctName(k), item('exgItems', k), 'i1', 'extra', false, 'acct:' + k); }
+  if (lk.length) { H('Ⅶ 特別損失'); for (const k of lk) R(ksAcctName(k), item('exlItems', k), 'i1', 'extra', false, 'acct:' + k); }
   R('税引前当期純利益', p => p.pretax, 'sum', 'pretax');
   R('法人税、住民税及び事業税', p => p.tax, 'i1', 'tax');
   R('当期純利益', p => p.ni, 'grand', 'ni');
@@ -540,7 +544,7 @@ function ksBSRows(cur, prev) {
   const add = (side, label, f, cls = 'i1', tk = '', always = false) => {
     const c = v(cur, f), p = v(prev, f);
     if (!always && !c && !p) return;
-    rows[side].push({ label, c, p, cls, tk, ded: label === '貸倒引当金' || label === '減価償却累計額' });
+    rows[side].push({ label, c, p, cls, tk, ded: label === '貸倒引当金' || label === '減価償却累計額', f, src: 'bs', eq: ['繰越利益剰余金', '純資産合計', '負債・純資産合計'].includes(label) });
   };
   const H = (side, label) => rows[side].push({ label, head: true });
   const nm = k => ksAcctName(k, 'bs');
@@ -578,7 +582,8 @@ function ksStmtTable(rows, heads, unitNote = '千円') {
   const body = rows.map(r => {
     if (r.head) return `<tr class="head${r.cls ? ' ' + r.cls : ''}"><td colspan="${heads.length + 1}">${esc(r.label)}</td></tr>`;
     const vals = heads.length === 2 ? [r.p, r.c] : [r.c];
-    return `<tr class="${r.cls || ''}"><td>${r.tk ? term(esc(r.label), r.tk) : esc(r.label)}</td>${vals.map(v => `<td class="${v < 0 && !r.ded ? 'neg' : ''}">${v === null || v === undefined ? '―' : fmtK(v)}</td>`).join('')}</tr>`;
+    const tk = r.f && r.src && typeof ksTrendReg === 'function' ? ksTrendReg(r.src, r) : null; // 行を押すと推移
+    return `<tr class="${r.cls || ''}${tk ? ' trow' : ''}"${tk ? ksTrendRow(tk) : ''}><td>${r.tk ? term(esc(r.label), r.tk) : esc(r.label)}${tk ? ksTrendBtn(tk, r.label) : ''}</td>${vals.map(v => `<td class="${v < 0 && !r.ded ? 'neg' : ''}">${v === null || v === undefined ? '―' : fmtK(v)}</td>`).join('')}</tr>`;
   }).join('');
   return `<div class="tbl-wrap"><table class="fs"><thead><tr><th>（単位：${unitNote}）</th>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -642,7 +647,8 @@ function ksMonthTable(fy) {
   const heads = ms.map(x => `<th>${ymOf(x.m).mo}月</th>`).join('');
   const rows = KS_MG_ROWS.map(([k, name, tk, cls]) => {
     const vals = ms.map(x => ksMgVal(x.mg, k));
-    return `<tr class="${cls}"><td>${term(esc(name || ksSalesName()), tk)}</td>${vals.map(v => `<td class="${v < 0 ? 'neg' : ''}">${fmtK(v)}</td>`).join('')}<td><b>${fmtK(sum(vals))}</b></td></tr>`;
+    const tr = typeof ksTrendRow === 'function';
+    return `<tr class="${cls}${tr ? ' trow' : ''}"${tr ? ksTrendRow('mg|' + k) : ''}><td>${term(esc(name || ksSalesName()), tk)}${tr ? ksTrendBtn('mg|' + k, name || ksSalesName()) : ''}</td>${vals.map(v => `<td class="${v < 0 ? 'neg' : ''}">${fmtK(v)}</td>`).join('')}<td><b>${fmtK(sum(vals))}</b></td></tr>`;
   }).join('');
   const st = G.fys[fy];
   const mgOrd = sum(ms, x => x.mg.ord);
@@ -754,7 +760,8 @@ function ksTrialBalance() {
     const debitSide = ksDebitNature(k) ? v >= 0 : v < 0;
     const amt = Math.abs(v);
     if (debitSide) td += amt; else tc += amt;
-    rows.push(`<tr><td class="n">${debitSide ? fmtNum(amt) : ''}</td><td>${ksAcctLink(k)} <span class="small muted">${{ A: '資産', C: '資産の控除', L: '負債', E: '純資産', R: '収益', X: '費用' }[KS_ACCT[k].t]}</span></td><td class="n">${debitSide ? '' : fmtNum(amt)}</td></tr>`);
+    const tr = typeof ksTrendRow === 'function';
+    rows.push(`<tr${tr ? ` class="trow"${ksTrendRow('acct|' + k)}` : ''}><td class="n">${debitSide ? fmtNum(amt) : ''}</td><td>${ksAcctLink(k)}${tr ? ksTrendBtn('acct|' + k, ksAcctName(k)) : ''} <span class="small muted">${{ A: '資産', C: '資産の控除', L: '負債', E: '純資産', R: '収益', X: '費用' }[KS_ACCT[k].t]}</span></td><td class="n">${debitSide ? '' : fmtNum(amt)}</td></tr>`);
   }
   return `<div class="tbl-wrap"><table class="t tb"><thead><tr><th class="n">借方残高</th><th>勘定科目</th><th class="n">貸方残高</th></tr></thead><tbody>${rows.join('')}
     <tr class="grand"><td class="n">${fmtNum(td)}</td><td>合計 ${Math.abs(td - tc) < 3 ? tag('貸借一致', 'ok') : tag('不一致', 'bad')}</td><td class="n">${fmtNum(tc)}</td></tr></tbody></table></div>`;
@@ -847,7 +854,8 @@ KS_SCREENS.k_budget = () => {
   const rows = va.rows.map(r => {
     const diff = !va.n ? '<td>―</td>' : Math.abs(r.diff) < 5e4 ? '<td class="muted">0</td>' : `<td class="${r.fav ? 'pos' : 'neg'}">${r.fav ? '+' : '△'}${fmtK(Math.abs(r.diff))}</td>`;
     const rate = !va.n || !r.cum || r.cum <= 0 || r.a < 0 ? '―' : fmtPct(r.a / r.cum * 100, 1);
-    return `<tr class="${r.cls === 'grand' ? 'grand' : r.cls === 'sum' ? 'sum' : ''}"><td>${term(r.k === 'sales' ? ksSalesName() : r.name, r.tk)}</td><td>${fmtK(r.year)}</td><td>${va.n ? fmtK(r.cum) : '―'}</td><td class="${r.a < 0 && !r.cost ? 'neg' : ''}">${va.n ? fmtK(r.a) : '―'}</td>${diff}<td>${rate}</td><td>${fmtK(r.outlook)}</td></tr>`;
+    const tr = typeof ksTrendRow === 'function';
+    return `<tr class="${r.cls === 'grand' ? 'grand' : r.cls === 'sum' ? 'sum' : ''}${tr ? ' trow' : ''}"${tr ? ksTrendRow('bud|' + r.k) : ''}><td>${term(r.k === 'sales' ? ksSalesName() : r.name, r.tk)}${tr ? ksTrendBtn('bud|' + r.k, r.k === 'sales' ? ksSalesName() : r.name) : ''}</td><td>${fmtK(r.year)}</td><td>${va.n ? fmtK(r.cum) : '―'}</td><td class="${r.a < 0 && !r.cost ? 'neg' : ''}">${va.n ? fmtK(r.a) : '―'}</td>${diff}<td>${rate}</td><td>${fmtK(r.outlook)}</td></tr>`;
   }).join('');
   const ord = va.rows.find(r => r.k === 'ord'), sales = va.rows.find(r => r.k === 'sales'), gp = va.rows.find(r => r.k === 'gp');
   const cm = [];
@@ -1011,7 +1019,7 @@ MODALS.kMonth = a => {
       <tr><td>借入金の残高</td><td class="n">${fmtYen(x.bal.std + x.bal.ltd)}</td></tr><tr><td>${ksAcctName('ar', 'bs')}</td><td class="n">${fmtYen(x.bal.ar)}</td></tr></tbody></table>
       ${kpiH ? `<h3 class="fsh" style="margin-top:12px">現場の数字</h3>${kpiH}` : ''}</div></div>
     ${(() => { const i = G.months.indexOf(x); const pv = i > 0 ? G.months[i - 1] : null; return pv ? `<h3 class="fsh" style="margin-top:12px">経常利益が変わった理由（${ymOf(pv.m).mo}月 → ${ymOf(x.m).mo}月）</h3>${ksBridgeHtml(pv, x, { width: window.innerWidth >= 1000 ? 820 : undefined, fromLabel: `${ymOf(pv.m).mo}月の経常利益`, toLabel: `${ymOf(x.m).mo}月の経常利益` })}` : ''; })()}
-    <p class="callout" style="margin-top:12px"><b>今月のポイント</b>　${ksMonthTip(x)}</p>
+    ${typeof ksMonthSay === 'function' ? ksMonthSay(x) : `<p class="callout" style="margin-top:12px"><b>今月のポイント</b>　${ksMonthTip(x)}</p>`}
     <h3 class="fsh" style="margin-top:12px">今月の出来事</h3>${news.length ? `<ul class="newslist" style="border:1px solid var(--rule);border-radius:var(--r-m)">${news.map(n => `<li class="${n.k === 'bad' ? 'bad' : n.k === 'good' ? 'good' : ''}"><span class="when">${n.k === 'bank' ? '銀行' : '会社'}</span><span class="what">${esc(n.t)}</span></li>`).join('')}</ul>` : '<p class="muted small">大きな出来事はありませんでした。</p>'}
     <label class="inline small" style="margin-top:12px"><input type="checkbox" data-ch="setting" data-key="monthly" ${UI.settings.monthly ? 'checked' : ''}> 毎月この報告を表示する</label>`;
   return modalFrame(`${ymLabel(x.m)}の月次決算`, body, btn('仕訳帳を見る', 'kJournalFrom', { m: x.m }) + btn('閉じる', 'closeModal', {}, 'primary'), { size: 'wide', sub: `${warekiLabel(x.m)}末の締め` });
@@ -1037,10 +1045,10 @@ MODALS.kLoan = () => {
     if (res.ok) {
       const firstInt = res.amt * res.rate / 1200;
       const prin = L.termM > 12 ? res.amt / L.termM : 0;
-      resHtml = `<div class="callout ok"><b>${B.short}の回答：お貸しできます</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
+      resHtml = `${typeof ksSay === 'function' ? ksSay('bank', `<p><b>${B.short}の回答：お貸しできます</b></p><ul style="margin:4px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`, { bank: L.bank, mood: 'happy' }) : `<div class="callout ok"><b>${B.short}の回答：お貸しできます</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`}
         <div class="grid g2" style="margin-top:10px">${kv([['金額', fmtYen(res.amt)], ['金利', `年${fmtNum(res.rate, 2)}%`], ['返済', L.termM > 12 ? `毎月 ${fmtYen(prin)}（元金均等）＋利息` : `${ymLabel(G.m + L.termM)}に一括（折り返しの相談可）`], ['最初の月の利息', fmtYen(firstInt)], res.fee ? ['信用保証料', `${fmtYen(res.fee)}（借りるときに一括で支払い）`] : null, ['借入後の債務償還年数', isFinite(res.dsyAfter) ? `${fmtNum(res.dsyAfter, 1)}年` : '―']])}${pts}</div>`;
     } else {
-      resHtml = `<div class="callout bad"><b>${B.short}の回答：今回はお貸しできません</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div><div style="margin-top:10px">${pts}</div>`;
+      resHtml = `${typeof ksSay === 'function' ? ksSay('bank', `<p><b>${B.short}の回答：今回はお貸しできません</b></p><ul style="margin:4px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`, { bank: L.bank, mood: 'worry' }) : `<div class="callout bad"><b>${B.short}の回答：今回はお貸しできません</b><ul style="margin:6px 0 0;padding-left:1.2em">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`}<div style="margin-top:10px">${pts}</div>`;
     }
   }
   const landOk = ksB('land') > 0;

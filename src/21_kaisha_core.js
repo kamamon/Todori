@@ -492,7 +492,8 @@ function ksAdvance() {
   for (const u of ksActiveUnits()) {
     const S = ksS(u);
     G.curU = u.id;
-    const r = KS_ENGINE[S.eng].month(u, Object.assign({}, ctx, { season: S.season[ctx.si] })) || {};
+    // 季節の型に、ライバルの値下げと季節の出来事（猛暑・長梅雨など）の分を掛ける（29x_kaisha_rival.js・29x_kaisha_wx.js）
+    const r = KS_ENGINE[S.eng].month(u, Object.assign({}, ctx, { season: S.season[ctx.si] * (typeof ksDemandAdj === 'function' ? ksDemandAdj(u, m) : 1) })) || {};
     G.curU = null;
     u.kpi = r.kpi || {};
     res.kpiU[u.id] = u.kpi;
