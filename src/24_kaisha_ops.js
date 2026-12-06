@@ -31,7 +31,117 @@ function ksCtl(p, u) {
     <span class="ctl-in"><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" data-ch="kOp" data-in="kOpLive" data-u="${u.id}" data-k="${p.k}" data-f="${p.f}" aria-label="${esc(p.label)}"><output class="num">${KS_FMT[p.f](v)}</output></span>
     <span class="small muted">${p.help}</span></label>`;
 }
-function ksParamsPanel(u, title, params, extra = '') { return panel(title, `<div class="ctls">${params.map(p => ksCtl(p, u)).join('')}</div>${extra}`); }
+function ksParamsPanel(u, title, params, extra = '') { return panel(title, `<div class="ctls">${params.map(p => ksCtl(p, u)).join('')}</div>${extra}`) + ksWhatIfPanel(u); }
+
+/* ---------- 見込み：決める前に、いまの設定で締めたときの数字を試算する ----------
+ *  月の初めの設定（つまみ・切り替え・見積・人員）を覚えておき、事業の写しで3か月動かして、いまの設定と月の初めの設定とを比べる。
+ *  客足のゆらぎなどの乱数は同じ並びを使うので、差はほぼ設定を変えた分だけになる。他の事業・本社の費用・利息・税は含まない */
+const KS_WHAT_TOGGLES = { outsource: ['能力を超えた注文の外注', v => (v ? 'する' : 'しない')], policy: ['与信の方針', v => ({ strict: '厳しく', normal: 'ふつう', loose: 'ゆるく' }[v] || String(v))] };
+function ksWhatKeys(u) { return KS_OPS[ksS(u).eng].params(u).map(p => p.k).concat(Object.keys(KS_WHAT_TOGGLES)); }
+function ksWhatSnap(u) {
+  const op = {};
+  for (const k of ksWhatKeys(u)) if (k in u.op) op[k] = u.op[k];
+  return { op, staff: Object.assign({}, u.staff), bids: (u.op.bids || []).map(b => [b.id, b.margin, b.on]) };
+}
+function ksWhatBase() {
+  const id = `${G.coName}|${G.seed}|${G.m}`;
+  if (!UI.kWhatBase || UI.kWhatBase.id !== id) UI.kWhatBase = { id, u: {} };
+  const B = UI.kWhatBase;
+  for (const u of ksActiveUnits()) if (!B.u[u.id]) B.u[u.id] = ksWhatSnap(u);
+  return B;
+}
+/* 事業 u の写しを months か月動かす。over：月の初めの設定に戻して動かすとき */
+function ksWhatRun(u, over, months) {
+  const saved = G;
+  const lite = Object.assign({}, saved, { journal: [], months: saved.months.slice(-13), fys: {}, news: [], pendingModals: [], units: [], law: null, grow: null, group: saved.group ? Object.assign({}, saved.group, { subs: [] }) : saved.group });
+  G = JSON.parse(JSON.stringify(lite));
+  try {
+    const cu = JSON.parse(JSON.stringify(u));
+    if (over) {
+      Object.assign(cu.op, over.op);
+      cu.staff = Object.assign({}, over.staff);
+      for (const [id, m, on] of over.bids || []) { const b = (cu.op.bids || []).find(x => x.id === id); if (b) { b.margin = m; b.on = on; } }
+    }
+    G.units = [cu];
+    G.over = null; G.closing = null;
+    const S = ksS(cu), E = KS_ENGINE[S.eng];
+    const out = [];
+    for (let i = 0; i < months; i++) {
+      G.flow = {}; G.flowC = {}; G.flowU = {}; G.flowCU = {}; G.cfm = {}; G.jcur = {};
+      G.curU = cu.id;
+      const si = ksMonthIndex(G.m);
+      const h0 = (cu.op.hid || 0) + (cu.op.matHid || 0);
+      const r = E.month(cu, { si, mo: calMonth(G.m), season: S.season[si] }) || {};
+      const shrink = Math.max(0, (cu.op.hid || 0) + (cu.op.matHid || 0) - h0);
+      cu.kpi = r.kpi || {};
+      if (r.afterPayroll) r.afterPayroll();
+      G.curU = null;
+      const f = G.flowU[cu.id] || {};
+      const lab = sum(S.roles, ro => (cu.staff[ro.id] || 0) * ksRoleWage(ro, cu) * (1 + ro.bonus / 12 * (G.bonusLv ?? 1)) * (1 + ro.wf)) + (r.extraLabor || 0) * 1.15;
+      const sales = f.sales || 0;
+      const cost = sum(KS_COGS_ACCTS, a => f[a] || 0) + sum(KS_SGA_ACCTS, a => f[a] || 0) + (r.mgAdj || 0) + lab + ksCalibDep(cu) + shrink;
+      out.push({ sales, profit: sales - cost, kpi: Object.assign({}, cu.kpi) });
+      ksCollect();
+      G.m++;
+      if (E.next) { G.curU = cu.id; E.next(cu); G.curU = null; }
+    }
+    return out;
+  } catch (e) {
+    console.error(e);
+    return null;
+  } finally { G = saved; }
+}
+function ksWhatIf(u) {
+  if (!u || G.over || G.closing) return null;
+  const base = ksWhatBase().u[u.id];
+  const key = JSON.stringify([G.m, u.id, u.op, u.staff, G.assets.length]);
+  UI.kWhatCache = UI.kWhatCache || {};
+  if (UI.kWhatCache[u.id] && UI.kWhatCache[u.id].key === key) return UI.kWhatCache[u.id].res;
+  const S = ksS(u), cur = ksWhatSnap(u);
+  const changes = [];
+  for (const p of KS_OPS[S.eng].params(u)) if (base && p.k in base.op && base.op[p.k] !== cur.op[p.k]) changes.push(`${p.label.replace(/（.*?）/, '')} ${KS_FMT[p.f](base.op[p.k])} → ${KS_FMT[p.f](cur.op[p.k])}`);
+  for (const [k, [n, f]] of Object.entries(KS_WHAT_TOGGLES)) if (base && k in base.op && base.op[k] !== cur.op[k]) changes.push(`${n} ${f(base.op[k])} → ${f(cur.op[k])}`);
+  for (const r of S.roles) if (base && (base.staff[r.id] || 0) !== (cur.staff[r.id] || 0)) changes.push(`${r.n.replace(/（.*?）/, '')} ${fmtNum(base.staff[r.id] || 0, 0)}人 → ${fmtNum(cur.staff[r.id] || 0, 0)}人`);
+  const bidsCh = base && JSON.stringify(base.bids) !== JSON.stringify(cur.bids);
+  if (bidsCh) changes.push('見積の出し方');
+  const t0 = performance.now();
+  const B = ksWhatRun(u, null, 3);
+  const months = performance.now() - t0 > 250 ? 1 : 3; // とても大きな事業は、比べる方を1か月だけに
+  const A = changes.length && B ? ksWhatRun(u, base, months) : null;
+  const res = B ? { A, B, changes, months } : null;
+  UI.kWhatCache[u.id] = { key, res };
+  return res;
+}
+function ksWhatIfPanel(u) {
+  const w = ksWhatIf(u);
+  if (!w) return '';
+  const S = ksS(u);
+  const sum3 = (arr, k, n) => sum(arr.slice(0, n), x => x[k]);
+  const cell = (k, n) => {
+    const b = sum3(w.B, k, n);
+    const a = w.A && w.A.length >= n ? sum3(w.A, k, n) : null;
+    const d = a === null ? null : b - a;
+    return `<td class="n${b < 0 && k === 'profit' ? ' neg' : ''}">${fmtYen(b)}${d !== null ? `<div class="wi-d ${Math.abs(d) < 1e4 ? '' : d > 0 ? 'up' : 'dn'}">${Math.abs(d) < 1e4 ? '差はほぼなし' : ksSignYen(d)}</div>` : ''}</td>`;
+  };
+  const rowsK = KS_OPS[S.eng].kpiRows(u, w.B[0].kpi) || [];
+  const rowsA = w.A ? KS_OPS[S.eng].kpiRows(u, w.A[0].kpi) || [] : [];
+  const kpi = rowsK.slice(0, 4).map((r, i) => [r[0], `${r[1]}${rowsA[i] && rowsA[i][1] !== r[1] ? `<span class="small muted">（月初の設定なら ${rowsA[i][1]}）</span>` : ''}`]);
+  const head = `<thead><tr><th></th><th class="n">今月</th><th class="n">3か月</th></tr></thead>`;
+  const body = `<div class="tbl-wrap"><table class="t compact wi">${head}<tbody><tr><th scope="row">${esc(ksSalesName())}</th>${cell('sales', 1)}${cell('sales', 3)}</tr><tr><th scope="row">事業の利益</th>${cell('profit', 1)}${cell('profit', 3)}</tr></tbody></table></div>
+    ${kpi.length ? `<div style="margin-top:8px">${kv(kpi)}</div>` : ''}
+    ${w.changes.length ? `<p class="small wi-ch"><b>月の初めの設定と比べています</b>：${w.changes.map(esc).join('・')}</p><div class="row">${btn('つまみを月の初めに戻す', 'kWhatReset', { u: u.id }, 'sm')}</div>` : '<p class="small muted" style="margin:8px 0 0">つまみ・人員・見積を変えると、月の初めの設定と比べた差（緑はよくなる、赤は悪くなる）がここに出ます。</p>'}
+    <p class="note">いまの設定で月末を締めたときの、この事業だけの試算です（本社の費用・利息・税・ほかの事業は含みません）。お客さんの数のゆらぎは同じにして比べています。実際の数字は、景気や出来事で変わります。</p>`;
+  return panel('いまの設定の見込み', body, { cls: 'whatif', aside: '<span class="small muted">試算</span>' });
+}
+ACTIONS.kWhatReset = d => {
+  const u = ksUnit(d.u);
+  const base = u && ksWhatBase().u[u.id];
+  if (!base) return;
+  Object.assign(u.op, base.op);
+  for (const [id, m, on] of base.bids || []) { const b = (u.op.bids || []).find(x => x.id === id); if (b) { b.margin = m; b.on = on; } }
+  toast('つまみを月の初めの設定に戻しました（人員はそのままです）');
+  render();
+};
 CHANGES.kOp = el => {
   const u = ksUnit(el.dataset.u);
   if (!u) return;
@@ -70,6 +180,13 @@ function ksStaffPanel(u, need = {}, opt = {}) {
   return panel('人員', `<div class="tbl-wrap"><table class="t"><thead><tr><th>職種</th><th class="n">人数</th><th class="n">月給（1人）</th><th class="n">採用・退職</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">この事業の人件費の目安は月${fmtYen(pe.labor + pe.salary)}（賞与・社会保険料を含む平均）。採用には求人・紹介の費用（${S.roles.map(r => `${r.n.replace(/（.*?）/, '')} ${fmtYen(ksHireCostOf(r))}`).join('・')}）がかかり、人を減らすと退職金として給与1か月分がかかります。${opt.note || ''}</p>`);
 }
+/* 人員を変えたときの知らせに、見込みの差をひとこと */
+function ksWhatToast(u) {
+  const w = ksWhatIf(u);
+  if (!w || !w.A) return '';
+  const d = w.B[0].profit - w.A[0].profit;
+  return `。今月の事業の利益の見込みは、月の初めの設定より${Math.abs(d) < 1e4 ? 'ほぼ同じ' : ksSignYen(d)}`;
+}
 function ksHireDo(u, r, n) {
   const cur = u.staff[r.id] || 0;
   G.curU = u.id;
@@ -90,8 +207,8 @@ function ksHireDo(u, r, n) {
   return `${r.n.replace(/（.*?）/, '')}が${fmtNum(k, 0)}人退職しました（退職金 ${fmtYen(sev)}）`;
 }
 Object.assign(ACTIONS, {
-  kHire: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r || !+d.n) return; const t = ksHireDo(u, r, +d.n); if (t) toast(t); render(); },
-  kHireTo: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r) return; const t = ksHireDo(u, r, +d.n - (u.staff[r.id] || 0)); if (t) toast(t); render(); },
+  kHire: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r || !+d.n) return; const t = ksHireDo(u, r, +d.n); if (t) toast(t + ksWhatToast(u)); render(); },
+  kHireTo: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r) return; const t = ksHireDo(u, r, +d.n - (u.staff[r.id] || 0)); if (t) toast(t + ksWhatToast(u)); render(); },
 });
 
 /* ---------- 設備投資の計画（銀行への相談つき） ---------- */

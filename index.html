@@ -200,6 +200,66 @@ table.t tr.eqgrp.on td { background: var(--sheet-2); }
 table.t tr.eqsub td:first-child { padding-left: 30px; }
 table.t tr.eqsub td { background: var(--sheet-2); }
 @media (prefers-reduced-motion: reduce) { .eqtog svg { transition: none; } }
+/* 経常利益の増減の内訳（ウォーターフォール図） */
+.chart.wf .wf-c { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; opacity: .7; }
+.chart.wf .wf-v { font-size: 12px; fill: var(--ink-2); }
+.chart.wf .wf-v.up { fill: var(--ok); }
+.chart.wf .wf-v.dn { fill: var(--shu); }
+.chart.wf .wf-t { font-weight: 700; fill: var(--ink); }
+.chart.wf .glab { font-size: 12px; }
+/* 会社の健康診断 */
+.khealth { margin: 0 0 16px; }
+.khealth-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; }
+.khealth-h h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.khealth-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.khl { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 10px 12px 11px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-m); box-shadow: inset 4px 0 0 var(--khl, var(--rule-strong)); }
+.khl:hover { border-color: var(--khl, var(--vault)); }
+.khl.ok { --khl: var(--ok); }
+.khl.warn { --khl: var(--warn); }
+.khl.bad { --khl: var(--shu); background: color-mix(in srgb, var(--shu-soft) 55%, var(--sheet)); }
+.khl-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+.khl-n { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.khl-st { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--khl); }
+.khl-v { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.khl-sub { font-size: 12px; color: var(--ink-3); }
+.khl-tr { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.khl-tr.up { color: var(--ok); }
+.khl-tr.dn { color: var(--shu); }
+@media (max-width: 1100px) { .khealth-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 見込み（試算） */
+.panel.whatif { border-color: color-mix(in srgb, var(--s2) 35%, var(--rule)); }
+.panel.whatif > .ph { background: color-mix(in srgb, var(--s2) 7%, var(--sheet)); }
+table.wi th[scope="row"] { text-align: left; font-weight: 700; }
+table.wi td { vertical-align: top; }
+.wi-d { font-size: 12px; color: var(--ink-3); font-weight: 700; }
+.wi-d.up { color: var(--ok); }
+.wi-d.dn { color: var(--shu); }
+.wi-ch { margin: 10px 0 6px; }
+/* 法令と安全：済んでいるもの・すぐの対応 */
+.lawdone { margin-top: 10px; border-top: 1px dashed var(--rule); padding-top: 8px; }
+.lawdone > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 0; }
+.lawurg li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+.lawurg li:last-child { border-bottom: 0; }
+.subtabs .badge { margin-left: 6px; vertical-align: 1px; }
+/* 社史 */
+.shi-fy { margin: 0 0 18px; }
+.shi-fyh { font-family: var(--f-doc); font-size: 17px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule-strong); display: flex; align-items: baseline; gap: 8px; }
+.shi-list { list-style: none; margin: 0; padding: 0; position: relative; }
+.shi-list::before { content: ""; position: absolute; left: 107px; top: 6px; bottom: 6px; width: 2px; background: var(--rule); }
+.shi-e { display: grid; grid-template-columns: 90px 34px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 7px 0; }
+.shi-when { font-family: var(--f-num); font-size: 13px; color: var(--ink-3); padding-top: 6px; text-align: right; }
+.shi-ico { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: var(--sheet); border: 2px solid var(--vault); color: var(--vault); }
+.shi-e.k-fy .shi-ico, .shi-e.k-best .shi-ico, .shi-e.k-grade .shi-ico { border-color: var(--brass); color: var(--brass); }
+.shi-e.k-disaster .shi-ico { border-color: var(--shu); color: var(--shu); }
+.shi-e.k-start .shi-ico { background: var(--vault); color: var(--on-vault); }
+.shi-body { padding-top: 4px; min-width: 0; }
+.shi-body > b { font-size: 15px; }
+.shi-th { position: relative; display: block; margin-top: 8px; padding: 0; width: min(100%, 360px); aspect-ratio: 8 / 5; border: 1px solid var(--rule); border-radius: var(--r-m); overflow: hidden; background: var(--sheet-2); cursor: pointer; }
+.shi-th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shi-th:hover { border-color: var(--vault); }
+.shi-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--ink-3); }
+.shi-go { position: absolute; right: 8px; bottom: 8px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--sheet) 90%, transparent); color: var(--vault); }
 /* 長い画面の目次 */
 .ktoc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; contain: inline-size; grid-column: 1 / -1; }
 .ktoc-h { flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--ink-3); margin-right: 2px; }
@@ -1123,6 +1183,15 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
   .strip.kstrip.all .strip-more { grid-column: 1 / -1; flex-direction: row; gap: 6px; min-height: 40px; font-size: 13px; }
   .strip.kstrip.all .strip-more svg { transform: rotate(180deg); }
   .eqwrap { max-height: none; }
+  .shi-list::before { left: 15px; }
+  .shi-e { grid-template-columns: 32px minmax(0, 1fr); }
+  .shi-when { grid-column: 2; grid-row: 1; text-align: left; padding-top: 0; font-size: 12px; }
+  .shi-ico { grid-column: 1; grid-row: 1 / span 2; }
+  .shi-body { grid-column: 2; padding-top: 0; }
+  .khealth-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .khl { padding: 9px 10px 10px; }
+  .khl-v { font-size: 15px; }
+  .khealth-h .small { display: none; }
   .ktoc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 12px; padding: 0 12px; }
   .ktoc::-webkit-scrollbar { display: none; }
   .ktoc .chip { flex: none; min-height: 36px; font-size: 13px; padding: 6px 12px; }
@@ -1582,6 +1651,18 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
 .k3d-hint.off { opacity: 0; transition: opacity .5s; }
 .k3d-toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; padding: 10px 16px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 82%, transparent); color: var(--sheet); font-size: 14px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
 .k3d-toast.on { opacity: 1; }
+.k3d-env { position: absolute; right: 10px; top: 10px; z-index: 3; font-size: 12px; font-weight: 700; color: var(--ink-2); background: color-mix(in srgb, var(--sheet) 88%, transparent); border-radius: 999px; padding: 3px 10px; pointer-events: none; }
+.k3d-ctl .btn.on { background: var(--vault); color: var(--on-vault); border-color: var(--vault); }
+/* 竣工・開店の札 */
+.k3d-cer { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--sheet) 94%, transparent); border: 1px solid var(--brass); box-shadow: 0 12px 28px -14px rgba(0, 0, 0, .55); pointer-events: none; animation: kcerIn .5s ease-out; transition: opacity .7s; max-width: calc(100% - 24px); }
+.k3d-cer.off { opacity: 0; }
+.k3d-cer-s { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--shu); color: #fff; font-family: var(--f-doc); font-size: 22px; font-weight: 700; flex: none; }
+.k3d-cer-t { display: flex; flex-direction: column; min-width: 0; }
+.k3d-cer b { font-family: var(--f-doc); font-size: 22px; letter-spacing: .12em; white-space: nowrap; line-height: 1.25; }
+.k3d-cer-n { font-size: 13px; line-height: 1.4; color: var(--ink-2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+@keyframes kcerIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .k3d-cer { animation: none; transition: none; } }
 .k3d-ph, .k3d-fail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-3); font-size: 14px; }
 .k3d-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
 .k3d-legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -32497,6 +32578,8 @@ function ksSalesName() { return ksLabels().sales || '売上高'; }
 /* ---------- 描画（render から呼ばれる） ---------- */
 function renderK() {
   const app = $('#app');
+  if (typeof ksWhatBase === 'function' && !G.over && !G.closing) ksWhatBase(); // 見込みの比べる元（月の初めの設定）を覚える
+  if (typeof ksHistEnsure === 'function') ksHistEnsure(); // 社史（就任の記録）
   if (!KS_TABS.some(t => t[0] === UI.tab)) UI.tab = 'k_dash';
   const tabsEl = $('.tabs');
   const sl = tabsEl ? tabsEl.scrollLeft : 0;
@@ -32505,6 +32588,7 @@ function renderK() {
   if (t2) t2.scrollLeft = sl;
   if (typeof ks3dAfterRender === 'function') ks3dAfterRender(); // 3Dマップ（拠点と地図）のキャンバスを付け替える
   ksToc();
+  if (typeof ksHistAfterRender === 'function') ksHistAfterRender(); // 社史の当時の姿の画像
 }
 /* 長い画面の目次：パネルが5つ以上ある画面は、上に見出しの一覧を出して、押すとそのパネルへ移る */
 function ksToc() {
@@ -32590,7 +32674,7 @@ function ksTabBadge(id) {
 /* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
  * ここにない画面（あとから足したもの）は「経営」の最後に入る */
 const KS_TAB_GROUPS = [
-  ['経営', ['k_dash', 'k_news']],
+  ['経営', ['k_dash', 'k_news', 'k_hist']],
   ['現場', ['k_ops', 'k_map', 'k_law']],
   ['人と組織', ['k_hr', 'k_org']],
   ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
@@ -32677,6 +32761,122 @@ function ksMgTable(mg, m) {
   }).join('');
   return `<div class="tbl-wrap"><table class="fs"><thead><tr><th>（千円）</th><th>実績</th>${bud ? '<th>予算</th><th>差異</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+/* ---------- 経常利益の増減の内訳（ウォーターフォール図） ----------
+ * 前の月の経常利益から、売上・原価・経費の増減を足し引きして、今月の経常利益にたどり着くまでを横の棒で並べる。
+ * 費用が増えた行は利益を減らす向き（マイナス）に描く */
+const KS_BRIDGE = [['sales', null], ['cogs', '売上原価'], ['people', '人件費'], ['rent', '地代家賃'], ['depS', '減価償却費'], ['sgaOther', 'その他の販管費'], ['nonop', '営業外損益']];
+function ksBridgeData(a, b) {
+  const v = (mg, k) => (k === 'nonop' ? (mg.noi || 0) - (mg.noe || 0) : mg[k] || 0);
+  const steps = KS_BRIDGE.map(([k, n]) => {
+    const cost = k !== 'sales' && k !== 'nonop', from = v(a, k), to = v(b, k);
+    return { k, n: n || ksSalesName(), from, to, cost, d: (cost ? -1 : 1) * (to - from) };
+  });
+  return { start: a.ord, end: b.ord, steps };
+}
+const ksSignYen = d => `${d >= 0 ? '+' : MINUS}${fmtYen(Math.abs(d))}`;
+function ksBridgeChart(a, b, o = {}) {
+  const D = ksBridgeData(a, b);
+  const W = o.width || chartW(), narrow = W < 500;
+  const Lw = narrow ? 92 : 132, Rw = narrow ? 84 : 104, rowH = narrow ? 27 : 28, bh = narrow ? 13 : 15, T = 4;
+  const rows = [{ n: o.fromLabel || '先月の経常利益', total: true, v0: 0, v1: D.start }];
+  let run = D.start;
+  for (const st of D.steps) { rows.push({ n: st.n, v0: run, v1: run + st.d, d: st.d, st }); run += st.d; }
+  rows.push({ n: o.toLabel || '今月の経常利益', total: true, end: true, v0: 0, v1: D.end });
+  const vals = rows.flatMap(r => [r.v0, r.v1]);
+  const sc = niceScale(Math.min(0, ...vals), Math.max(0, ...vals), narrow ? 3 : 4);
+  const H = T + rows.length * rowH + 20;
+  const x = v => Lw + (W - Lw - Rw) * (v - sc.lo) / (sc.hi - sc.lo);
+  const yB = T + rows.length * rowH;
+  let g = '', bars = '', hits = '';
+  for (let v = sc.lo; v <= sc.hi + sc.step / 2; v += sc.step) g += `<line class="gl" x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${T}" y2="${yB}"/><text x="${x(v).toFixed(1)}" y="${H - 5}" text-anchor="middle">${axisYen(v)}</text>`;
+  g += `<line class="ax" x1="${x(0).toFixed(1)}" x2="${x(0).toFixed(1)}" y1="${T}" y2="${yB}"/>`;
+  rows.forEach((r, i) => {
+    const cy = T + i * rowH + rowH / 2;
+    const xa = x(Math.min(r.v0, r.v1)), xb = x(Math.max(r.v0, r.v1));
+    const zero = !r.total && Math.abs(r.d) < 5000;
+    const col = r.total ? (r.end ? 's2' : 'ink-3') : zero ? 'ink-3' : r.d >= 0 ? 's1' : 'shu';
+    bars += `<rect x="${xa.toFixed(1)}" y="${(cy - bh / 2).toFixed(1)}" width="${Math.max(2, xb - xa).toFixed(1)}" height="${bh}" rx="3" fill="var(--${col})"${r.total && !r.end ? ' fill-opacity=".6"' : ''}/>`;
+    if (i < rows.length - 1) bars += `<line class="wf-c" x1="${x(r.v1).toFixed(1)}" x2="${x(r.v1).toFixed(1)}" y1="${(cy + bh / 2).toFixed(1)}" y2="${(cy + rowH - bh / 2).toFixed(1)}"/>`;
+    g += `<text class="glab${r.total ? ' wf-t' : ''}" x="${Lw - 8}" y="${(cy + 4).toFixed(1)}" text-anchor="end">${esc(r.n)}</text>`;
+    const val = r.total ? fmtYen(r.v1) : zero ? '0円' : ksSignYen(r.d);
+    g += `<text class="wf-v${r.total ? ' wf-t' : zero ? '' : r.d >= 0 ? ' up' : ' dn'}" x="${W - 2}" y="${(cy + 4).toFixed(1)}" text-anchor="end">${esc(val)}</text>`;
+    const tip = r.total ? `${r.n}　${fmtYen(r.v1)}` : `${r.n}：${fmtYen(r.st.from)} → ${fmtYen(r.st.to)}（${r.st.to >= r.st.from ? '増えた' : '減った'}）\n経常利益への影響　${val}`;
+    hits += `<rect class="hit" x="0" y="${(T + i * rowH).toFixed(1)}" width="${W}" height="${rowH}" data-tip="${esc(tip)}"/>`;
+  });
+  const label = `経常利益は${fmtYen(D.start)}から${fmtYen(D.end)}へ。${D.steps.filter(st => Math.abs(st.d) >= 1e4).map(st => `${st.n} ${ksSignYen(st.d)}`).join('、')}`;
+  return `<svg class="chart wf" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}${bars}${hits}</svg>`;
+}
+/* 増減のいちばんの理由を、ひとことで */
+function ksBridgeText(a, b) {
+  const D = ksBridgeData(a, b);
+  const diff = D.end - D.start;
+  const st = D.steps.filter(x => Math.abs(x.d) >= 1e4).sort((p, q) => Math.abs(q.d) - Math.abs(p.d));
+  if (!st.length || Math.abs(diff) < 1e4) return '経常利益は前の月とほぼ同じでした。';
+  const what = x => `${x.n}が${x.to >= x.from ? '増えた' : '減った'}`;
+  const top = st.find(x => Math.sign(x.d) === Math.sign(diff)) || st[0];
+  const opp = st.find(x => Math.sign(x.d) !== Math.sign(diff) && Math.abs(x.d) >= Math.abs(top.d) * 0.3);
+  return `経常利益は前の月より${fmtYen(Math.abs(diff))}${diff >= 0 ? '増えました' : '減りました'}。いちばん効いたのは「${what(top)}」こと（${ksSignYen(top.d)}）${opp ? `。一方で「${what(opp)}」ことは${opp.d > 0 ? '利益を押し上げました' : '利益を押し下げました'}（${ksSignYen(opp.d)}）` : ''}。`;
+}
+function ksBridgeHtml(prev, cur, o = {}) {
+  if (!prev || !cur) return '<div class="empty">比べる前の月の記録がありません</div>';
+  return `${ksBridgeChart(prev.mg, cur.mg, o)}<p class="small" style="margin:6px 0 0">${ksBridgeText(prev.mg, cur.mg)}</p><p class="note" style="margin-top:4px">緑の棒は利益を増やした分、赤の棒は減らした分。費用（原価・人件費など）は増えると利益が減るので赤になります。</p>`;
+}
+
+/* ---------- 会社の健康診断（稼ぐ力・安全性・資金繰り・成長） ---------- */
+const KS_HEALTH_ICON = {
+  ok: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.2L15.2 14H.8z" fill="currentColor"/><path d="M8 5.6v4M8 11.6v.2" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  bad: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 1h6l4 4v6l-4 4H5l-4-4V5z" fill="currentColor"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+const KS_HEALTH_WORD = { ok: '良い', warn: '注意', bad: '危険' };
+function ksHealth() {
+  const ms = G.months;
+  const win = (end, n = 3) => ms.slice(Math.max(0, end - n), end);
+  const opm = arr => { const s = sum(arr, x => x.mg.sales); return s > 0 ? sum(arr, x => x.mg.opi) / s : NaN; };
+  const N = ms.length;
+  const out = [];
+  // 稼ぐ力：直近3か月の営業利益率を、業界の平均と比べる
+  {
+    const now = opm(win(N)), prev = opm(win(N - 1)), avg = (IND[ksAvgInd()] || IND.mfg).opm;
+    const st = !isFinite(now) ? 'warn' : now >= avg * 0.8 ? 'ok' : now >= 0 ? 'warn' : 'bad';
+    out.push({ k: 'earn', n: '稼ぐ力', st, v: isFinite(now) ? `営業利益率 ${fmtPct(now * 100, 1)}` : '―', sub: `業界の平均 ${fmtPct(avg * 100, 1)}・直近3か月`, tr: isFinite(now) && isFinite(prev) ? (now - prev > 0.003 ? 1 : now - prev < -0.003 ? -1 : 0) : null, go: { tab: 'k_fs' } });
+  }
+  // 安全性：自己資本比率と銀行の格付
+  {
+    const eq = ksEqRatioNow(), g = G.grade || 6, gh = G.gradeHist || [];
+    const g0 = gh.length > 1 ? gh[gh.length - 2].g : null;
+    const st = (isFinite(eq) && eq < 5) || g >= 8 ? 'bad' : (isFinite(eq) && eq < 20) || g >= 6 ? 'warn' : 'ok';
+    out.push({ k: 'safe', n: '安全性', st, v: `自己資本比率 ${isFinite(eq) ? fmtPct(eq, 1) : '―'}`, sub: `銀行の格付 ${g}（${g <= 3 ? '優良' : g <= 6 ? '正常' : g <= 8 ? '要注意' : '破綻懸念'}）`, tr: g0 ? (g < g0 ? 1 : g > g0 ? -1 : 0) : null, trWhy: '前の決算の格付から', go: { tab: 'k_bank', sec: 'view' } });
+  }
+  // 資金繰り：3か月先までの現預金の見込みと、毎月の決まった支払
+  {
+    const fc = ksForecast(3), low = Math.min(...fc.map(x => x.bal)), fix = Math.max(1, ksMonthlyFixedOut());
+    const short = fc.some(x => x.short);
+    const st = short ? 'bad' : low < fix * 0.5 ? 'warn' : 'ok';
+    const c0 = N > 1 ? ms[N - 2].cash : null, c1 = ksB('cash');
+    out.push({ k: 'cash', n: '資金繰り', st, v: `手元の資金 ${fmtYen(c1)}`, sub: short ? '3か月以内に足りなくなる見込み' : `毎月の決まった支払の約${fmtNum(c1 / fix, 1)}か月分`, tr: c0 ? (c1 > c0 * 1.03 ? 1 : c1 < c0 * 0.97 ? -1 : 0) : null, trWhy: '先月末から', go: { tab: 'k_bank' } });
+  }
+  // 成長：直近3か月の売上を、1年前の同じ3か月と比べる（記録が足りないときは、その前の3か月と）
+  {
+    const s = arr => sum(arr, x => x.mg.sales);
+    const yoy = N >= 15, cur = s(win(N)), base = yoy ? s(win(N - 12)) : s(win(N - 3));
+    const gr = base > 0 ? cur / base - 1 : NaN;
+    const curP = s(win(N - 1)), baseP = yoy ? s(win(N - 13)) : s(win(N - 4));
+    const grP = baseP > 0 ? curP / baseP - 1 : NaN;
+    const st = !isFinite(gr) ? 'warn' : gr >= 0.01 ? 'ok' : gr >= -0.08 ? 'warn' : 'bad';
+    out.push({ k: 'grow', n: '成長', st, v: `${ksSalesName()} ${isFinite(gr) ? `${gr >= 0 ? '+' : MINUS}${fmtPct(Math.abs(gr) * 100, 1)}` : '―'}`, sub: yoy ? '直近3か月・1年前の同じ時期と比べて' : '直近3か月・その前の3か月と比べて', tr: isFinite(gr) && isFinite(grP) ? (gr - grP > 0.005 ? 1 : gr - grP < -0.005 ? -1 : 0) : null, go: { tab: 'k_budget' } });
+  }
+  return out;
+}
+function ksHealthHtml() {
+  if (!G.months.length) return '';
+  const arrow = t => t === null ? '' : t > 0 ? '<span class="khl-tr up"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>良くなった</span>' : t < 0 ? '<span class="khl-tr dn"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>悪くなった</span>' : '<span class="khl-tr"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>変わらず</span>';
+  const tiles = ksHealth().map(h => `<button type="button" class="khl ${h.st}" data-act="kGo" data-tab="${h.go.tab}"${h.go.sec ? ` data-sec="${h.go.sec}"` : ''} aria-label="${esc(`${h.n}：${KS_HEALTH_WORD[h.st]}。${h.v}。${h.sub}`)}">
+    <span class="khl-h"><span class="khl-n">${h.n}</span><span class="khl-st">${KS_HEALTH_ICON[h.st]}${KS_HEALTH_WORD[h.st]}</span></span>
+    <span class="khl-v">${esc(h.v)}</span><span class="khl-sub">${esc(h.sub)}</span>${arrow(h.tr)}</button>`).join('');
+  return `<section class="khealth" aria-label="会社の健康診断"><div class="khealth-h"><h2>会社の健康診断</h2><span class="small muted">押すと、くわしい画面へ。矢印は先月（安全性は前の決算）からの変化</span></div><div class="khealth-g">${tiles}</div></section>`;
+}
+
 KS_SCREENS.k_dash = () => {
   const I = ksCo();
   const last = G.months[G.months.length - 1];
@@ -32698,9 +32898,11 @@ KS_SCREENS.k_dash = () => {
   const newsHtml = news.length ? `<ul class="newslist">${news.map(n => `<li class="${n.k === 'bad' ? 'bad' : n.k === 'good' ? 'good' : ''}"><span class="when">${ymOf(n.m).mo}月</span><span class="what">${esc(n.t)}</span></li>`).join('')}</ul>` : '<div class="empty">まだ出来事はありません</div>';
   const lastHtml = last ? `${ksMgTable(last.mg, last.m)}<p class="note">月次決算は毎月の損益の速報です。減価償却費は月割の見込み、在庫は帳簿の数字で計算しています。正式な数字は3月末の決算整理で確定します。</p>` : '<div class="empty">まだ締めた月はありません</div>';
   return `<div class="row between" style="align-items:flex-end;margin-bottom:12px"><div><h1 class="h1">社長室</h1><p class="lead" style="margin:0">${esc(G.coName)}は${G.founded}年創業、${esc(I.label)}の会社。${G.closing ? '決算整理の途中です。' : calMonth(G.m) === 3 ? '今月末で今期が終わり、決算になります。' : `今期の決算（3月末）まであと${(15 - calMonth(G.m)) % 12 + 1}か月です。`}</p></div>${btn('この業種のお金の流れ', 'kGo', { tab: 'k_learn' }, 'ghost sm')}</div>
+  ${ksHealthHtml()}
   <div class="grid g-side"><div class="stack">
     ${panel('今月やること', ksInboxHtml(inbox), { flush: true, aside: `${ymLabel(G.m)}` })}
     ${panel(last ? `${ymLabel(last.m)}の月次決算` : '月次決算', lastHtml, { aside: last ? btn('月次推移', 'kGoFs', { v: 'month' }, 'ghost sm') : '' })}
+    ${G.months.length >= 2 ? panel('経常利益が変わった理由', ksBridgeHtml(G.months[G.months.length - 2], last, { width: window.innerWidth >= 1100 ? 860 : undefined, fromLabel: `${ymOf(G.months[G.months.length - 2].m).mo}月の経常利益`, toLabel: `${ymOf(last.m).mo}月の経常利益` }), { aside: `<span class="small muted">${ymOf(G.months[G.months.length - 2].m).mo}月 → ${ymOf(last.m).mo}月</span>` }) : ''}
     ${charts}
   </div><div class="stack">
     ${panel('銀行の格付', `<div class="row" style="gap:14px;align-items:center"><div class="gradebig">${g || '―'}</div><div class="small">${ksGradeText(g)}${G.gradeHist.length > 1 ? `<br><span class="muted">格付の推移：${G.gradeHist.slice(-5).map(x => x.g).join(' → ')}</span>` : ''}</div></div><div class="row" style="margin-top:10px">${btn('銀行から見た決算書', 'kGo', { tab: 'k_bank', sec: 'view' }, 'sm')}${btn('融資を申し込む', 'kLoanNew', {}, 'sm')}</div>`)}
@@ -33239,7 +33441,7 @@ KS_SCREENS.k_news = () => {
 
 /* ---------- アクション ---------- */
 Object.assign(ACTIONS, {
-  kGo: d => { UI.tab = d.tab; UI.modal = null; UI.queue = []; drawModal(); render(); if (d.sec === 'view') { const el = $('#bankview'); if (el) el.scrollIntoView({ block: 'start' }); } else scrollToMain(); },
+  kGo: d => { UI.tab = d.tab; if (d.tab === 'k_law') UI.kLawSec = d.sec || 'todo'; UI.modal = null; UI.queue = []; drawModal(); render(); if (d.sec === 'view') { const el = $('#bankview'); if (el) el.scrollIntoView({ block: 'start' }); } else scrollToMain(); },
   kGoFs: d => { UI.tab = 'k_fs'; UI.kFsView = d.v; UI.kFy = d.v === 'month' && G.months.some(x => fyOf(x.m) === fyOf(G.m)) ? fyOf(G.m) : ksFyOfLast(); UI.modal = null; drawModal(); render(); scrollToMain(); },
   kFy: d => { UI.kFy = +d.v; render(); },
   kFsView: d => { UI.kFsView = d.v; render(); },
@@ -33327,6 +33529,7 @@ MODALS.kMonth = a => {
       <tr><td>出ていったお金</td><td class="n neg">${fmtYen(outflow)}</td></tr><tr class="total"><td>月末の現預金</td><td class="n ${x.cash < 0 ? 'neg' : ''}">${fmtYen(x.cash)}</td></tr>
       <tr><td>借入金の残高</td><td class="n">${fmtYen(x.bal.std + x.bal.ltd)}</td></tr><tr><td>${ksAcctName('ar', 'bs')}</td><td class="n">${fmtYen(x.bal.ar)}</td></tr></tbody></table>
       ${kpiH ? `<h3 class="fsh" style="margin-top:12px">現場の数字</h3>${kpiH}` : ''}</div></div>
+    ${(() => { const i = G.months.indexOf(x); const pv = i > 0 ? G.months[i - 1] : null; return pv ? `<h3 class="fsh" style="margin-top:12px">経常利益が変わった理由（${ymOf(pv.m).mo}月 → ${ymOf(x.m).mo}月）</h3>${ksBridgeHtml(pv, x, { width: window.innerWidth >= 1000 ? 820 : undefined, fromLabel: `${ymOf(pv.m).mo}月の経常利益`, toLabel: `${ymOf(x.m).mo}月の経常利益` })}` : ''; })()}
     <p class="callout" style="margin-top:12px"><b>今月のポイント</b>　${ksMonthTip(x)}</p>
     <h3 class="fsh" style="margin-top:12px">今月の出来事</h3>${news.length ? `<ul class="newslist" style="border:1px solid var(--rule);border-radius:var(--r-m)">${news.map(n => `<li class="${n.k === 'bad' ? 'bad' : n.k === 'good' ? 'good' : ''}"><span class="when">${n.k === 'bank' ? '銀行' : '会社'}</span><span class="what">${esc(n.t)}</span></li>`).join('')}</ul>` : '<p class="muted small">大きな出来事はありませんでした。</p>'}
     <label class="inline small" style="margin-top:12px"><input type="checkbox" data-ch="setting" data-key="monthly" ${UI.settings.monthly ? 'checked' : ''}> 毎月この報告を表示する</label>`;
@@ -33487,7 +33690,7 @@ MODALS.kOver = () => {
     <hr class="sep"><h3 style="font-size:14px;margin:0 0 8px">在任中の経営評価</h3>${ksFYList().length ? ksEvalHtml() : ''}`;
   return modalFrame('経営の終わり', body, btn('セーブから再開', 'menu') + btn('新しいゲーム', 'newGameGo', {}, 'primary'));
 };
-MODALS.kTerm = () => modalFrame('任期満了', `<p>就任から${G.termYears}年。${esc(G.coName)}の社長としての任期を全うしました。</p>${ksEvalHtml()}<p class="note" style="margin-top:10px">このまま続投して経営を続けることもできます。</p>`, btn('続投する', 'closeModal', {}, 'primary'), { size: 'wide' });
+MODALS.kTerm = () => modalFrame('任期満了', `<p>就任から${G.termYears}年。${esc(G.coName)}の社長としての任期を全うしました。</p>${ksEvalHtml()}<p class="note" style="margin-top:10px">このまま続投して経営を続けることもできます。</p>`, btn('社史を見る', 'kGo', { tab: 'k_hist' }) + btn('続投する', 'closeModal', {}, 'primary'), { size: 'wide' });
 
 /* ---------- 遊び方（会社経営モード） ---------- */
 const HELP_K = [
@@ -33988,7 +34191,117 @@ function ksCtl(p, u) {
     <span class="ctl-in"><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" data-ch="kOp" data-in="kOpLive" data-u="${u.id}" data-k="${p.k}" data-f="${p.f}" aria-label="${esc(p.label)}"><output class="num">${KS_FMT[p.f](v)}</output></span>
     <span class="small muted">${p.help}</span></label>`;
 }
-function ksParamsPanel(u, title, params, extra = '') { return panel(title, `<div class="ctls">${params.map(p => ksCtl(p, u)).join('')}</div>${extra}`); }
+function ksParamsPanel(u, title, params, extra = '') { return panel(title, `<div class="ctls">${params.map(p => ksCtl(p, u)).join('')}</div>${extra}`) + ksWhatIfPanel(u); }
+
+/* ---------- 見込み：決める前に、いまの設定で締めたときの数字を試算する ----------
+ *  月の初めの設定（つまみ・切り替え・見積・人員）を覚えておき、事業の写しで3か月動かして、いまの設定と月の初めの設定とを比べる。
+ *  客足のゆらぎなどの乱数は同じ並びを使うので、差はほぼ設定を変えた分だけになる。他の事業・本社の費用・利息・税は含まない */
+const KS_WHAT_TOGGLES = { outsource: ['能力を超えた注文の外注', v => (v ? 'する' : 'しない')], policy: ['与信の方針', v => ({ strict: '厳しく', normal: 'ふつう', loose: 'ゆるく' }[v] || String(v))] };
+function ksWhatKeys(u) { return KS_OPS[ksS(u).eng].params(u).map(p => p.k).concat(Object.keys(KS_WHAT_TOGGLES)); }
+function ksWhatSnap(u) {
+  const op = {};
+  for (const k of ksWhatKeys(u)) if (k in u.op) op[k] = u.op[k];
+  return { op, staff: Object.assign({}, u.staff), bids: (u.op.bids || []).map(b => [b.id, b.margin, b.on]) };
+}
+function ksWhatBase() {
+  const id = `${G.coName}|${G.seed}|${G.m}`;
+  if (!UI.kWhatBase || UI.kWhatBase.id !== id) UI.kWhatBase = { id, u: {} };
+  const B = UI.kWhatBase;
+  for (const u of ksActiveUnits()) if (!B.u[u.id]) B.u[u.id] = ksWhatSnap(u);
+  return B;
+}
+/* 事業 u の写しを months か月動かす。over：月の初めの設定に戻して動かすとき */
+function ksWhatRun(u, over, months) {
+  const saved = G;
+  const lite = Object.assign({}, saved, { journal: [], months: saved.months.slice(-13), fys: {}, news: [], pendingModals: [], units: [], law: null, grow: null, group: saved.group ? Object.assign({}, saved.group, { subs: [] }) : saved.group });
+  G = JSON.parse(JSON.stringify(lite));
+  try {
+    const cu = JSON.parse(JSON.stringify(u));
+    if (over) {
+      Object.assign(cu.op, over.op);
+      cu.staff = Object.assign({}, over.staff);
+      for (const [id, m, on] of over.bids || []) { const b = (cu.op.bids || []).find(x => x.id === id); if (b) { b.margin = m; b.on = on; } }
+    }
+    G.units = [cu];
+    G.over = null; G.closing = null;
+    const S = ksS(cu), E = KS_ENGINE[S.eng];
+    const out = [];
+    for (let i = 0; i < months; i++) {
+      G.flow = {}; G.flowC = {}; G.flowU = {}; G.flowCU = {}; G.cfm = {}; G.jcur = {};
+      G.curU = cu.id;
+      const si = ksMonthIndex(G.m);
+      const h0 = (cu.op.hid || 0) + (cu.op.matHid || 0);
+      const r = E.month(cu, { si, mo: calMonth(G.m), season: S.season[si] }) || {};
+      const shrink = Math.max(0, (cu.op.hid || 0) + (cu.op.matHid || 0) - h0);
+      cu.kpi = r.kpi || {};
+      if (r.afterPayroll) r.afterPayroll();
+      G.curU = null;
+      const f = G.flowU[cu.id] || {};
+      const lab = sum(S.roles, ro => (cu.staff[ro.id] || 0) * ksRoleWage(ro, cu) * (1 + ro.bonus / 12 * (G.bonusLv ?? 1)) * (1 + ro.wf)) + (r.extraLabor || 0) * 1.15;
+      const sales = f.sales || 0;
+      const cost = sum(KS_COGS_ACCTS, a => f[a] || 0) + sum(KS_SGA_ACCTS, a => f[a] || 0) + (r.mgAdj || 0) + lab + ksCalibDep(cu) + shrink;
+      out.push({ sales, profit: sales - cost, kpi: Object.assign({}, cu.kpi) });
+      ksCollect();
+      G.m++;
+      if (E.next) { G.curU = cu.id; E.next(cu); G.curU = null; }
+    }
+    return out;
+  } catch (e) {
+    console.error(e);
+    return null;
+  } finally { G = saved; }
+}
+function ksWhatIf(u) {
+  if (!u || G.over || G.closing) return null;
+  const base = ksWhatBase().u[u.id];
+  const key = JSON.stringify([G.m, u.id, u.op, u.staff, G.assets.length]);
+  UI.kWhatCache = UI.kWhatCache || {};
+  if (UI.kWhatCache[u.id] && UI.kWhatCache[u.id].key === key) return UI.kWhatCache[u.id].res;
+  const S = ksS(u), cur = ksWhatSnap(u);
+  const changes = [];
+  for (const p of KS_OPS[S.eng].params(u)) if (base && p.k in base.op && base.op[p.k] !== cur.op[p.k]) changes.push(`${p.label.replace(/（.*?）/, '')} ${KS_FMT[p.f](base.op[p.k])} → ${KS_FMT[p.f](cur.op[p.k])}`);
+  for (const [k, [n, f]] of Object.entries(KS_WHAT_TOGGLES)) if (base && k in base.op && base.op[k] !== cur.op[k]) changes.push(`${n} ${f(base.op[k])} → ${f(cur.op[k])}`);
+  for (const r of S.roles) if (base && (base.staff[r.id] || 0) !== (cur.staff[r.id] || 0)) changes.push(`${r.n.replace(/（.*?）/, '')} ${fmtNum(base.staff[r.id] || 0, 0)}人 → ${fmtNum(cur.staff[r.id] || 0, 0)}人`);
+  const bidsCh = base && JSON.stringify(base.bids) !== JSON.stringify(cur.bids);
+  if (bidsCh) changes.push('見積の出し方');
+  const t0 = performance.now();
+  const B = ksWhatRun(u, null, 3);
+  const months = performance.now() - t0 > 250 ? 1 : 3; // とても大きな事業は、比べる方を1か月だけに
+  const A = changes.length && B ? ksWhatRun(u, base, months) : null;
+  const res = B ? { A, B, changes, months } : null;
+  UI.kWhatCache[u.id] = { key, res };
+  return res;
+}
+function ksWhatIfPanel(u) {
+  const w = ksWhatIf(u);
+  if (!w) return '';
+  const S = ksS(u);
+  const sum3 = (arr, k, n) => sum(arr.slice(0, n), x => x[k]);
+  const cell = (k, n) => {
+    const b = sum3(w.B, k, n);
+    const a = w.A && w.A.length >= n ? sum3(w.A, k, n) : null;
+    const d = a === null ? null : b - a;
+    return `<td class="n${b < 0 && k === 'profit' ? ' neg' : ''}">${fmtYen(b)}${d !== null ? `<div class="wi-d ${Math.abs(d) < 1e4 ? '' : d > 0 ? 'up' : 'dn'}">${Math.abs(d) < 1e4 ? '差はほぼなし' : ksSignYen(d)}</div>` : ''}</td>`;
+  };
+  const rowsK = KS_OPS[S.eng].kpiRows(u, w.B[0].kpi) || [];
+  const rowsA = w.A ? KS_OPS[S.eng].kpiRows(u, w.A[0].kpi) || [] : [];
+  const kpi = rowsK.slice(0, 4).map((r, i) => [r[0], `${r[1]}${rowsA[i] && rowsA[i][1] !== r[1] ? `<span class="small muted">（月初の設定なら ${rowsA[i][1]}）</span>` : ''}`]);
+  const head = `<thead><tr><th></th><th class="n">今月</th><th class="n">3か月</th></tr></thead>`;
+  const body = `<div class="tbl-wrap"><table class="t compact wi">${head}<tbody><tr><th scope="row">${esc(ksSalesName())}</th>${cell('sales', 1)}${cell('sales', 3)}</tr><tr><th scope="row">事業の利益</th>${cell('profit', 1)}${cell('profit', 3)}</tr></tbody></table></div>
+    ${kpi.length ? `<div style="margin-top:8px">${kv(kpi)}</div>` : ''}
+    ${w.changes.length ? `<p class="small wi-ch"><b>月の初めの設定と比べています</b>：${w.changes.map(esc).join('・')}</p><div class="row">${btn('つまみを月の初めに戻す', 'kWhatReset', { u: u.id }, 'sm')}</div>` : '<p class="small muted" style="margin:8px 0 0">つまみ・人員・見積を変えると、月の初めの設定と比べた差（緑はよくなる、赤は悪くなる）がここに出ます。</p>'}
+    <p class="note">いまの設定で月末を締めたときの、この事業だけの試算です（本社の費用・利息・税・ほかの事業は含みません）。お客さんの数のゆらぎは同じにして比べています。実際の数字は、景気や出来事で変わります。</p>`;
+  return panel('いまの設定の見込み', body, { cls: 'whatif', aside: '<span class="small muted">試算</span>' });
+}
+ACTIONS.kWhatReset = d => {
+  const u = ksUnit(d.u);
+  const base = u && ksWhatBase().u[u.id];
+  if (!base) return;
+  Object.assign(u.op, base.op);
+  for (const [id, m, on] of base.bids || []) { const b = (u.op.bids || []).find(x => x.id === id); if (b) { b.margin = m; b.on = on; } }
+  toast('つまみを月の初めの設定に戻しました（人員はそのままです）');
+  render();
+};
 CHANGES.kOp = el => {
   const u = ksUnit(el.dataset.u);
   if (!u) return;
@@ -34027,6 +34340,13 @@ function ksStaffPanel(u, need = {}, opt = {}) {
   return panel('人員', `<div class="tbl-wrap"><table class="t"><thead><tr><th>職種</th><th class="n">人数</th><th class="n">月給（1人）</th><th class="n">採用・退職</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">この事業の人件費の目安は月${fmtYen(pe.labor + pe.salary)}（賞与・社会保険料を含む平均）。採用には求人・紹介の費用（${S.roles.map(r => `${r.n.replace(/（.*?）/, '')} ${fmtYen(ksHireCostOf(r))}`).join('・')}）がかかり、人を減らすと退職金として給与1か月分がかかります。${opt.note || ''}</p>`);
 }
+/* 人員を変えたときの知らせに、見込みの差をひとこと */
+function ksWhatToast(u) {
+  const w = ksWhatIf(u);
+  if (!w || !w.A) return '';
+  const d = w.B[0].profit - w.A[0].profit;
+  return `。今月の事業の利益の見込みは、月の初めの設定より${Math.abs(d) < 1e4 ? 'ほぼ同じ' : ksSignYen(d)}`;
+}
 function ksHireDo(u, r, n) {
   const cur = u.staff[r.id] || 0;
   G.curU = u.id;
@@ -34047,8 +34367,8 @@ function ksHireDo(u, r, n) {
   return `${r.n.replace(/（.*?）/, '')}が${fmtNum(k, 0)}人退職しました（退職金 ${fmtYen(sev)}）`;
 }
 Object.assign(ACTIONS, {
-  kHire: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r || !+d.n) return; const t = ksHireDo(u, r, +d.n); if (t) toast(t); render(); },
-  kHireTo: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r) return; const t = ksHireDo(u, r, +d.n - (u.staff[r.id] || 0)); if (t) toast(t); render(); },
+  kHire: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r || !+d.n) return; const t = ksHireDo(u, r, +d.n); if (t) toast(t + ksWhatToast(u)); render(); },
+  kHireTo: d => { const u = ksUnit(d.u); const r = u && ksS(u).roles.find(x => x.id === d.r); if (!r) return; const t = ksHireDo(u, r, +d.n - (u.staff[r.id] || 0)); if (t) toast(t + ksWhatToast(u)); render(); },
 });
 
 /* ---------- 設備投資の計画（銀行への相談つき） ---------- */
@@ -36207,7 +36527,7 @@ ksInbox = () => {
   if (accN) out.push({ ico: '災', cls: 'bad', t1: `労働災害${accN}件の対応が済んでいません`, t2: '救護・労災保険・報告・休業補償・再発防止を決めます', act: btn('まとめて対応', 'kRosaiAll', {}, 'sm primary') });
   if (ksPartRoles().length && ksMinWageGap() > 0) out.push({ ico: '賃', cls: 'bad', t1: `パート・アルバイトの時給が最低賃金（${typeof ksMinWageOf === 'function' ? ksMinWageOf(ksPartRoles().slice().sort((a, b) => (ksMinWageOf(b.u) - ksPartHourly(b)) - (ksMinWageOf(a.u) - ksPartHourly(a)))[0].u) : G.law.minWage}円）を下回っています`, t2: '差額を払う義務があり、労働基準監督署に申告されることもあります', act: btn('時給を引き上げる', 'kLawRaise', {}, 'sm primary') });
   const ot = G.law.otNow;
-  if (ot > 80 || (ot > 45 && !G.law.special)) out.push({ ico: '時', cls: 'warn', t1: `残業が1人あたり月${fmtNum(ot, 0)}時間になっています`, t2: ot > 80 ? '過労死ライン（月80〜100時間）に近い水準です。人を増やすか仕事の量を調整しましょう' : '月45時間を超えるには36協定の特別条項が必要です', act: btn('法令と安全へ', 'kGo', { tab: 'k_law' }, 'sm') });
+  if (ot > 80 || (ot > 45 && !G.law.special)) out.push({ ico: '時', cls: 'warn', t1: `残業が1人あたり月${fmtNum(ot, 0)}時間になっています`, t2: ot > 80 ? '過労死ライン（月80〜100時間）に近い水準です。人を増やすか仕事の量を調整しましょう' : '月45時間を超えるには36協定の特別条項が必要です', act: btn('法令と安全へ', 'kGo', { tab: 'k_law', sec: 'work' }, 'sm') });
   return out;
 };
 
@@ -36217,13 +36537,18 @@ KS_SCREENS.k_law = () => {
   if (!L) return '<div class="empty">法令の情報がありません</div>';
   const tasks = ksLawTasks();
   const viol = ksLawViolations();
-  const rows = tasks.map(x => {
+  const rowOf = x => {
     const it = LAW_ITEMS[x.t.item];
     const [tl, tc] = KS_ST_TAG[x.st];
     const can = x.st !== 'ok' || x.t.id === 'r36';
     return `<tr><td><b>${esc(x.name)}</b><div class="small muted">${esc(x.t.why)}</div></td><td>${LAW_AG[it.ag].s}<div class="small muted">${esc(it.law)}</div></td><td>${tag(tl, tc)}<div class="small muted">${esc(x.next)}</div></td><td class="n">${fmtYen(x.cost)}</td>
       <td class="n">${can ? btn(x.t.id === 'r36' ? '協定を届け出る' : x.st === 'ok' ? '実施' : '実施する', x.t.id === 'r36' ? 'kLawR36' : 'kLawDo', { id: x.t.id }, `sm${x.st === 'over' ? ' primary' : ''}`, { disabled: x.t.id === 'hoken' && x.st === 'ok' }) : ''}</td></tr>`;
-  }).join('');
+  };
+  // 期限切れ・要対応・期限が近いものを先に。済んでいるものは畳んでおく
+  const ord = { over: 0, due: 1, soon: 2, ok: 3 };
+  const need = tasks.filter(x => x.st !== 'ok').sort((a, b) => ord[a.st] - ord[b.st]);
+  const done = tasks.filter(x => x.st === 'ok');
+  const thead = '<thead><tr><th>やること</th><th>所管・法律</th><th>状態</th><th class="n">費用</th><th></th></tr></thead>';
   const sp = L.policy;
   const emp = ksHeadcount();
   const pol = `<div class="field"><span>${term('安全衛生', 'safetyOrg')}への取り組み</span><div class="seg" role="radiogroup">${KS_SAFETY.map((x, i) => `<button type="button" data-act="kLawPolicy" data-k="safety" data-v="${i}" aria-pressed="${sp.safety === i}">${x.n}</button>`).join('')}</div>
@@ -36248,19 +36573,29 @@ KS_SCREENS.k_law = () => {
   const accs = L.acc.slice(0, 10).map(a => `<tr><td>${ymLabel(a.m)}</td><td>${esc(a.text)}</td><td>${tag(sevN[a.sev], a.sev === 'death' ? 'bad' : a.sev === 'long' ? 'warn' : '')}</td><td>${a.status === 'new' ? btn('対応する', 'kRosaiOpen', { id: a.id }, 'sm primary') : a.sev === 'none' ? '<span class="small muted">報告不要</span>' : a.conceal ? (a.found ? tag('労災かくし発覚', 'bad') : tag('未報告', 'bad')) : '<span class="small">報告済み</span>'}</td></tr>`).join('');
   const fires = L.fires.slice(0, 5).map(f => `<tr><td>${ymLabel(f.m)}</td><td>${esc(f.b)}：${esc(f.cause)}</td><td>${f.large ? tag('火災', 'bad') : tag('ぼや')}</td><td class="n">${fmtYen(f.loss)}${f.ins ? `<div class="small muted">保険 ${fmtYen(f.ins)}</div>` : ''}</td></tr>`).join('');
   const learn = [...new Set(tasks.map(x => x.t.item).concat(['otmax', 'report', 'hinan']))].filter(k => LAW_ITEMS[k]).map(k => { const it = LAW_ITEMS[k]; return `<details class="lawitem"><summary><b>${esc(it.s)}</b><span class="small muted">　${esc(it.law)}</span>${viol.has(k) ? ' <span class="tag bad">違反</span>' : ''}</summary><p class="small">${esc(it.rule)}</p><p class="small"><b>守り方：</b>${esc(it.how)}</p><p class="small muted"><b>罰則など：</b>${esc(it.pen)}　${term('解説', it.tk)}</p></details>`; }).join('');
+  const openInsp = L.insp.filter(x => x.status === 'open'), newAcc = L.acc.filter(a => a.status === 'new');
+  const nNeed = need.filter(x => x.st !== 'soon').length, nRec = openInsp.length + newAcc.length;
+  const sec = ['todo', 'work', 'record', 'laws'].includes(UI.kLawSec) ? UI.kLawSec : 'todo';
+  const subs = [['todo', `やること${nNeed ? `<span class="badge${tasks.some(x => x.st === 'over') ? ' alert' : ''}">${nNeed}</span>` : ''}`], ['work', '安全と労働時間'], ['record', `記録${nRec ? `<span class="badge alert">${nRec}</span>` : ''}`], ['laws', '法令と改正']];
+  const tabsH = `<div class="subtabs" role="tablist" aria-label="法令と安全の小見出し">${subs.map(([k, l]) => `<button type="button" data-act="kLawSec" data-v="${k}" aria-pressed="${sec === k}">${l}</button>`).join('')}</div>`;
+  const inspP = panel('役所の立入検査と指摘', insp ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>役所</th><th>指摘</th><th>状態</th></tr></thead><tbody>${insp}</tbody></table></div>` : '<div class="empty">まだ立入検査はありません。労働基準監督署・消防署などは、予告なしに来ることがあります。</div>');
+  const accP = panel('労働災害の記録', accs ? `${newAcc.length ? `<div class="row between bulkbar"><span class="small">対応していない労災 <b>${newAcc.length}件</b></span>${btn('適切な対応でまとめて済ませる', 'kRosaiAll', {}, 'sm primary')}</div>` : ''}<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>何が起きたか</th><th>程度</th><th>報告</th></tr></thead><tbody>${accs}</tbody></table></div>` : '<div class="empty">労働災害は起きていません</div>');
+  let body = '';
+  if (sec === 'todo') {
+    const urgent = (openInsp.length || newAcc.length) ? panel('すぐに対応が要る記録', `<ul class="plain lawurg">${openInsp.map(x => `<li><span>${tag(`期限 ${ymLabel(x.due)}`, 'warn')} ${LAW_AG[x.ag].n}の指摘（${x.finds.filter(f => !f.fixed).length}件）</span>${btn('対応する', 'kInspOpen', { id: x.id }, 'sm primary')}</li>`).join('')}${newAcc.map(a => `<li><span>${tag('労災', 'bad')} ${ymLabel(a.m)}：${esc(a.text)}</span>${btn('対応する', 'kRosaiOpen', { id: a.id }, 'sm primary')}</li>`).join('')}</ul>`) : '';
+    body = `${urgent}
+      ${panel(`法令で決められたこと（${tasks.filter(x => x.st === 'over').length ? `<span class="neg">期限切れ ${tasks.filter(x => x.st === 'over').length}件</span>` : '期限切れなし'}）`, `${ksLawAllBar()}${need.length ? `<div class="tbl-wrap"><table class="t">${thead}<tbody>${need.map(rowOf).join('')}</tbody></table></div>` : '<div class="empty">期限が近いものはありません。</div>'}
+        ${done.length ? `<details class="lawdone"><summary>済んでいるもの（${done.length}件）</summary><div class="tbl-wrap"><table class="t">${thead}<tbody>${done.map(rowOf).join('')}</tbody></table></div></details>` : ''}
+        <p class="note">費用は、健康診断なら福利厚生費、点検なら支払手数料や修繕費、講習なら採用教育費として仕訳されます（「帳簿」で確かめられます）。</p>`)}`;
+  } else if (sec === 'work') {
+    body = `<div class="grid g2" style="align-items:start"><div class="stack">${panel('安全と保険の方針', `<div class="stack" style="gap:8px">${pol}</div>`)}</div><div class="stack">${panel('労働時間', otPanel)}${mw}</div></div>`;
+  } else if (sec === 'record') {
+    body = `<div class="stack">${inspP}${accP}${fires ? panel('火災の記録', `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>場所・原因</th><th>程度</th><th class="n">損害</th></tr></thead><tbody>${fires}</tbody></table></div>`) : ''}</div>`;
+  } else {
+    body = `<div class="grid g-side" style="align-items:start"><div class="stack">${panel('この会社に関わる法令', learn)}</div><div class="stack">${typeof ksLawTLHtml === 'function' ? ksLawTLHtml() : ''}</div></div>`;
+  }
   return `<h1 class="h1">法令と安全</h1><p class="lead">会社は、労働基準法・労働安全衛生法・消防法などのルールを守る義務があります。守らないと労働災害や火災が起きやすくなり、役所の立入検査で指摘され、直さなければ送検・公表され、銀行の評価も下がります。</p>
-    <div class="grid g-side"><div class="stack">
-      ${panel(`法令で決められたこと（${tasks.filter(x => x.st === 'over').length ? `<span class="neg">期限切れ ${tasks.filter(x => x.st === 'over').length}件</span>` : '期限切れなし'}）`, `${ksLawAllBar()}<div class="tbl-wrap"><table class="t"><thead><tr><th>やること</th><th>所管・法律</th><th>状態</th><th class="n">費用</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">費用は、健康診断なら福利厚生費、点検なら支払手数料や修繕費、講習なら採用教育費として仕訳されます（「帳簿」で確かめられます）。</p>`)}
-      ${panel('役所の立入検査と指摘', insp ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>役所</th><th>指摘</th><th>状態</th></tr></thead><tbody>${insp}</tbody></table></div>` : '<div class="empty">まだ立入検査はありません。労働基準監督署・消防署などは、予告なしに来ることがあります。</div>')}
-      ${panel('労働災害の記録', accs ? `${L.acc.some(a => a.status === 'new') ? `<div class="row between bulkbar"><span class="small">対応していない労災 <b>${L.acc.filter(a => a.status === 'new').length}件</b></span>${btn('適切な対応でまとめて済ませる', 'kRosaiAll', {}, 'sm primary')}</div>` : ''}<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>何が起きたか</th><th>程度</th><th>報告</th></tr></thead><tbody>${accs}</tbody></table></div>` : '<div class="empty">労働災害は起きていません</div>')}
-      ${fires ? panel('火災の記録', `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>場所・原因</th><th>程度</th><th class="n">損害</th></tr></thead><tbody>${fires}</tbody></table></div>`) : ''}
-    </div><div class="stack">
-      ${panel('安全と保険の方針', `<div class="stack" style="gap:8px">${pol}</div>`)}
-      ${panel('労働時間', otPanel)}
-      ${mw}
-      ${typeof ksLawTLHtml === 'function' ? ksLawTLHtml() : ''}
-      ${panel('この会社に関わる法令', learn)}
-    </div></div>`;
+    ${tabsH}${body}`;
 };
 
 /* 法令のやることのまとめて実施（期限切れ・要対応・期限が近いもの、立入検査の指摘） */
@@ -36281,7 +36616,9 @@ MODALS.kLawAll = () => {
 };
 
 /* ---------- アクション ---------- */
+Object.assign(UI, { kLawSec: 'todo' });
 Object.assign(ACTIONS, {
+  kLawSec: d => { UI.kLawSec = d.v; render(); },
   kLawAll: () => showModal('kLawAll'),
   kLawAllGo: () => {
     const r = ksLawDoAll();
@@ -38776,12 +39113,14 @@ function ksExtMonth(ctx, res) {
   if (typeof ksHrMonth === 'function' && G.hr) ksHrMonth(ctx, res);
   if (typeof ksMapMonth === 'function' && G.loc) ksMapMonth(ctx, res);
   if (typeof ksBldgMonth === 'function') ksBldgMonth(ctx, res); // 建物の工事の完成と、古い建物の修繕費
+  if (typeof ksHistMonth === 'function') ksHistMonth(); // 社史（その月の節目）
   if (typeof ksLaw2Month === 'function' && G.law) ksLaw2Month(ctx, res);
   if (typeof ksEvt2Month === 'function') ksEvt2Month(ctx, res);
   if (typeof ksDeptMonth === 'function' && G.org && G.org.nodes.length) ksDeptMonth(ctx, res); // 社内の組織（部の費用・方針・定例会）
 }
 function ksExtAfterClose(fy) {
   if (G.hist) return;
+  if (typeof ksHistFy === 'function') ksHistFy(fy); // 社史（決算）
   if (typeof ksHrAfterClose === 'function' && G.hr) ksHrAfterClose(fy);
   ksGroupAfterClose(fy);
 }
@@ -43838,6 +44177,16 @@ function ksFacVehicle(u) {
   const k = fl.length ? fl[0].eq || '' : '';
   return /^ac_|^heli|^bizjet/.test(k) ? 'plane' : /^ship_/.test(k) ? 'ship' : /^(train_|loco|wagon)/.test(k) ? 'train' : /bus/.test(k) ? 'bus' : 'truck';
 }
+/* 忙しさ（3Dマップの煙・トラック・駐車場の車・夜の窓の明かり。0〜1.3）：先月の稼働率・客室の稼働・積載率・客足から */
+function ksFacActOf(u) {
+  if (!u) return 0.75;
+  const k = u.kpi || {}, S = ksS(u);
+  let a = k.util ?? k.occ ?? k.lf ?? k.loadR;
+  if (a === undefined && (S.eng === 'shop' || S.eng === 'rest')) { const P = ksP(u); if (k.cust && P.cust) a = k.cust / Math.max(1, k.n || 1) / P.cust; }
+  if (a === undefined && S.eng === 'trade') a = isFinite(k.cap) && k.cap > 0 && k.sales ? k.sales / k.cap : 0.8;
+  if (S.eng === 'cap' && /solar|wind|hydro/.test(ksFacKindOfUnit(u))) a = 0.75; // 発電所の利用率は忙しさにしない
+  return clamp(isFinite(a) ? a : 0.75, 0, 1.3);
+}
 /* 規模（3Dマップの建物の大きさ。0.7〜3.2）：施設の資産の額（取得価額、億円）から */
 function ksFacScale(v) { return clamp(0.7 + 0.55 * Math.log10(1 + Math.max(0, v) / 1e8), 0.7, 3.2); }
 /* 状態：築・改修からの年数と耐用年数から（1 が新しい、0 は耐用年数に達した） */
@@ -43895,6 +44244,7 @@ function ksFacilities() {
     if (!f.stage) f.stage = bAssets.length && bAssets.every(a => a.cip) ? 'cip' : 'ok';
     f.cc = f.cc || cc;
     f.co = G.coName;
+    if (f.act === undefined) { const uu = f.u && f.u !== 'HQ' ? ksUnit(f.u) : null; f.act = uu ? ksFacActOf(uu) : 0.75; }
     out.push(f);
   };
   // 自社の土地と建物
@@ -44116,6 +44466,7 @@ Object.assign(KS_JNOTE, {
  *     改修中（養生シート）・耐用年数切れ（印）・新しい建物（きらめき）を見た目で表す
  *   ・描くのは three.js（MIT。vendor/three-k.min.js。index.html に文字として入れてあり、初めて開いたときに動かす）
  *   ・画面を描き直しても（render）キャンバスは作り直さず、新しい置き場所（#k3d-stage）に付け替える
+ *   ・数字と連動：稼働率で煙突の煙と道を走るトラック、客足で駐車場の車、季節（桜・紅葉・雪）、夜の窓の明かり、災害のあとの雨・雪
  *  画面の文字・ボタン・一覧は 29t_kaisha_3d_ui.js
  * ========================================================= */
 
@@ -44164,7 +44515,7 @@ function ks3dAged(hex, o) { const t = clamp((1 - (o.cond ?? 1)) * 0.42 + (o.over
 /* ---------- 材質とテクスチャ ---------- */
 function ks3dMat(hex, o = {}) {
   const T = K3.T;
-  const key = `${hex}|${o.map || ''}|${o.op || ''}|${o.em || ''}|${o.side ? 2 : 1}`;
+  const key = `${hex}|${o.map || ''}|${o.op || ''}|${o.em || ''}|${o.side ? 2 : 1}|${o.night || 0}`;
   let m = K3.mats.get(key);
   if (m) return m;
   const p = { color: new T.Color(hex) };
@@ -44172,14 +44523,44 @@ function ks3dMat(hex, o = {}) {
   if (o.op) { p.transparent = true; p.opacity = o.op; p.depthWrite = false; }
   if (o.em) p.emissive = new T.Color(o.em);
   if (o.side) p.side = T.DoubleSide;
+  // 夜：窓に明かり（明かりのつく窓の割合は忙しさの段階 o.night = 1〜3）
+  if (o.night && o.map && KS_3D_WIN.includes(o.map)) { p.emissive = new T.Color(K3.P.dark ? '#ffcf7a' : '#ffd88f'); p.emissiveMap = ks3dTex(`${o.map}:n:${o.night}`); p.emissiveIntensity = 1.15; }
   m = new T.MeshLambertMaterial(p);
   K3.mats.set(key, m);
   return m;
 }
 /* 窓などの模様（白地に窓。材質の色を掛けて使う） */
+const KS_3D_WIN = ['win', 'band', 'curtain', 'shop', 'balc'];
+/* 窓の形（64×64 の1区画の中）。夜の明かりの模様と同じ位置にそろえる */
+function ks3dWinRects(kind) {
+  return kind === 'win' ? [[10, 16, 44, 30]] : kind === 'band' ? [[0, 22, 16, 18], [16, 22, 16, 18], [32, 22, 16, 18], [48, 22, 16, 18]] : kind === 'curtain' ? [[0, 0, 64, 64]] : kind === 'shop' ? [[0, 10, 64, 54]] : kind === 'balc' ? [[8, 8, 48, 30]] : [];
+}
 function ks3dTex(kind) {
   const T = K3.T;
   if (K3.tex.has(kind)) return K3.tex.get(kind);
+  // 夜の明かり（黒地に、明かりのついた窓。4×4 区画をまぜて、窓ごとに明かりがついたり消えたり）
+  const nm = /^([a-z]+):n:(\d)$/.exec(kind);
+  if (nm) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    x.fillStyle = '#000000'; x.fillRect(0, 0, 256, 256);
+    const pOn = nm[2] === '3' ? (nm[1] === 'shop' ? 1 : 0.78) : nm[2] === '2' ? 0.52 : 0.26;
+    let sd = 7 + nm[1].length * 13 + +nm[2] * 101;
+    const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) for (const [rx, ry, rw, rh] of ks3dWinRects(nm[1])) {
+      if (rnd() > pOn) continue;
+      const k = 0.65 + rnd() * 0.35;
+      x.fillStyle = `rgb(${Math.round(255 * k)},${Math.round(236 * k)},${Math.round(190 * k)})`;
+      x.fillRect(cx * 64 + rx, cy * 64 + ry, rw, rh);
+    }
+    const t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(0.25, 0.25);
+    t.colorSpace = T.SRGBColorSpace;
+    K3.tex.set(kind, t);
+    return t;
+  }
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const x = c.getContext('2d');
@@ -44254,7 +44635,7 @@ const K3G = {
       uv.setXY(k, u * Math.max(1, Math.round(span / bay)), v * floors);
     }
     uv.needsUpdate = true;
-    return K3G.mesh(g, geo, ks3dMat(hex, { map: tex }), x, y + h / 2, z, o);
+    return K3G.mesh(g, geo, ks3dMat(hex, { map: tex, night: K3.night ? (tex === 'shop' ? 3 : K3.curLit || 2) : 0 }), x, y + h / 2, z, o);
   },
   cyl(g, rt, rb, h, hex, x = 0, y = 0, z = 0, o = {}) { return K3G.mesh(g, new K3.T.CylinderGeometry(rt, rb, h, o.seg || 16, 1, !!o.open), ks3dMat(hex, o), x, y + h / 2, z, o); },
   /* 切妻の屋根（棟は x の向き。w 長さ、d 奥行き、h 高さ） */
@@ -44283,7 +44664,7 @@ const K3G = {
   },
   dome(g, r, hex, x = 0, y = 0, z = 0) { return K3G.mesh(g, new K3.T.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), ks3dMat(hex), x, y, z); },
   ball(g, r, hex, x = 0, y = 0, z = 0) { return K3G.mesh(g, new K3.T.SphereGeometry(r, 16, 12), ks3dMat(hex), x, y + r, z); },
-  tree(g, x, z, s = 1) { const P = K3.P; K3G.cyl(g, 0.04 * s, 0.05 * s, 0.22 * s, P.trunk, x, 0, z, { seg: 6 }); K3G.mesh(g, new K3.T.IcosahedronGeometry(0.24 * s, 0), ks3dMat(P.tree), x, 0.42 * s, z); },
+  tree(g, x, z, s = 1) { const P = K3.P; K3G.cyl(g, 0.04 * s, 0.05 * s, 0.22 * s, P.trunk, x, 0, z, { seg: 6 }); K3G.mesh(g, new K3.T.IcosahedronGeometry(0.24 * s, 0), ks3dMat(ks3dTreeHex(x, z)), x, 0.42 * s, z); },
   car(g, x, z, ry = 0, hex = null) { const P = K3.P; const cols = ['#8c9aa3', '#b9b4aa', '#6d7f8a', '#d8d4cc', '#7a8a7c']; const c = hex || cols[Math.abs(Math.round(x * 7 + z * 13)) % cols.length]; K3G.box(g, 0.42, 0.13, 0.2, c, x, 0, z, { ry }); K3G.box(g, 0.22, 0.09, 0.17, ks3dMix(c, P.glass, 0.4), x, 0.13, z, { ry }); },
   truck(g, x, z, ry = 0) { const P = K3.P; const c = new K3.T.Group(); K3G.box(c, 0.75, 0.32, 0.26, P.wall, -0.1, 0.05, 0); K3G.box(c, 0.24, 0.24, 0.26, P.accent, 0.4, 0.05, 0); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); return c; },
   plane(g, x, z, s = 1, ry = 0) {
@@ -44325,11 +44706,13 @@ const K3G = {
   /* 耐用年数を過ぎた印（真鍮の小さな旗） */
   flag(g, x, y, z) { const P = K3.P; K3G.box(g, 0.025, 0.55, 0.025, P.roofDark, x, y, z, { cast: false }); K3G.box(g, 0.26, 0.16, 0.02, P.warn, x + 0.14, y + 0.37, z, { cast: false }); },
   pave(g, w, d, hex, x = 0, z = 0, y = 0) { return K3G.box(g, w, 0.025, d, hex, x, y, z, { cast: false }); },
+  /* 駐車場：止まっている車の数は、お客さんの多さ（K3.curFill）で変わる */
   lot(g, w, d, x = 0, z = 0) {
     const P = K3.P, n = Math.max(2, Math.floor(w / 0.32));
+    const fill = K3.curFill ?? 0.6;
     K3G.pave(g, w, d, P.dark ? '#3a4642' : '#d6dad3', x, z);
     for (let i = 0; i <= n; i++) K3G.box(g, 0.015, 0.006, d * 0.42, P.line, x - w / 2 + i * w / n, 0.025, z - d * 0.25, { cast: false });
-    for (let i = 0; i < n; i += 2) if ((i * 7 + Math.round(w * 3)) % 3) K3G.car(g, x - w / 2 + (i + 0.5) * w / n, z - d * 0.25, Math.PI / 2);
+    for (let i = 0; i < n; i++) if (ks3dHash(i * 3.1 + w * 7.7, z * 5.3 + x) < fill) K3G.car(g, x - w / 2 + (i + 0.5) * w / n, z - d * 0.25, Math.PI / 2);
   },
 };
 
@@ -44376,13 +44759,15 @@ const K3A = {
     K3G.winBox(g, 1.3, 0.72, 0.9, ks3dAged(P.wall, o), 2, 0.4, 'win', -w / 2 + 0.75, 0, d / 2 + 0.45);
     K3G.cyl(g, 0.11, 0.15, h + 1.5, ks3dAged(P.wall2, o), w / 2 - 0.4, 0, -d / 2 + 0.4);
     K3G.box(g, 0.32, 0.04, 0.34, o.acc, w / 2 - 0.4, h + 1.32, -d / 2 + 0.4, { cast: false });
-    if (!o.mini) { K3G.truck(g, w / 2 + 0.7, d / 2 - 0.2, Math.PI / 2); K3G.tree(g, -w / 2 - 0.6, -d / 2 + 0.2); }
+    if (o.tops) o.tops.push([w / 2 - 0.4, h + 1.5, -d / 2 + 0.4]);
+    if (!o.mini) { if ((o.act ?? 0.7) > 0.3) K3G.truck(g, w / 2 + 0.7, d / 2 - 0.2, Math.PI / 2); K3G.tree(g, -w / 2 - 0.6, -d / 2 + 0.2); }
   },
   plant(g, o) {
     const P = K3.P, s = o.s, w = 3.6 + s, d = 2.6 + s * 0.5;
     if (!o.mini) K3G.pave(g, w + 1.6, d + 1.4, P.dark ? '#33403b' : '#dde1da');
     for (let i = 0; i < 3; i++) K3G.cyl(g, 0.45, 0.45, 0.7 + i * 0.1, ks3dAged(P.wall, o), -w / 2 + 0.7 + i * 1.05, 0, -d / 2 + 0.6, { seg: 20 });
     K3G.cyl(g, 0.14, 0.14, 1.8 + s * 0.4, ks3dAged(P.wall2, o), w / 2 - 0.9, 0, -d / 2 + 0.5);
+    if (o.tops) o.tops.push([w / 2 - 0.9, 1.8 + s * 0.4, -d / 2 + 0.5]);
     K3G.cyl(g, 0.2, 0.2, 1.4 + s * 0.3, ks3dAged(P.wall, o), w / 2 - 0.4, 0, -d / 2 + 0.8);
     K3G.box(g, w * 0.8, 0.06, 0.12, P.roofDark, 0, 0.9, 0.1);
     K3G.box(g, w * 0.8, 0.06, 0.12, P.roofDark, 0, 0.7, 0.4);
@@ -44400,7 +44785,7 @@ const K3A = {
     for (let i = 0; i < n; i++) K3G.box(g, 0.42, 0.55, 0.03, P.roofDark, -w / 2 + (i + 0.5) * w / n, 0, d / 2 + 0.015, { cast: false });
     K3G.box(g, w, 0.06, 0.5, P.roof, 0, 0.62, d / 2 + 0.25);
     K3G.box(g, w * 0.4, 0.12, 0.03, o.acc, -w * 0.25, h - 0.2, d / 2 + 0.02, { cast: false });
-    if (!o.mini) for (let i = 0; i < Math.min(4, n); i += 1) K3G.truck(g, -w / 2 + (i * 2 + 0.5) * w / n, d / 2 + 0.95, Math.PI / 2 * 3);
+    if (!o.mini) { const nt = Math.max(1, Math.round(Math.min(4, n) * clamp(o.act ?? 0.7, 0.25, 1))); for (let i = 0; i < nt; i += 1) K3G.truck(g, -w / 2 + (i * 2 + 0.5) * w / n, d / 2 + 0.95, Math.PI / 2 * 3); }
   },
   store(g, o) {
     const P = K3.P, w = 2.2 + o.s * 0.5, d = 1.6 + o.s * 0.3, h = 0.55;
@@ -44536,6 +44921,7 @@ const K3A = {
     K3G.winBox(g, w, 1.4, 1.5, ks3dAged(P.wall2, o), 3, 0.5, 'band');
     K3G.box(g, w, 0.08, 0.04, o.acc, 0, 1.2, 0.77, { cast: false });
     K3G.cyl(g, 0.16, 0.24, 3.2 + o.s * 0.4, ks3dAged(P.wall, o), w / 2 - 0.4, 0, -1.2);
+    if (o.tops) o.tops.push([w / 2 - 0.4, 3.2 + o.s * 0.4, -1.2]);
     K3G.cyl(g, 0.17, 0.17, 0.25, o.acc, w / 2 - 0.4, 2.6 + o.s * 0.4, -1.2);
     for (let i = 0; i < 2; i++) K3G.ball(g, 0.42, ks3dAged(P.wall, o), -w / 2 + 0.5 + i * 1.0, 0, 1.6);
     for (let i = 0; i < 4; i++) K3G.box(g, 0.3, 0.35, 0.3, P.roofDark, w / 2 + 0.6, 0, -0.9 + i * 0.6);
@@ -44720,12 +45106,126 @@ const K3A = {
 };
 /* 型の名前のぶれ（同じ形で描くもの） */
 const K3_ALIAS = { store2: 'store' };
+/* 道を走る車の多さ（施設の型ごと。忙しさを掛ける） */
+const KS_3D_TRAFFIC = { factory: 1.1, plant: 0.9, warehouse: 1.6, depot: 1.3, port: 1.2, yard: 0.8, store: 0.5, restaurant: 0.3, mall: 0.9, hotel: 0.4, ryokan: 0.3, hospital: 0.5, datacenter: 0.2, office: 0.3, hq: 0.4, tower: 0.5, farm: 0.4, quarry: 0.7, leisure: 0.4, themepark: 0.8, stadium: 0.6 };
+/* 0〜1 の決まった乱れ（同じ場所では同じ値） */
+function ks3dHash(a, b) { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
+/* 季節と天気（全国の盤は本社の都道府県、拠点はその都道府県で）。m は「いま」の月 */
+function ks3dEnv(pref, m, wxOver) {
+  const mo = calMonth(m);
+  const P = KS_PREFS[pref];
+  const snowy = !!P && (P.risk.sn || 0) >= 2;
+  const tint = mo === 3 || mo === 4 ? 'sakura' : mo === 10 || mo === 11 ? 'koyo' : mo === 12 || mo <= 2 ? (snowy ? 'snow' : 'bare') : mo >= 6 && mo <= 8 ? 'summer' : '';
+  const dis = G && G.loc && G.loc.dis ? G.loc.dis.find(x => x.pref === +pref && x.m >= m - 1 && x.m <= m) : null; // 締めたばかりの月の災害
+  let wx = dis ? ({ sn: 'snow', ty: 'storm', fl: 'rain', eq: 'quake' }[dis.k] || null) : tint === 'snow' ? 'flurry' : null;
+  if (wxOver !== undefined) wx = wxOver || (tint === 'snow' ? 'flurry' : null);
+  return { mo, tint, snowy, wx, dis: wxOver !== undefined ? null : dis };
+}
+function ks3dTreeHex(x, z) {
+  const P = K3.P, t = K3.env ? K3.env.tint : '', h = ks3dHash(x, z);
+  if (t === 'sakura') return h < 0.55 ? (P.dark ? '#c48b9c' : '#f3c3cf') : P.tree;
+  if (t === 'koyo') return h < 0.35 ? (P.dark ? '#b5643c' : '#e38f58') : h < 0.65 ? (P.dark ? '#b38c3e' : '#e8c165') : P.tree;
+  if (t === 'snow' || (K3.env && K3.env.wx === 'snow')) return P.dark ? '#c6d0d4' : '#f2f5f6';
+  if (t === 'bare') return ks3dMix(P.tree, P.dark ? '#5a5548' : '#a8a28a', 0.5);
+  if (t === 'summer') return ks3dMix(P.tree, P.dark ? '#3f7a4a' : '#86b97f', 0.35);
+  return P.tree;
+}
+function ks3dGroundHex() {
+  const P = K3.P, e = K3.env || {};
+  return e.tint === 'snow' || e.wx === 'snow' ? ks3dMix(P.ground, P.dark ? '#cfd8dc' : '#ffffff', P.dark ? 0.32 : 0.72) : P.ground;
+}
+/* 煙突の煙（ふわっとした玉を上へ流す。多さと濃さは稼働率） */
+function ks3dPuffTex() {
+  if (K3.tex.has('puff')) return K3.tex.get('puff');
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const t = new K3.T.CanvasTexture(c);
+  t.colorSpace = K3.T.SRGBColorSpace;
+  K3.tex.set('puff', t);
+  return t;
+}
+function ks3dSmoke(parent, x, y, z, act) {
+  if (!(act > 0.08)) return null;
+  const T = K3.T, n = Math.round(3 + 6 * Math.min(1.2, act));
+  const g = new T.Group();
+  g.position.set(x, y, z);
+  const col = K3.night ? '#8d95a4' : K3.P.dark ? '#b4bbb8' : '#eef0ee';
+  for (let i = 0; i < n; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: ks3dPuffTex(), color: col, transparent: true, depthWrite: false, opacity: 0 })); sp.userData.ph = i / n; g.add(sp); }
+  Object.assign(g.userData, { anim: 'smoke', act, spd: 0.11 + 0.09 * Math.min(1.2, act) });
+  parent.add(g);
+  ks3dSmokeStep(g, 0.37);
+  return g;
+}
+function ks3dSmokeStep(g, t) {
+  const a = g.userData.act, wind = K3.env && K3.env.wx === 'storm' ? 2.4 : 1;
+  for (const sp of g.children) {
+    const p = (t * g.userData.spd + sp.userData.ph) % 1;
+    sp.position.set(p * 0.9 * wind, p * 2.0, p * 0.3);
+    const sc = 0.22 + p * 0.95;
+    sp.scale.set(sc, sc, sc);
+    sp.material.opacity = Math.sin(Math.PI * p) * (0.3 + 0.35 * Math.min(1, a));
+  }
+}
+/* 道を走る車（乗用車） */
+function ks3dCarG(R) { const g = new K3.T.Group(); K3G.car(g, 0, 0, 0); R.add(g); return g; }
+function ks3dDriveStep(o, t) {
+  const u = o.userData, p = (t * u.spd + u.ph) % 1;
+  o.position.set(u.x, 0, u.z0 + (u.z1 - u.z0) * p);
+}
+/* 災害のあとの雨・雪（雪は点の粒、雨は短い線を降らせる） */
+function ks3dWeather(R, kind, W, D) {
+  const T = K3.T;
+  const snow = kind === 'snow' || kind === 'flurry';
+  const n = kind === 'flurry' ? 260 : kind === 'snow' ? 700 : 760, H = 9;
+  const per = snow ? 1 : 2;
+  const pos = new Float32Array(n * 3 * per), base = new Float32Array(n * 2), ph = new Float32Array(n);
+  for (let i = 0; i < n; i++) { base[i * 2] = (ks3dHash(i, 1) - 0.5) * (W + 7); base[i * 2 + 1] = (ks3dHash(i, 2) - 0.5) * (D + 7); ph[i] = ks3dHash(i, 3); }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const col = snow ? '#ffffff' : (K3.P.dark ? '#a7bdd2' : '#5f7891');
+  const obj = snow
+    ? new T.Points(geo, new T.PointsMaterial({ color: col, size: 0.11, transparent: true, opacity: 0.92, depthWrite: false, sizeAttenuation: true }))
+    : new T.LineSegments(geo, new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false }));
+  obj.frustumCulled = false;
+  obj.userData = { anim: 'wx', kind, ph, base, H, per, spd: snow ? (kind === 'snow' ? 0.12 : 0.07) : 0.85, wind: kind === 'storm' ? 1.8 : kind === 'rain' ? 0.3 : 0.25 };
+  R.add(obj);
+  ks3dWxStep(obj, 0.5);
+  return obj;
+}
+function ks3dWxStep(o, t) {
+  const u = o.userData, a = o.geometry.attributes.position, arr = a.array, n = u.ph.length, sway = u.per === 1;
+  const len = 0.42, dx = u.wind * 0.12;
+  for (let i = 0; i < n; i++) {
+    const p = (u.ph[i] + t * u.spd) % 1;
+    const y = u.H * (1 - p), x = u.base[i * 2] + p * u.wind * 3 + (sway ? Math.sin(t * 1.3 + i) * 0.15 : 0), z = u.base[i * 2 + 1];
+    if (u.per === 1) { arr[i * 3] = x; arr[i * 3 + 1] = y; arr[i * 3 + 2] = z; }
+    else { const k = i * 6; arr[k] = x; arr[k + 1] = y; arr[k + 2] = z; arr[k + 3] = x - dx; arr[k + 4] = y + len; arr[k + 5] = z; }
+  }
+  a.needsUpdate = true;
+}
+/* 昼と夜・天気の明るさ */
+function ks3dApplyLight() {
+  const n = K3.night, wx = K3.env && K3.env.wx, wet = wx === 'rain' || wx === 'storm' || wx === 'snow';
+  K3.hemi.color.set(n ? '#7e93c4' : '#ffffff');
+  K3.hemi.groundColor.set(n ? '#1a2030' : '#8a9a92');
+  K3.hemi.intensity = n ? 0.42 : wet ? 1.3 : 1.7;
+  K3.sun.color.set(n ? '#a9b8ff' : '#fff6e8');
+  K3.sun.intensity = n ? 0.5 : wet ? 1.0 : 2.4;
+}
 
 /* 1つの施設の模型（ksFacilities の f から） */
 function ks3dFacModel(f, mini) {
   const T = K3.T, P = K3.P;
   const g = new T.Group();
-  const o = { s: f.scale || 1, cond: f.cond, over: f.since > f.life && f.kind !== 'land', acc: f.mine === false ? P.subAcc : P.accent, mini, veh: f.veh };
+  const act = f.act ?? 0.7;
+  const o = { s: f.scale || 1, cond: f.cond, over: f.since > f.life && f.kind !== 'land', acc: f.mine === false ? P.subAcc : P.accent, mini, veh: f.veh, act, tops: [] };
+  // 夜の窓の明かり・駐車場の車は、忙しさで（建物を組み立てるあいだだけ使う）
+  K3.curLit = act < 0.35 ? 1 : act < 0.8 ? 2 : 3;
+  K3.curFill = clamp(0.12 + 0.72 * act, 0.08, 1);
   const fn = K3A[f.kind] || K3A[K3_ALIAS[f.kind]] || K3A.office;
   const building = f.stage === 'cip' || (f.work && f.work.kind === 'rebuild');
   if (building) {
@@ -44742,8 +45242,11 @@ function ks3dFacModel(f, mini) {
     const sz = bb.getSize(new T.Vector3());
     if (f.work && f.work.kind === 'renov') { const h = Math.min(sz.y, 4); K3G.sheets(g, Math.min(sz.x, 6) * 0.7, Math.min(sz.z, 5) * 0.6, h); }
     if (o.over && !mini) K3G.flag(g, bb.max.x * 0.6, Math.min(sz.y, 5), bb.max.z * 0.3);
+    if (!mini && f.stage === 'ok' && !(f.work && f.work.kind === 'renov')) g.userData.tops = o.tops;
   }
   g.userData.fid = f.id;
+  g.userData.act = act;
+  K3.curLit = 0; K3.curFill = null;
   return g;
 }
 
@@ -44757,7 +45260,7 @@ function ks3dClear() {
   K3.labels = [];
 }
 function ks3dDispose(obj) {
-  obj.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  obj.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if ((o.isSprite || o.isPoints || o.isLineSegments) && o.material) o.material.dispose(); });
 }
 /* 同じ材質の部品を1つにまとめる（描く回数を減らす）。動く部品（風車など）はそのまま */
 function ks3dBake(g) {
@@ -44819,14 +45322,16 @@ function ks3dBuildJapan(facs) {
     tile.userData.pref = p;
     R.add(tile);
     K3.picks.push(tile);
-    const plate = new T.Mesh(new T.BoxGeometry(0.9, 0.02, 0.9), ks3dMat(top));
+    // 夜は、拠点のある都道府県の板をほのかに光らせる
+    const plate = new T.Mesh(new T.BoxGeometry(0.9, 0.02, 0.9), ks3dMat(top, K3.night && (on || isSel) ? { em: isSel ? '#1f6b52' : '#6b5420' } : {}));
     plate.position.set(at.x, h - 0.22 + 0.002, at.z);
     plate.receiveShadow = true;
     plate.userData.pref = p;
     R.add(plate);
     K3.picks.push(plate);
     // 名前（拠点のないところは小さく薄く）
-    const nm = new T.Mesh(new T.PlaneGeometry(0.92, 0.46), ks3dNameMat(Pf.s, isSel ? '#ffffff' : on ? P.nameOn : P.name, on ? 40 : 34));
+    const nmCol = isSel ? '#ffffff' : K3.night ? (on ? '#f6efd8' : '#9fb0c8') : on ? P.nameOn : P.name;
+    const nm = new T.Mesh(new T.PlaneGeometry(0.92, 0.46), ks3dNameMat(Pf.s, nmCol, on ? 40 : 34));
     nm.rotation.x = -Math.PI / 2;
     nm.position.set(at.x, h - 0.22 + 0.016, at.z + (on ? 0.27 : 0));
     nm.renderOrder = 2;
@@ -44887,7 +45392,7 @@ function ks3dBuildSite(p, facs) {
   const D = z + rowD;
   const ox = -W / 2, oz = -D / 2;
   // 地面・道路・海
-  K3G.box(R, W + 5, 0.2, D + 5 + (sea.length ? 2.2 : 0), P.ground, 0, -0.2, sea.length ? 1.1 : 0, { cast: false });
+  K3G.box(R, W + 5, 0.2, D + 5 + (sea.length ? 2.2 : 0), ks3dGroundHex(), 0, -0.2, sea.length ? 1.1 : 0, { cast: false });
   for (const r of rows) {
     for (const it of r.items) {
       const cx = ox + it.x, cz = oz + r.z + r.d / 2;
@@ -44912,6 +45417,20 @@ function ks3dBuildSite(p, facs) {
     it.top = top;
   }
   if (hidden > 0) ks3dAddLabel(`<span>ほか ${fmtNum(hidden, 0)}か所の店</span>`, new T.Vector3(ox + W - 1, 0.5, -oz + 0.6), { pri: 1 });
+  // 数字と連動する動き：煙突の煙（稼働率）・左の道を走るトラックと車（忙しさ）・災害のあとの雨や雪
+  for (const it of items) for (const [tx, ty, tz] of it.m.userData.tops || []) { const sm = ks3dSmoke(it.m, tx, ty, tz, it.m.userData.act); if (sm) K3.anims.push(sm); }
+  const flow = sum(items, it => (KS_3D_TRAFFIC[it.f.kind] || 0) * (it.f.act ?? 0.7) * Math.min(3, it.f.k || 1) ** 0.5);
+  const nV = clamp(Math.round(flow), items.length ? 1 : 0, 6);
+  for (let i = 0; i < nV; i++) {
+    const down = i % 2 === 0, car = i % 3 === 2;
+    const v = car ? ks3dCarG(R) : K3G.truck(R, 0, 0, 0);
+    v.rotation.y = down ? -Math.PI / 2 : Math.PI / 2;
+    Object.assign(v.userData, { anim: 'drive', x: ox - 1.2 + (down ? -0.2 : 0.2), z0: down ? -D / 2 - 1.4 : D / 2 + 1.4, z1: down ? D / 2 + 1.4 : -D / 2 - 1.4, ph: i / nV, spd: 0.05 + (i % 3) * 0.012 });
+    ks3dDriveStep(v, 0.4);
+    K3.anims.push(v);
+  }
+  const env = K3.env || {};
+  if (['rain', 'storm', 'snow', 'flurry'].includes(env.wx)) K3.anims.push(ks3dWeather(R, env.wx, W, D));
   K3.items = items;
   K3.bounds = { cx: 0, cz: sea.length ? 0.6 : 0, r: Math.max(5, Math.hypot(W, D) / 2 + 1.5) };
   ks3dLightFit(K3.bounds.r + 3);
@@ -44947,9 +45466,9 @@ function ks3dLightFit(r) {
 
 /* ---------- 視点 ---------- */
 /* 点の集まりが画面に収まる視点（向き az・見下ろす角 el を決めて、距離と注視点を合わせる） */
-function ks3dFit(pts, az, el, margin = 0.86) {
+function ks3dFit(pts, az, el, margin = 0.86, aspect = 0) {
   const T = K3.T;
-  const cam = new T.PerspectiveCamera(K3.cam.fov, K3.cam.aspect, 0.1, 400);
+  const cam = aspect ? new T.PerspectiveCamera(aspect < 0.9 ? 48 : 38, aspect, 0.1, 400) : new T.PerspectiveCamera(K3.cam.fov, K3.cam.aspect, 0.1, 400);
   const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const tgt = new T.Vector3();
   for (const p of pts) tgt.add(p);
@@ -44979,17 +45498,60 @@ function ks3dView(mode, instant) {
     // 向きはいくつか試して、盤がいちばん大きく見えるもの
     const azs = (K3.aspect || 1.6) >= 1.15 ? [0, 0.1, -0.1, 0.2] : (K3.aspect || 1.6) >= 0.95 ? [-0.3, -0.4, -0.2, 0] : [-0.6, -0.7, -0.5, -0.8];
     for (const az of azs) { const f = ks3dFit(pts, az, 1.08, 0.92); if (!fit || f.d < fit.d) fit = f; }
-  } else {
-    const pts = (K3.items || []).flatMap(it => { const x = it.m.position.x + it.cx, z = it.m.position.z + it.cz; return [new T.Vector3(x - it.w / 2, 0, z - it.d / 2), new T.Vector3(x + it.w / 2, 0, z + it.d / 2), new T.Vector3(x - it.w / 2, Math.min(it.h, 7), z + it.d / 2), new T.Vector3(x + it.w / 2, Math.min(it.h, 7), z - it.d / 2)]; });
-    if (!pts.length) pts.push(new T.Vector3(-b.r, 0, -b.r), new T.Vector3(b.r, 0, b.r));
-    fit = ks3dFit(pts, 0.62, 0.72, 0.84);
-  }
+  } else fit = ks3dFit(ks3dSitePts(), 0.62, 0.72, 0.84);
   const ctl = K3.ctl;
   ctl.minDistance = mode === 'jp' ? 4 : 2.5;
   ctl.maxDistance = Math.max(mode === 'jp' ? 40 : 20, fit.d * 2.2);
   K3.home = fit;
   if (instant) { K3.cam.position.copy(fit.pos); ctl.target.copy(fit.tgt); ctl.update(); K3.dirty = true; return; }
   K3.tween = { t0: performance.now(), dur: 750, p0: K3.cam.position.clone(), p1: fit.pos.clone(), q0: ctl.target.clone(), q1: fit.tgt.clone() };
+}
+/* 明るい表示と暗い表示が変わったら、色と模様を作り直す */
+function ks3dTheme() {
+  const theme = ks3dPalette();
+  const themeKey = theme.dark ? 'd' : 'l';
+  if (themeKey !== K3.theme) { K3.theme = themeKey; K3.P = theme; for (const m of K3.mats.values()) m.dispose(); K3.mats.clear(); for (const t of K3.tex.values()) t.dispose(); K3.tex.clear(); K3.key = ''; K3.scene.background = new K3.T.Color(theme.bg); K3.scene.fog = new K3.T.Fog(theme.bg, 40, 120); }
+}
+/* 拠点の建物の角（視点を合わせる点） */
+function ks3dSitePts() {
+  const T = K3.T, b = K3.bounds || { r: 8 };
+  const pts = (K3.items || []).flatMap(it => { const x = it.m.position.x + it.cx, z = it.m.position.z + it.cz; return [new T.Vector3(x - it.w / 2, 0, z - it.d / 2), new T.Vector3(x + it.w / 2, 0, z + it.d / 2), new T.Vector3(x - it.w / 2, Math.min(it.h, 7), z + it.d / 2), new T.Vector3(x + it.w / 2, Math.min(it.h, 7), z - it.d / 2)]; });
+  if (!pts.length) pts.push(new T.Vector3(-b.r, 0, -b.r), new T.Vector3(b.r, 0, b.r));
+  return pts;
+}
+/* 社史の「当時の姿」の小さな画像（いまの3Dマップは次に開いたときに組み立て直す）。描けないときは null */
+function ks3dSnapshot(facs, pref, m, wx, w = 480, h = 300) {
+  if (!ks3dInit()) return null;
+  const T = K3.T, r = K3.renderer;
+  const save = { env: K3.env, night: K3.night, sel: UI.k3d ? UI.k3d.sel : null };
+  try {
+    ks3dTheme();
+    K3.env = ks3dEnv(pref, m, wx);
+    K3.night = false;
+    if (UI.k3d) UI.k3d.sel = null;
+    ks3dBuildSite(pref, facs);
+    const fit = ks3dFit(ks3dSitePts(), 0.62, 0.72, 0.86, w / h);
+    const cam = new T.PerspectiveCamera(38, w / h, 0.1, 400);
+    cam.position.copy(fit.pos); cam.lookAt(fit.tgt);
+    const bg = ['rain', 'storm', 'snow'].includes(K3.env.wx) ? ks3dMix(K3.P.bg, K3.P.dark ? '#2a3238' : '#9aa6ad', 0.45) : K3.P.bg;
+    K3.scene.background = new T.Color(bg); K3.scene.fog = new T.Fog(bg, 60, 160);
+    ks3dApplyLight();
+    for (const o of K3.anims) { const an = o.userData.anim; if (an === 'smoke') ks3dSmokeStep(o, 0.37); else if (an === 'wx') ks3dWxStep(o, 0.5); }
+    const pr = r.getPixelRatio();
+    r.setPixelRatio(1);
+    r.setSize(w, h, false);
+    r.render(K3.scene, cam);
+    const url = r.domElement.toDataURL('image/jpeg', 0.82);
+    r.setPixelRatio(pr);
+    return url;
+  } catch (e) {
+    console.error(e);
+    return null;
+  } finally {
+    K3.env = save.env; K3.night = save.night;
+    if (UI.k3d) UI.k3d.sel = save.sel;
+    K3.key = ''; K3.size0 = 0; K3.viewed = false; // いまの3Dマップは、次に開いたときに組み立て直す
+  }
 }
 /* 施設のところまで寄る */
 function ks3dFocus(fid) {
@@ -45019,6 +45581,86 @@ function ks3dNudge(kind) {
   else { const a = kind === 'left' ? 0.6 : -0.6; const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a); p1 = ctl.target.clone().add(off.applyQuaternion(q)); }
   K3.tween = { t0: performance.now(), dur: 420, p0: cam.position.clone(), p1, q0: ctl.target.clone(), q1: ctl.target.clone() };
   ks3dWake();
+}
+
+/* ---------- 竣工・開店の演出 ----------
+ * カメラが建物へ寄り、建物が地面から立ち上がる（改修はシートが落ちる）。紙吹雪と「祝 竣工」の札。動きを減らす設定では札だけ */
+function ks3dCeremony(fid, kind, name) {
+  const it = (K3.items || []).find(x => x.f.id === fid);
+  if (!it || K3.mode !== 'site') return false;
+  const T = K3.T;
+  ks3dFocus(fid);
+  const host = K3.wrap && K3.wrap.parentNode;
+  if (host) {
+    host.querySelectorAll('.k3d-cer').forEach(x => x.remove());
+    const b = document.createElement('div');
+    b.className = 'k3d-cer';
+    b.setAttribute('role', 'status');
+    b.innerHTML = `<span class="k3d-cer-s" aria-hidden="true">祝</span><span class="k3d-cer-t"><b>${kind === 'open' ? '開店' : kind === 'renov' ? '改修 完了' : '竣工'}</b><span class="k3d-cer-n">${esc(name || '')}・${ymLabel(G.m - (kind === 'open' || kind === 'built' ? 0 : 1))}</span></span>`;
+    host.appendChild(b);
+    setTimeout(() => b.classList.add('off'), 3200);
+    setTimeout(() => b.remove(), 4000);
+  }
+  if (K3.reduce) return true;
+  const m = it.m, h = Math.max(0.6, Math.min(it.h, 6));
+  const cx = m.position.x + it.cx, cz = m.position.z + it.cz;
+  const C = { m, t0: performance.now() + 450, dur: 1500, kind, conf: null, sheet: null };
+  if (kind === 'renov') {
+    const sh = new T.Mesh(new T.BoxGeometry(it.w * 0.78, h, it.d * 0.7), new T.MeshLambertMaterial({ color: K3.P.sheetMesh, transparent: true, opacity: 0.6, depthWrite: false }));
+    sh.position.set(cx, h / 2, cz);
+    K3.root.add(sh);
+    C.sheet = sh; C.h = h;
+  } else m.scale.y = 0.02;
+  // 紙吹雪（建物の上から舞い上がって落ちる）
+  const n = 140, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+  const pal = ['#1d5240', '#b48a2c', '#c0392b', '#ffffff', '#3366b8'].map(c => new T.Color(c));
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = cx; pos[i * 3 + 1] = h + 0.4; pos[i * 3 + 2] = cz;
+    const a = ks3dHash(i, 9) * Math.PI * 2, r = 0.6 + ks3dHash(i, 8) * 1.6;
+    vel[i * 3] = Math.cos(a) * r; vel[i * 3 + 1] = 2.6 + ks3dHash(i, 7) * 2.2; vel[i * 3 + 2] = Math.sin(a) * r;
+    const c = pal[i % pal.length]; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new T.BufferAttribute(col, 3));
+  const conf = new T.Points(geo, new T.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, opacity: 1, depthWrite: false }));
+  conf.frustumCulled = false;
+  conf.visible = false;
+  K3.root.add(conf);
+  C.conf = conf; C.vel = vel; C.p0 = new Float32Array(pos); C.h0 = h;
+  K3.cer = C;
+  ks3dWake();
+  return true;
+}
+function ks3dCerStep(now) {
+  const C = K3.cer;
+  const t = (now - C.t0) / C.dur;
+  K3.dirty = true;
+  if (t < 0) return;
+  const e = Math.min(1, t);
+  const ease = 1 - Math.pow(1 - e, 3);
+  if (C.kind === 'renov' && C.sheet) { C.sheet.scale.y = Math.max(0.001, 1 - ease); C.sheet.position.y = C.h * (1 - ease) / 2; C.sheet.material.opacity = 0.6 * (1 - ease); }
+  else if (C.m.parent) C.m.scale.y = Math.max(0.02, e < 1 ? ease + Math.sin(e * Math.PI) * 0.06 : 1);
+  // 紙吹雪は建物が立ち上がった後半から
+  const tc = (now - C.t0 - C.dur * 0.55) / 1000;
+  if (C.conf) {
+    C.conf.visible = tc > 0;
+    if (tc > 0) {
+      const a = C.conf.geometry.attributes.position, arr = a.array;
+      for (let i = 0; i < arr.length / 3; i++) {
+        arr[i * 3] = C.p0[i * 3] + C.vel[i * 3] * tc;
+        arr[i * 3 + 1] = Math.max(0.05, C.p0[i * 3 + 1] + C.vel[i * 3 + 1] * tc - 2.6 * tc * tc);
+        arr[i * 3 + 2] = C.p0[i * 3 + 2] + C.vel[i * 3 + 2] * tc;
+      }
+      a.needsUpdate = true;
+      C.conf.material.opacity = Math.max(0, 1 - Math.max(0, tc - 1.6) / 1.2);
+    }
+  }
+  if (tc > 2.9) {
+    if (C.m.parent) C.m.scale.y = 1;
+    for (const o of [C.conf, C.sheet]) if (o) { if (o.parent) o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    K3.cer = null;
+  }
 }
 
 /* ---------- 文字の札（画面の上に重ねる） ---------- */
@@ -45128,6 +45770,9 @@ function ks3dInit() {
     K3.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); K3.lost = true; });
     K3.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { ks3dResize(); ks3dWake(); }) : null;
     if (K3.ro) K3.ro.observe(K3.wrap);
+    // 画面の外に出たら動きを止める（煙や雨で描き続けないように）
+    K3.vis = true;
+    if (typeof IntersectionObserver === 'function') { K3.io = new IntersectionObserver(es => { K3.vis = es.some(e => e.isIntersecting); if (K3.vis) ks3dWake(); }); K3.io.observe(K3.wrap); }
     K3.ok = true;
   } catch (e) {
     console.error(e);
@@ -45165,18 +45810,23 @@ function ks3dLoop(now) {
   if (!K3.wrap || !K3.wrap.isConnected || document.hidden) return;
   K3.raf = requestAnimationFrame(ks3dLoop);
   if (K3.tween) ks3dTweenStep(now);
+  if (K3.cer) ks3dCerStep(now);
   if (K3.ctl.update()) K3.dirty = true;
-  const animate = K3.anims.length > 0 && !K3.reduce;
+  const animate = K3.anims.length > 0 && !K3.reduce && K3.vis !== false;
   if (!K3.dirty && !(animate && now - K3.last > 40)) {
     // 何も動いていなければ、しばらくして止める（操作されたら ks3dWake で動き出す）
-    if (!animate && !K3.tween && ++K3.idle > 90) { cancelAnimationFrame(K3.raf); K3.raf = 0; }
+    if (!animate && !K3.tween && !K3.cer && ++K3.idle > 90) { cancelAnimationFrame(K3.raf); K3.raf = 0; }
     return;
   }
   K3.idle = 0;
   if (animate) {
     const t = now / 1000;
     for (const o of K3.anims) {
-      if (o.userData.anim === 'spin') o.rotation.x = t * (o.userData.spd || 1);
+      const an = o.userData.anim;
+      if (an === 'smoke') { ks3dSmokeStep(o, t); continue; }
+      if (an === 'drive') { ks3dDriveStep(o, t); continue; }
+      if (an === 'wx') { ks3dWxStep(o, t); continue; }
+      if (an === 'spin') o.rotation.x = t * (o.userData.spd || 1);
       else if (o.userData.anim === 'wheel') o.rotation.z = t * 0.12;
       else if (o.userData.anim === 'pulse') { const k = 1 + Math.sin(t * 3) * 0.04; o.scale.x = o.scale.x / (o.userData.k || 1) * k; o.scale.y = o.scale.y / (o.userData.k || 1) * k; o.userData.k = k; }
     }
@@ -45195,17 +45845,22 @@ function ks3dMount(facs) {
   K3.reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ks3dResize();
   const st = UI.k3d;
-  const theme = ks3dPalette();
-  const themeKey = theme.dark ? 'd' : 'l';
-  if (themeKey !== K3.theme) { K3.theme = themeKey; K3.P = theme; for (const m of K3.mats.values()) m.dispose(); K3.mats.clear(); for (const t of K3.tex.values()) t.dispose(); K3.tex.clear(); K3.key = ''; K3.scene.background = new K3.T.Color(theme.bg); K3.scene.fog = new K3.T.Fog(theme.bg, 40, 120); }
-  const key = JSON.stringify([st.mode, st.mode === 'site' ? st.pref : 0, facs.map(f => [f.id, f.kind, f.pref, f.stage, f.work ? f.work.kind : 0, Math.round(f.cond * 20), f.k, Math.round((f.scale || 1) * 10), f.since > f.life ? 1 : 0, f.mine === false ? 1 : 0])]);
+  ks3dTheme();
+  const he = st.hist && typeof ksHistById === 'function' ? ksHistById(st.hist) : null;
+  K3.env = he ? ks3dEnv(st.pref, he.m, he.wx || null) : ks3dEnv(st.mode === 'site' ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m);
+  K3.night = !!UI.k3dNight;
+  const key = JSON.stringify([st.mode, st.mode === 'site' ? st.pref : 0, he ? he.id : 0, K3.env.tint, K3.env.wx, K3.night, facs.map(f => [f.id, f.kind, f.pref, f.stage, f.work ? f.work.kind : 0, Math.round(f.cond * 20), f.k, Math.round((f.scale || 1) * 10), f.since > f.life ? 1 : 0, f.mine === false ? 1 : 0, Math.round((f.act ?? 0.7) * 5)])]);
   const selKey = st.mode === 'site' ? String(st.sel || '') : String(st.pref || '');
-  const modeChanged = K3.mode !== st.mode || (st.mode === 'site' && K3.pref !== st.pref);
+  const modeChanged = K3.mode !== st.mode || (st.mode === 'site' && K3.pref !== st.pref) || K3.histId !== (he ? he.id : 0);
+  K3.histId = he ? he.id : 0;
   if (key !== K3.key || (st.mode === 'jp' && selKey !== K3.selKey)) {
     K3.key = key;
     if (st.mode === 'site') ks3dBuildSite(st.pref, facs); else ks3dBuildJapan(facs);
-    const bg = st.mode === 'site' ? K3.P.bg : K3.P.sea;
+    let bg = st.mode === 'site' ? K3.P.bg : K3.P.sea;
+    if (K3.night) bg = st.mode === 'site' ? '#0c1522' : '#0a1626';
+    else if (st.mode === 'site' && ['rain', 'storm', 'snow'].includes(K3.env.wx)) bg = ks3dMix(bg, K3.P.dark ? '#2a3238' : '#9aa6ad', 0.45);
     K3.scene.background = new K3.T.Color(bg); K3.scene.fog = new K3.T.Fog(bg, st.mode === 'site' ? 60 : 30, st.mode === 'site' ? 160 : 70);
+    ks3dApplyLight();
     if (modeChanged || !K3.viewed) { ks3dView(st.mode, !K3.viewed); K3.viewed = true; }
   } else if (selKey !== K3.selKey) ks3dSelRing();
   K3.selKey = selKey;
@@ -45224,17 +45879,47 @@ function ks3dMount(facs) {
  *   ・建物の一覧（状態の悪い順）と、社長室の「今月やること」への知らせ
  * ========================================================= */
 
-Object.assign(UI, { k3d: { mode: 'jp', pref: null, sel: null }, k3dList: 'all' });
+Object.assign(UI, { k3d: { mode: 'jp', pref: null, sel: null }, k3dList: 'all', k3dCerDone: {}, k3dNight: (() => { try { return localStorage.getItem('toudori.k3d.night') === '1'; } catch (e) { return false; } })() });
 let K3F = []; // いま描いている施設（画面を描くたびに組み立てる）
 
 /* 描き直しのあと（23_kaisha_ui.js の renderK から） */
 function ks3dAfterRender() {
-  if (!document.getElementById('k3d-stage')) { if (typeof ks3dSleep === 'function') ks3dSleep(); return; }
-  const ok = ks3dMount(K3F);
+  if (!document.getElementById('k3d-stage')) { if (UI.k3d) UI.k3d.hist = null; if (typeof ks3dSleep === 'function') ks3dSleep(); return; }
+  const he = UI.k3d.hist && typeof ksHistById === 'function' ? ksHistById(UI.k3d.hist) : null;
+  if (UI.k3d.hist && !he) UI.k3d.hist = null;
+  const ok = ks3dMount(he ? ksHistFacs(he) : K3F);
   if (!ok) {
     const host = document.getElementById('k3d-stage');
     if (host && !host.querySelector('.k3d-fail')) host.innerHTML = '<div class="k3d-fail">この端末やブラウザでは3Dで表示できません（WebGL が使えません）。下の一覧で建物を確かめ、更新できます。</div>';
+    return;
   }
+  ks3dMaybeCeremony();
+}
+/* 竣工・開店の演出：拠点を開いたとき、締めたばかりの月に完成した建物があれば1度だけ（ダイアログが閉じてから） */
+function ks3dMaybeCeremony() {
+  const st = UI.k3d;
+  if (UI.modal || !K3.ok || st.mode !== 'site' || st.hist || !document.getElementById('k3d-stage') || !isK()) return;
+  const evs = ks3dNewEvents().filter(e => e.f.pref === st.pref && !UI.k3dCerDone[`${e.fid}|${G.m}`]);
+  const ev = evs.find(e => e.fid === st.sel) || evs[0];
+  if (!ev) return;
+  UI.k3dCerDone[`${ev.fid}|${G.m}`] = true;
+  setTimeout(() => ks3dCeremony(ev.fid, ev.kind, ev.name), 650);
+}
+const ks3dDrawModal0 = drawModal;
+drawModal = () => { ks3dDrawModal0(); if (!UI.modal && typeof ks3dMaybeCeremony === 'function') ks3dMaybeCeremony(); };
+/* 締めたばかりの月に完成・開店した建物（改修・建て替え・自社の建物の竣工・店の開店） */
+function ks3dNewEvents() {
+  const out = [];
+  if (!G || G.over) return out;
+  const fs = ksFacilities();
+  const nm = f => f.store ? f.n : f.hq ? '本社' : f.n;
+  for (const x of (G.bw && G.bw.log || []).filter(y => y.m === G.m - 1)) { const f = fs.find(y => y.id === x.fid); if (f) out.push({ fid: f.id, kind: x.kind === 'rebuild' ? 'rebuild' : 'renov', f, name: nm(f) }); }
+  for (const f of fs) {
+    if (out.some(e => e.fid === f.id)) continue;
+    if (f.store && f.stage === 'ok' && f.builtM === G.m) out.push({ fid: f.id, kind: 'open', f, name: nm(f) });
+    if (f.land && f.stage === 'ok' && G.loc) { const L = G.loc.lands.find(l => l.id === f.land); if (L && L.bldg && L.bldg.openM === G.m) out.push({ fid: f.id, kind: 'built', f, name: nm(f) }); }
+  }
+  return out;
 }
 function ks3dState() {
   const st = UI.k3d;
@@ -45252,15 +45937,19 @@ function ks3dHtml() {
   const jp = K3F.filter(f => f.cc === 'jp' && KS_PREFS[f.pref]);
   const prefs = [...new Set(jp.map(f => f.pref))];
   if (st.mode === 'site' && !prefs.includes(st.pref) && prefs.length) st.pref = prefs.includes(G.loc && G.loc.hq) ? G.loc.hq : prefs[0];
+  const he = st.hist && typeof ksHistById === 'function' ? ksHistById(st.hist) : null;
+  if (he) { st.mode = 'site'; st.pref = he.pref; st.sel = null; }
   const site = st.mode === 'site';
   const sel = site ? K3F.find(f => f.id === st.sel && f.pref === st.pref) || null : null;
   if (site && st.sel && !sel) st.sel = null;
   const P = KS_PREFS[st.pref];
-  const crumbs = `<nav class="k3d-crumbs" aria-label="表示する範囲">${site ? btn('日本全体', 'k3dMode', { v: 'jp' }, 'sm ghost') + `<span aria-hidden="true">›</span><b>${esc(P.n)}</b>` : '<b>日本全体</b>'}</nav>`;
-  const ctl = `<div class="k3d-ctl" role="group" aria-label="視点">${btn('＋', 'k3dNudge', { v: 'in' }, 'sm', { 'aria-label': '近づく' })}${btn('−', 'k3dNudge', { v: 'out' }, 'sm', { 'aria-label': '離れる' })}${btn('⟲', 'k3dNudge', { v: 'left' }, 'sm', { 'aria-label': '左へ回す' })}${btn('⟳', 'k3dNudge', { v: 'right' }, 'sm', { 'aria-label': '右へ回す' })}${btn('戻す', 'k3dNudge', { v: 'reset' }, 'sm', { 'aria-label': '視点を最初に戻す' })}</div>`;
+  const crumbs = `<nav class="k3d-crumbs" aria-label="表示する範囲">${site ? btn('日本全体', 'k3dMode', { v: 'jp' }, 'sm ghost') + `<span aria-hidden="true">›</span><b>${esc(P.n)}</b>${he ? `<span class="tag brass">社史：${ymLabel(he.m)}の姿</span>` : ''}` : '<b>日本全体</b>'}</nav>`;
+  const ctl = `<div class="k3d-ctl" role="group" aria-label="視点">${btn('＋', 'k3dNudge', { v: 'in' }, 'sm', { 'aria-label': '近づく' })}${btn('−', 'k3dNudge', { v: 'out' }, 'sm', { 'aria-label': '離れる' })}${btn('⟲', 'k3dNudge', { v: 'left' }, 'sm', { 'aria-label': '左へ回す' })}${btn('⟳', 'k3dNudge', { v: 'right' }, 'sm', { 'aria-label': '右へ回す' })}${btn('戻す', 'k3dNudge', { v: 'reset' }, 'sm', { 'aria-label': '視点を最初に戻す' })}${btn(UI.k3dNight ? '昼' : '夜', 'k3dNight', {}, `sm${UI.k3dNight ? ' on' : ''}`, { 'aria-pressed': String(!!UI.k3dNight), 'aria-label': UI.k3dNight ? '昼の姿にする' : '夜の姿にする（窓に明かり）' })}</div>`;
+  const env = typeof ks3dEnv === 'function' ? (he ? ks3dEnv(he.pref, he.m, he.wx || null) : ks3dEnv(site ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m)) : null;
+  const envTxt = env ? `${env.mo}月・${{ sakura: '春（桜）', koyo: '秋（紅葉）', snow: '冬（雪）', bare: '冬', summer: '夏' }[env.tint] || (env.mo <= 5 ? '春' : '秋')}${site && env.dis ? `・${{ sn: '大雪', ty: '台風', fl: '豪雨', eq: '地震' }[env.dis.k] || '災害'}のあと` : ''}${UI.k3dNight ? '・夜' : ''}` : '';
   const legend = `<div class="k3d-legend" aria-label="見方"><span><i class="sw" style="background:var(--vault)"></i>${esc(G.coName)}</span>${K3F.some(f => f.mine === false) ? '<span><i class="sw" style="background:var(--brass)"></i>グループの会社</span>' : ''}<span><i class="sw k3d-sw-cip"></i>建設中・建て替え中</span><span><i class="sw k3d-sw-renov"></i>改修中</span><span><i class="sw k3d-sw-old"></i>耐用年数を過ぎた（旗）</span></div>`;
-  const stage = `<div class="k3d-stage" id="k3d-stage">${K3.wrap && K3.ok ? '' : '<div class="k3d-ph">3Dマップを準備しています…</div>'}${ctl}<p class="k3d-hint${K3.touched ? ' off' : ''}">${site ? '建物を押すと、くわしく見られます' : '都道府県を押して選び、もう一度押すと近くで見られます'}。${window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '2本の指で回す・広げて拡大' : 'ドラッグで回す・ホイールで拡大'}</p></div>`;
-  const side = site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
+  const stage = `<div class="k3d-stage" id="k3d-stage">${K3.wrap && K3.ok ? '' : '<div class="k3d-ph">3Dマップを準備しています…</div>'}${ctl}${envTxt ? `<span class="k3d-env">${esc(envTxt)}</span>` : ''}<p class="k3d-hint${K3.touched ? ' off' : ''}">${site ? '建物を押すと、くわしく見られます' : '都道府県を押して選び、もう一度押すと近くで見られます'}。${window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '2本の指で回す・広げて拡大' : 'ドラッグで回す・ホイールで拡大'}</p></div>`;
+  const side = he ? panel('社史：当時の姿', `<p style="margin:0 0 4px"><b>${ymLabel(he.m)}</b>　${esc(he.t)}</p>${he.d ? `<p class="small muted" style="margin:0 0 8px">${esc(he.d)}</p>` : ''}<p class="small">${esc(P.n)}の、そのときの建物の姿です。建物を押しても、くわしい情報は出ません。</p><div class="row">${btn('いまの姿に戻る', 'k3dHistBack', {}, 'primary sm')}${btn('社史へ戻る', 'kGo', { tab: 'k_hist' }, 'sm ghost')}</div>`) : site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
   return `<div class="k3d-grid"><div class="k3d-main">${crumbs}${stage}${legend}</div><div class="stack k3d-side">${side}</div></div>${ks3dListPanel()}`;
 }
 /* 全国：選んだ都道府県と、拠点のある都道府県の一覧 */
@@ -45275,7 +45964,9 @@ function ks3dJapanPanel(st, prefs) {
   const foreign = typeof ksForeignSites === 'function' ? ksForeignSites() : [];
   const fx = K3F.filter(f => f.cc !== 'jp');
   const abroad = foreign.length || fx.length ? `<h3 class="fsh">海外の拠点</h3><ul class="plain small">${foreign.map(x => `<li>${esc(KS_COUNTRIES[x.cc] ? KS_COUNTRIES[x.cc].n : x.cc)}：${esc(x.n)}</li>`).join('')}${fx.filter(f => !foreign.some(x => x.kind === 'sub' && x.n === f.co)).slice(0, 6).map(f => `<li>${esc(KS_COUNTRIES[f.cc] ? KS_COUNTRIES[f.cc].n : f.cc)}：${esc(f.co)}の${esc(ks3dKindName(f))}</li>`).join('')}</ul><p class="small muted">海外の拠点は「海外」の地図で確かめられます。</p>` : '';
-  return `${panel(esc(P.n), `${sum1}<div class="row" style="margin-top:10px">${here.length ? btn('近くで見る', 'k3dMode', { v: 'site' }, 'primary sm') : ''}${btn('2Dの地図で見る', 'kMapSec', { v: 'jp' }, 'sm ghost')}</div>`, { aside: G.loc && G.loc.hq === st.pref ? tag('本社', 'brass') : '' })}
+  const evs = ks3dNewEvents();
+  const evH = evs.length ? panel('今月の竣工・開店', `<ul class="plain k3d-flist">${evs.slice(0, 6).map(e => `<li><span>${tag(e.kind === 'open' ? '開店' : e.kind === 'renov' ? '改修' : '竣工', 'ok')} ${esc(e.name)}<span class="small muted">（${esc(ksPrefName(e.f.pref))}）</span></span>${e.f.cc === 'jp' ? btn('見に行く', 'k3dGo', { v: e.fid }, 'sm primary') : ''}</li>`).join('')}</ul>`) : '';
+  return `${evH}${panel(esc(P.n), `${sum1}<div class="row" style="margin-top:10px">${here.length ? btn('近くで見る', 'k3dMode', { v: 'site' }, 'primary sm') : ''}${btn('2Dの地図で見る', 'kMapSec', { v: 'jp' }, 'sm ghost')}</div>`, { aside: G.loc && G.loc.hq === st.pref ? tag('本社', 'brass') : '' })}
     ${panel('拠点のまとめ', `<p class="small" style="margin:0 0 8px">${sumAll || '拠点はまだありません'}</p>${pick}${abroad}`)}`;
 }
 /* 拠点：選んだ建物のくわしい情報と更新 */
@@ -45342,6 +46033,7 @@ function ks3dListPanel() {
 /* ---------- 3Dマップを押したとき ---------- */
 function ks3dOnPick(ud) {
   const st = ks3dState();
+  if (st.hist) return; // 社史の当時の姿では選ばない
   if (!ud) { if (st.mode === 'site' && st.sel) { st.sel = null; render(); } return; }
   if (st.mode === 'jp' && ud.pref) {
     if (st.pref === ud.pref && K3F.some(f => f.cc === 'jp' && f.pref === ud.pref)) { st.mode = 'site'; st.sel = null; }
@@ -45352,7 +46044,7 @@ function ks3dOnPick(ud) {
   if (st.mode === 'site' && ud.fid) { st.sel = ud.fid; render(); ks3dFocus(ud.fid); }
 }
 Object.assign(ACTIONS, {
-  k3dMode: d => { const st = ks3dState(); st.mode = d.v === 'site' ? 'site' : 'jp'; st.sel = null; render(); },
+  k3dMode: d => { const st = ks3dState(); st.mode = d.v === 'site' ? 'site' : 'jp'; st.sel = null; st.hist = null; render(); },
   k3dSel: d => {
     const f = K3F.find(x => x.id === d.v);
     if (!f) return;
@@ -45366,6 +46058,7 @@ Object.assign(ACTIONS, {
   },
   k3dNudge: d => { if (d.v === 'reset') { ks3dView(UI.k3d.mode); ks3dWake(); } else ks3dNudge(d.v); },
   k3dList: d => { UI.k3dList = d.v; render(); },
+  k3dNight: () => { UI.k3dNight = !UI.k3dNight; try { localStorage.setItem('toudori.k3d.night', UI.k3dNight ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } render(); },
   k3dGo: d => {
     UI.tab = 'k_map'; UI.kMapSec = '3d';
     const st = ks3dState();
@@ -45456,11 +46149,227 @@ function ksBldgAlerts() {
   const fs = ksFacilities();
   const old = fs.filter(f => f.kind !== 'land' && f.stage === 'ok' && !f.work && f.since > f.life && f.assets.length && (ksFacRenewable(f) || f.store));
   const due = fs.filter(f => f.kind !== 'land' && f.stage === 'ok' && !f.work && f.since <= f.life && f.cond <= 0.12 && f.assets.length && ksFacRenewable(f));
-  const done = (G.bw && G.bw.log || []).filter(x => x.m === G.m);
+  const done = (G.bw && G.bw.log || []).filter(x => x.m === G.m - 1); // 締めたばかりの月に終わった工事
   for (const x of done) { const f = fs.find(y => y.id === x.fid); if (f) out.push({ ico: '建', cls: '', t1: `${esc(f.store ? f.n : f.hq ? '本社' : f.n)}の${x.kind === 'rebuild' ? '建て替え' : '改修'}が終わりました`, t2: '新しくなった建物を3Dマップで見られます', act: btn('3Dマップで見る', 'k3dGo', { v: f.id }, 'sm') }); }
   const list = old.length ? old : due;
   if (list.length) out.push({ ico: '建', cls: old.length ? 'warn' : '', t1: old.length ? `耐用年数を過ぎた建物が${old.length}か所あります` : `更新の時期が近い建物が${due.length}か所あります`, t2: `${list.slice(0, 3).map(f => esc(f.store ? f.n : f.hq ? '本社' : f.n)).join('・')}${list.length > 3 ? 'など' : ''}。${old.length ? '修繕費がかさみ、地震・台風の被害も大きくなります。改修か建て替えを考えましょう' : '耐用年数を過ぎる前に改修すると、修繕費と災害の被害を抑えられます'}`, act: btn('3Dマップで見る', 'k3dGo', { v: list[0].id }, 'sm') });
   return out;
+}
+
+/* ---- 29u_kaisha_hist.js ---- */
+/* =========================================================
+ *  29u_kaisha_hist.js : 社史（会社経営モード）
+ *   会社の節目（就任・決算・はじめての黒字・過去最高・格付・竣工・出店・新しい事業・本社の移転・海外進出・
+ *   子会社・上場・社員の数・大きな災害）を年表に残す。建物にかかわる節目と決算には、その都道府県の施設の
+ *   姿（3Dマップで描き直せる小さな記録）を付ける。画面は 29v_kaisha_hist_ui.js
+ *   G.shashi = { list: [{ id, m, k, t, d, pref, snap, wx }], st: 前の月の様子, seq }
+ * ========================================================= */
+
+const KS_HIST_MAX = 240;
+const KS_HIST_KIND = {
+  start: { ico: '就', n: '就任' }, fy: { ico: '決', n: '決算' }, best: { ico: '冠', n: '記録' }, grade: { ico: '格', n: '格付' },
+  build: { ico: '建', n: '建物' }, store: { ico: '店', n: '店舗' }, unit: { ico: '業', n: '事業' }, hq: { ico: '本', n: '本社' },
+  abroad: { ico: '海', n: '海外' }, group: { ico: '社', n: 'グループ' }, ipo: { ico: '上', n: '上場' }, head: { ico: '人', n: '社員' },
+  disaster: { ico: '災', n: '災害' }, note: { ico: '記', n: '記録' },
+};
+const KS_HIST_STORES = [10, 30, 50, 100, 300, 500, 1000, 3000, 5000, 10000, 30000];
+const KS_HIST_HEAD = [30, 50, 100, 300, 500, 1000, 3000, 5000, 10000, 30000, 100000];
+
+function ksHistBook() { return G.shashi || (G.shashi = { list: [], st: null, seq: 0 }); }
+/* その都道府県の施設の姿（3Dマップで描き直すための小さな記録。30か所まで） */
+function ksHistSnap(pref) {
+  if (typeof ksFacilities !== 'function') return null;
+  const fs = ksFacilities().filter(f => f.cc === 'jp' && f.pref === pref && f.kind !== 'land').slice(0, 30);
+  if (!fs.length) return null;
+  return fs.map(f => ({ i: f.id, k: f.kind, s: +(f.scale || 1).toFixed(2), n: f.k || 1, st: f.stage, w: f.work ? f.work.kind : 0, h: f.hq ? 1 : 0, o: f.since > f.life ? 1 : 0, c: +(f.cond ?? 1).toFixed(2), a: +(f.act ?? 0.7).toFixed(2), nm: f.store ? f.n : '', v: f.veh || 0 }));
+}
+function ksHistAdd(k, t, d, o = {}) {
+  const H = ksHistBook();
+  const e = { id: ++H.seq, m: o.m ?? G.m, k, t, d: d || '' };
+  if (o.pref) { e.pref = o.pref; const sn = o.snap === false ? null : ksHistSnap(o.pref); if (sn) e.snap = sn; }
+  if (o.fid) e.fid = o.fid;
+  if (o.wx) e.wx = o.wx;
+  H.list.push(e);
+  if (H.list.length > KS_HIST_MAX) H.list.splice(1, H.list.length - KS_HIST_MAX); // 最初（就任）は残す
+  return e;
+}
+function ksHistById(id) { return G && G.shashi ? G.shashi.list.find(e => e.id === +id) || null : null; }
+/* いまの様子のまとめ（前の月と比べて節目を見つける） */
+function ksHistState(fs0) {
+  const fs = fs0 || (typeof ksFacilities === 'function' ? ksFacilities() : []);
+  const storeF = fs.filter(f => f.store && f.stage === 'ok');
+  return {
+    units: ksActiveUnits().map(u => u.id),
+    stores: sum(storeF, f => f.k || 1),
+    storePrefs: [...new Set(storeF.filter(f => f.cc === 'jp').map(f => f.pref))],
+    foreign: typeof ksForeignSites === 'function' ? ksForeignSites().map(x => `${x.kind}:${x.cc}:${x.n}`) : [],
+    subs: G.group ? G.group.subs.filter(s => !s.gone).map(s => s.id) : [],
+    listed: !!(G.grow && G.grow.ipo && G.grow.ipo.st === 'listed'),
+    hq: G.loc ? G.loc.hq : null,
+    head: ksHeadcount(),
+    lands: G.loc ? G.loc.lands.filter(L => L.bldg && L.bldg.openM <= G.m).map(L => L.id) : [],
+  };
+}
+function ksHistHqPref() { return G.loc ? G.loc.hq : (typeof KS_HOME_PREF !== 'undefined' ? KS_HOME_PREF : 22); }
+/* はじめて社史を開いたとき・会社を始めたとき：就任の記録と、比べる元の様子 */
+function ksHistEnsure() {
+  if (!G || G.mode !== 'kaisha' || G.hist || G.isSub || G.over) return;
+  const H = ksHistBook();
+  if (H.list.length) { if (!H.st) H.st = ksHistState(); return; }
+  const hq = ksHistHqPref();
+  const sub = G.isSub ? '社長' : '代表取締役社長';
+  ksHistAdd('start', `${G.ceo}が${G.coName}の${sub}に就任`, `${G.founded}年創業。${typeof ksCompanyDesc === 'function' ? ksCompanyDesc(ksActiveUnits()) : ''}`, { m: Math.min(G.m, KS_START_M), pref: hq, snap: G.m <= KS_START_M });
+  if (G.m > KS_START_M) ksHistAdd('note', 'この月から社史を記録しています', '前のセーブの続きから。ここから先の節目を残します', { pref: hq });
+  H.st = ksHistState();
+}
+/* 毎月（月末の締めの中で）：前の月と比べて節目を残す */
+function ksHistMonth() {
+  if (!G || G.hist || G.isSub) return;
+  ksHistEnsure();
+  const H = ksHistBook();
+  const fs = ksFacilities();
+  const was = H.st, now = ksHistState(fs);
+  H.st = now;
+  if (!was) return;
+  // 建物の改修・建て替えの完成
+  for (const x of (G.bw && G.bw.log || []).filter(y => y.m === G.m)) {
+    const f = fs.find(y => y.id === x.fid);
+    if (f) ksHistAdd('build', `${f.store ? f.n : f.hq ? '本社' : f.n}の${x.kind === 'rebuild' ? '建て替えが完成' : '改修が完了'}`, x.kind === 'rebuild' ? '新しい建物を使い始めました' : '建物の古さが改まりました', { pref: f.pref, fid: f.id });
+  }
+  // 自社の土地に建てた建物の竣工
+  for (const id of now.lands) if (!was.lands.includes(id)) {
+    const L = G.loc.lands.find(l => l.id === id);
+    const K = typeof KS_BLDG_KIND !== 'undefined' ? KS_BLDG_KIND[L.bldg.kind] : null;
+    ksHistAdd('build', `${ksPrefName(L.pref)}に${K ? K.n : '自社の建物'}が竣工`, `延床面積 約${fmtNum(L.bldg.floor || 0, 0)}㎡（自社の土地 ${fmtNum(L.area, 0)}㎡）`, { pref: L.pref, fid: 'L:' + L.id });
+  }
+  // 新しい事業・撤退
+  for (const id of now.units) if (!was.units.includes(id)) { const u = ksUnit(id); if (u) ksHistAdd('unit', `新しい事業「${ksUName(u)}」を始めた`, KS_ENG_INFO[ksS(u).eng] ? KS_ENG_INFO[ksS(u).eng].n : '', { pref: typeof ksUnitPref === 'function' ? ksUnitPref(u) : ksHistHqPref() }); }
+  for (const id of was.units) if (!now.units.includes(id)) { const u = ksUnit(id); if (u) ksHistAdd('unit', `「${ksUName(u)}」から撤退`, '', {}); }
+  // 店舗の数の節目・はじめての都道府県への出店
+  const hit = KS_HIST_STORES.filter(n => was.stores < n && now.stores >= n).pop();
+  if (hit) ksHistAdd('store', `店舗が${fmtNum(hit, 0)}店を超えた`, `いま ${fmtNum(now.stores, 0)}店`, { pref: now.storePrefs.length === 1 ? now.storePrefs[0] : undefined });
+  const newPrefs = now.storePrefs.filter(p => !was.storePrefs.includes(p));
+  if (newPrefs.length && was.storePrefs.length) for (const p of newPrefs.slice(0, 3)) ksHistAdd('store', `${ksPrefName(p)}に初めて出店`, '', { pref: p });
+  // 本社の移転
+  if (was.hq && now.hq && was.hq !== now.hq) ksHistAdd('hq', `本社を${ksPrefName(now.hq)}へ移転`, `${ksPrefName(was.hq)}から`, { pref: now.hq });
+  // 海外・子会社・上場
+  const fx = now.foreign.filter(x => !was.foreign.includes(x));
+  for (const x of fx.slice(0, 2)) { const [, cc, n] = x.split(':'); ksHistAdd('abroad', `海外へ：${typeof KS_COUNTRIES !== 'undefined' && KS_COUNTRIES[cc] ? KS_COUNTRIES[cc].n : cc}`, n || '', {}); }
+  for (const id of now.subs) if (!was.subs.includes(id)) { const s = G.group.subs.find(x => x.id === id); if (s) ksHistAdd('group', `${s.aff ? '関連会社' : '子会社'}「${s.name}」がグループに`, '', {}); }
+  if (!was.listed && now.listed) ksHistAdd('ipo', `株式を上場（${typeof KS_MARKETS !== 'undefined' && G.grow.ipo.market && KS_MARKETS[G.grow.ipo.market] ? KS_MARKETS[G.grow.ipo.market].s : '証券取引所'}）`, '', { pref: ksHistHqPref() });
+  // 社員の数の節目
+  const hh = KS_HIST_HEAD.filter(n => was.head < n && now.head >= n).pop();
+  if (hh) ksHistAdd('head', `社員が${fmtNum(hh, 0)}人を超えた`, `いま ${fmtNum(now.head, 0)}人`, {});
+  // 大きな災害（年商の1%以上か1,000万円以上の被害）
+  const big = Math.max(1e7, (typeof ksAnnualSales === 'function' ? ksAnnualSales() : 0) * 0.01);
+  for (const x of (G.loc && G.loc.dis || []).filter(y => y.m === G.m && y.loss >= big)) {
+    const D = typeof KS_DIS !== 'undefined' ? KS_DIS[x.k] : null;
+    ksHistAdd('disaster', `${ksPrefName(x.pref)}で${D ? D.n : '災害'}の被害`, `復旧に${fmtYen(x.loss)}${x.ins ? `（保険金 ${fmtYen(x.ins)}）` : ''}`, { pref: x.pref, wx: { sn: 'snow', ty: 'storm', fl: 'rain', eq: 'quake' }[x.k] || null });
+  }
+}
+/* 決算のあと：決算の数字と、はじめての黒字・過去最高・格付の節目 */
+function ksHistFy(fy) {
+  if (!G || G.hist || G.isSub) return;
+  ksHistEnsure();
+  const st = G.fys[fy];
+  if (!st) return;
+  const pl = st.pl || {};
+  const fys = ksFYList().filter(x => x < fy).map(x => G.fys[x]);
+  const startFy = fyOf(KS_START_M);
+  const mine = ksFYList().filter(x => x >= startFy && x < fy).map(x => G.fys[x]);
+  const hq = ksHistHqPref();
+  ksHistAdd('fy', `${ksFyLabel(fy)}の決算`, `${typeof ksSalesName === 'function' ? ksSalesName() : '売上高'} ${fmtYen(pl.sales || 0)}・当期純利益 ${fmtYen(pl.ni || 0)}・格付 ${st.grade || '―'}`, { pref: hq });
+  if (pl.ni > 0 && mine.length && mine.every(x => !(x.pl && x.pl.ni > 0)) && fys.some(x => x.pl && x.pl.ni <= 0)) ksHistAdd('best', '就任してはじめての黒字', `当期純利益 ${fmtYen(pl.ni)}`, { snap: false });
+  if (fys.length && pl.sales > Math.max(...fys.map(x => (x.pl && x.pl.sales) || 0))) ksHistAdd('best', `過去最高の${typeof ksSalesName === 'function' ? ksSalesName() : '売上高'}`, fmtYen(pl.sales), { snap: false });
+  if (fys.length && pl.ord > 0 && pl.ord > Math.max(...fys.map(x => (x.pl && x.pl.ord) || 0))) ksHistAdd('best', '過去最高の経常利益', fmtYen(pl.ord), { snap: false });
+  const gh = G.gradeHist || [];
+  const prev = gh.length > 1 ? gh[gh.length - 2].g : null;
+  if (prev && st.grade && st.grade !== prev) {
+    const best = Math.min(...gh.slice(0, -1).map(x => x.g));
+    if (st.grade < best) ksHistAdd('grade', `銀行の格付が${st.grade}に（就任してからいちばん良い）`, `${prev}から上がりました`, { snap: false });
+    else if (st.grade >= 7 && prev < 7) ksHistAdd('grade', `銀行の格付が${st.grade}に下がった（要注意先）`, '新しい融資は慎重に審査されます', { snap: false });
+  }
+}
+/* 記録した姿を、3Dマップの施設の形に戻す */
+function ksHistFacs(e) {
+  return (e.snap || []).map(x => ({ id: x.i, kind: x.k, scale: x.s, k: x.n, stage: x.st, work: x.w ? { kind: x.w } : null, hq: !!x.h, store: x.nm || null, n: x.nm || (KS_FAC_KINDS[x.k] ? KS_FAC_KINDS[x.k].n : '施設'), since: x.o ? 11 : Math.max(0, (1 - x.c) * 10), life: 10, cond: x.c, act: x.a, mine: true, co: G.coName, cc: 'jp', pref: e.pref, value: x.s, veh: x.v || null, owned: false }));
+}
+
+/* ---- 29v_kaisha_hist_ui.js ---- */
+/* =========================================================
+ *  29v_kaisha_hist_ui.js : 社史の画面（会社経営モード）
+ *   ・節目を期ごとの年表に。建物にかかわる節目と決算には、当時の拠点の姿を3Dで描いた小さな画像
+ *   ・画像を押すと、3Dマップで当時の姿を見られる（いまの姿に戻るボタンつき）
+ *   記録は 29u_kaisha_hist.js、3Dの描画は 29s_kaisha_3d.js（ks3dSnapshot）
+ * ========================================================= */
+
+KS_TABS.splice(KS_TABS.findIndex(t => t[0] === 'k_news') + 1, 0, ['k_hist', '社史']);
+Object.assign(UI, { kHistF: 'all' });
+const KS_HIST_FILTER = { all: ['すべて', null], bldg: ['建物と拠点', ['build', 'store', 'hq', 'unit', 'abroad', 'group', 'ipo']], fy: ['決算と記録', ['fy', 'best', 'grade']], evt: ['そのほか', ['start', 'head', 'disaster', 'note']] };
+const KS_HIST_THUMBS = new Map(); // 当時の姿の画像（id と色の組み合わせごと。このページを開いているあいだだけ）
+
+KS_SCREENS.k_hist = () => {
+  ksHistEnsure();
+  const H = G.shashi || { list: [] };
+  const flt = KS_HIST_FILTER[UI.kHistF] ? UI.kHistF : 'all';
+  const kinds = KS_HIST_FILTER[flt][1];
+  const list = H.list.filter(e => !kinds || kinds.includes(e.k)).slice().reverse();
+  const seg = `<div class="seg sm" role="radiogroup" aria-label="社史の絞り込み">${Object.entries(KS_HIST_FILTER).map(([k, [n]]) => `<button type="button" data-act="kHistF" data-v="${k}" aria-pressed="${flt === k}">${n}</button>`).join('')}</div>`;
+  const byFy = new Map();
+  for (const e of list) { const fy = fyOf(e.m); if (!byFy.has(fy)) byFy.set(fy, []); byFy.get(fy).push(e); }
+  const can3d = typeof ks3dSnapshot === 'function' && K3.ok !== false;
+  const item = e => {
+    const K = KS_HIST_KIND[e.k] || KS_HIST_KIND.note;
+    const th = e.snap && can3d ? `<button type="button" class="shi-th" data-act="shiView" data-v="${e.id}" aria-label="${esc(`${ymLabel(e.m)}の${KS_PREFS[e.pref] ? KS_PREFS[e.pref].n : ''}の姿を3Dマップで見る`)}"><img alt="" data-shi="${e.id}" hidden><span class="shi-ph">当時の姿を描いています…</span><span class="shi-go">3Dで見る</span></button>` : '';
+    return `<li class="shi-e k-${e.k}"><div class="shi-when">${ymLabel(e.m)}</div><div class="shi-ico" aria-hidden="true">${K.ico}</div><div class="shi-body"><b>${esc(e.t)}</b>${e.d ? `<div class="small muted">${esc(e.d)}</div>` : ''}${th}</div></li>`;
+  };
+  const body = list.length ? [...byFy.entries()].map(([fy, es]) => `<section class="shi-fy"><h2 class="shi-fyh">${ksFyLabel(fy)}<span class="small muted">（${ksFyYear(fy)}）</span></h2><ol class="shi-list">${es.map(item).join('')}</ol></section>`).join('') : '<div class="empty">まだ節目はありません。月末を締めて経営を進めると、決算・竣工・出店などがここに残ります。</div>';
+  return `<div class="row between" style="align-items:flex-end;margin-bottom:12px;flex-wrap:wrap;gap:8px"><div><h1 class="h1">社史</h1><p class="lead" style="margin:0">${esc(G.coName)}の歩み。決算・建物の竣工・出店・新しい事業などの節目を残します。画像を押すと、そのときの拠点の姿を3Dマップで見られます。</p></div>${seg}</div>${body}`;
+};
+Object.assign(ACTIONS, {
+  kHistF: d => { UI.kHistF = d.v; render(); },
+  shiView: d => {
+    const e = ksHistById(d.v);
+    if (!e || !e.snap) return;
+    UI.tab = 'k_map'; UI.kMapSec = '3d';
+    const st = ks3dState();
+    st.mode = 'site'; st.pref = e.pref; st.sel = null; st.hist = e.id;
+    render(); scrollToMain();
+  },
+  k3dHistBack: () => { const st = ks3dState(); const e = ksHistById(st.hist); st.hist = null; if (e && !ksFacilitiesAll().some(f => f.cc === 'jp' && f.pref === e.pref)) st.mode = 'jp'; render(); },
+});
+/* 当時の姿の画像を、1枚ずつ描く（画面を描き直したあとに呼ばれる） */
+let ksHistQ = [];
+function ksHistAfterRender() {
+  if (UI.tab !== 'k_hist') { ksHistQ = []; return; }
+  const imgs = [...document.querySelectorAll('#main img[data-shi]')];
+  if (!imgs.length) return;
+  const dark = typeof ks3dPalette === 'function' && ks3dPalette().dark ? 'd' : 'l';
+  ksHistQ = [];
+  for (const im of imgs) {
+    const key = `${im.dataset.shi}|${dark}`;
+    if (KS_HIST_THUMBS.has(key)) ksHistShow(im, KS_HIST_THUMBS.get(key));
+    else ksHistQ.push([im, key]);
+  }
+  if (ksHistQ.length) setTimeout(ksHistNext, 60);
+}
+function ksHistShow(im, url) {
+  const b = im.closest('.shi-th');
+  if (!url) { if (b) b.remove(); return; }
+  im.src = url; im.hidden = false;
+  const ph = b && b.querySelector('.shi-ph');
+  if (ph) ph.remove();
+}
+function ksHistNext() {
+  if (UI.tab !== 'k_hist' || !ksHistQ.length) return;
+  const [im, key] = ksHistQ.shift();
+  if (im.isConnected) {
+    const e = ksHistById(im.dataset.shi);
+    const url = e && e.snap ? ks3dSnapshot(ksHistFacs(e), e.pref, e.m, e.wx || null) : null;
+    KS_HIST_THUMBS.set(key, url);
+    ksHistShow(im, url);
+  }
+  if (ksHistQ.length) setTimeout(ksHistNext, 40);
 }
 
 /* ---- 30_gyosei_core.js ---- */
@@ -51788,7 +52697,7 @@ function measureSafeTop() {
   inp.setAttribute('data-ch', 'importFile');
   document.body.appendChild(inp);
   render();
-  window.Toudori = { get G() { return G; }, render, advance: () => (isF() ? fdRunAdvance() : isG() ? gyRunAdvance() : isK() ? ksRunAdvance() : runAdvance()), check: () => (isF() ? fdCheck() : isG() ? gyCheck() : isK() ? ksCheck() : integrityCheck()), show: (name, args) => showModal(name, args || {}), types: () => KS_TYPE_LIST.map(S => S.name), legacy: () => KS_LEGACY_TYPE, ui: () => UI, k3: () => (typeof K3 !== 'undefined' ? K3 : null) };
+  window.Toudori = { get G() { return G; }, render, advance: () => (isF() ? fdRunAdvance() : isG() ? gyRunAdvance() : isK() ? ksRunAdvance() : runAdvance()), check: () => (isF() ? fdCheck() : isG() ? gyCheck() : isK() ? ksCheck() : integrityCheck()), show: (name, args) => showModal(name, args || {}), types: () => KS_TYPE_LIST.map(S => S.name), legacy: () => KS_LEGACY_TYPE, ui: () => UI, k3: () => (typeof K3 !== 'undefined' ? K3 : null), what: uid => (typeof ksWhatIf === 'function' ? ksWhatIf(ksUnit(uid)) : null) };
 })();
 
 })();

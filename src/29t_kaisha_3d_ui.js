@@ -6,17 +6,47 @@
  *   ・建物の一覧（状態の悪い順）と、社長室の「今月やること」への知らせ
  * ========================================================= */
 
-Object.assign(UI, { k3d: { mode: 'jp', pref: null, sel: null }, k3dList: 'all' });
+Object.assign(UI, { k3d: { mode: 'jp', pref: null, sel: null }, k3dList: 'all', k3dCerDone: {}, k3dNight: (() => { try { return localStorage.getItem('toudori.k3d.night') === '1'; } catch (e) { return false; } })() });
 let K3F = []; // いま描いている施設（画面を描くたびに組み立てる）
 
 /* 描き直しのあと（23_kaisha_ui.js の renderK から） */
 function ks3dAfterRender() {
-  if (!document.getElementById('k3d-stage')) { if (typeof ks3dSleep === 'function') ks3dSleep(); return; }
-  const ok = ks3dMount(K3F);
+  if (!document.getElementById('k3d-stage')) { if (UI.k3d) UI.k3d.hist = null; if (typeof ks3dSleep === 'function') ks3dSleep(); return; }
+  const he = UI.k3d.hist && typeof ksHistById === 'function' ? ksHistById(UI.k3d.hist) : null;
+  if (UI.k3d.hist && !he) UI.k3d.hist = null;
+  const ok = ks3dMount(he ? ksHistFacs(he) : K3F);
   if (!ok) {
     const host = document.getElementById('k3d-stage');
     if (host && !host.querySelector('.k3d-fail')) host.innerHTML = '<div class="k3d-fail">この端末やブラウザでは3Dで表示できません（WebGL が使えません）。下の一覧で建物を確かめ、更新できます。</div>';
+    return;
   }
+  ks3dMaybeCeremony();
+}
+/* 竣工・開店の演出：拠点を開いたとき、締めたばかりの月に完成した建物があれば1度だけ（ダイアログが閉じてから） */
+function ks3dMaybeCeremony() {
+  const st = UI.k3d;
+  if (UI.modal || !K3.ok || st.mode !== 'site' || st.hist || !document.getElementById('k3d-stage') || !isK()) return;
+  const evs = ks3dNewEvents().filter(e => e.f.pref === st.pref && !UI.k3dCerDone[`${e.fid}|${G.m}`]);
+  const ev = evs.find(e => e.fid === st.sel) || evs[0];
+  if (!ev) return;
+  UI.k3dCerDone[`${ev.fid}|${G.m}`] = true;
+  setTimeout(() => ks3dCeremony(ev.fid, ev.kind, ev.name), 650);
+}
+const ks3dDrawModal0 = drawModal;
+drawModal = () => { ks3dDrawModal0(); if (!UI.modal && typeof ks3dMaybeCeremony === 'function') ks3dMaybeCeremony(); };
+/* 締めたばかりの月に完成・開店した建物（改修・建て替え・自社の建物の竣工・店の開店） */
+function ks3dNewEvents() {
+  const out = [];
+  if (!G || G.over) return out;
+  const fs = ksFacilities();
+  const nm = f => f.store ? f.n : f.hq ? '本社' : f.n;
+  for (const x of (G.bw && G.bw.log || []).filter(y => y.m === G.m - 1)) { const f = fs.find(y => y.id === x.fid); if (f) out.push({ fid: f.id, kind: x.kind === 'rebuild' ? 'rebuild' : 'renov', f, name: nm(f) }); }
+  for (const f of fs) {
+    if (out.some(e => e.fid === f.id)) continue;
+    if (f.store && f.stage === 'ok' && f.builtM === G.m) out.push({ fid: f.id, kind: 'open', f, name: nm(f) });
+    if (f.land && f.stage === 'ok' && G.loc) { const L = G.loc.lands.find(l => l.id === f.land); if (L && L.bldg && L.bldg.openM === G.m) out.push({ fid: f.id, kind: 'built', f, name: nm(f) }); }
+  }
+  return out;
 }
 function ks3dState() {
   const st = UI.k3d;
@@ -34,15 +64,19 @@ function ks3dHtml() {
   const jp = K3F.filter(f => f.cc === 'jp' && KS_PREFS[f.pref]);
   const prefs = [...new Set(jp.map(f => f.pref))];
   if (st.mode === 'site' && !prefs.includes(st.pref) && prefs.length) st.pref = prefs.includes(G.loc && G.loc.hq) ? G.loc.hq : prefs[0];
+  const he = st.hist && typeof ksHistById === 'function' ? ksHistById(st.hist) : null;
+  if (he) { st.mode = 'site'; st.pref = he.pref; st.sel = null; }
   const site = st.mode === 'site';
   const sel = site ? K3F.find(f => f.id === st.sel && f.pref === st.pref) || null : null;
   if (site && st.sel && !sel) st.sel = null;
   const P = KS_PREFS[st.pref];
-  const crumbs = `<nav class="k3d-crumbs" aria-label="表示する範囲">${site ? btn('日本全体', 'k3dMode', { v: 'jp' }, 'sm ghost') + `<span aria-hidden="true">›</span><b>${esc(P.n)}</b>` : '<b>日本全体</b>'}</nav>`;
-  const ctl = `<div class="k3d-ctl" role="group" aria-label="視点">${btn('＋', 'k3dNudge', { v: 'in' }, 'sm', { 'aria-label': '近づく' })}${btn('−', 'k3dNudge', { v: 'out' }, 'sm', { 'aria-label': '離れる' })}${btn('⟲', 'k3dNudge', { v: 'left' }, 'sm', { 'aria-label': '左へ回す' })}${btn('⟳', 'k3dNudge', { v: 'right' }, 'sm', { 'aria-label': '右へ回す' })}${btn('戻す', 'k3dNudge', { v: 'reset' }, 'sm', { 'aria-label': '視点を最初に戻す' })}</div>`;
+  const crumbs = `<nav class="k3d-crumbs" aria-label="表示する範囲">${site ? btn('日本全体', 'k3dMode', { v: 'jp' }, 'sm ghost') + `<span aria-hidden="true">›</span><b>${esc(P.n)}</b>${he ? `<span class="tag brass">社史：${ymLabel(he.m)}の姿</span>` : ''}` : '<b>日本全体</b>'}</nav>`;
+  const ctl = `<div class="k3d-ctl" role="group" aria-label="視点">${btn('＋', 'k3dNudge', { v: 'in' }, 'sm', { 'aria-label': '近づく' })}${btn('−', 'k3dNudge', { v: 'out' }, 'sm', { 'aria-label': '離れる' })}${btn('⟲', 'k3dNudge', { v: 'left' }, 'sm', { 'aria-label': '左へ回す' })}${btn('⟳', 'k3dNudge', { v: 'right' }, 'sm', { 'aria-label': '右へ回す' })}${btn('戻す', 'k3dNudge', { v: 'reset' }, 'sm', { 'aria-label': '視点を最初に戻す' })}${btn(UI.k3dNight ? '昼' : '夜', 'k3dNight', {}, `sm${UI.k3dNight ? ' on' : ''}`, { 'aria-pressed': String(!!UI.k3dNight), 'aria-label': UI.k3dNight ? '昼の姿にする' : '夜の姿にする（窓に明かり）' })}</div>`;
+  const env = typeof ks3dEnv === 'function' ? (he ? ks3dEnv(he.pref, he.m, he.wx || null) : ks3dEnv(site ? st.pref : (G.loc ? G.loc.hq : st.pref), G.m)) : null;
+  const envTxt = env ? `${env.mo}月・${{ sakura: '春（桜）', koyo: '秋（紅葉）', snow: '冬（雪）', bare: '冬', summer: '夏' }[env.tint] || (env.mo <= 5 ? '春' : '秋')}${site && env.dis ? `・${{ sn: '大雪', ty: '台風', fl: '豪雨', eq: '地震' }[env.dis.k] || '災害'}のあと` : ''}${UI.k3dNight ? '・夜' : ''}` : '';
   const legend = `<div class="k3d-legend" aria-label="見方"><span><i class="sw" style="background:var(--vault)"></i>${esc(G.coName)}</span>${K3F.some(f => f.mine === false) ? '<span><i class="sw" style="background:var(--brass)"></i>グループの会社</span>' : ''}<span><i class="sw k3d-sw-cip"></i>建設中・建て替え中</span><span><i class="sw k3d-sw-renov"></i>改修中</span><span><i class="sw k3d-sw-old"></i>耐用年数を過ぎた（旗）</span></div>`;
-  const stage = `<div class="k3d-stage" id="k3d-stage">${K3.wrap && K3.ok ? '' : '<div class="k3d-ph">3Dマップを準備しています…</div>'}${ctl}<p class="k3d-hint${K3.touched ? ' off' : ''}">${site ? '建物を押すと、くわしく見られます' : '都道府県を押して選び、もう一度押すと近くで見られます'}。${window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '2本の指で回す・広げて拡大' : 'ドラッグで回す・ホイールで拡大'}</p></div>`;
-  const side = site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
+  const stage = `<div class="k3d-stage" id="k3d-stage">${K3.wrap && K3.ok ? '' : '<div class="k3d-ph">3Dマップを準備しています…</div>'}${ctl}${envTxt ? `<span class="k3d-env">${esc(envTxt)}</span>` : ''}<p class="k3d-hint${K3.touched ? ' off' : ''}">${site ? '建物を押すと、くわしく見られます' : '都道府県を押して選び、もう一度押すと近くで見られます'}。${window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '2本の指で回す・広げて拡大' : 'ドラッグで回す・ホイールで拡大'}</p></div>`;
+  const side = he ? panel('社史：当時の姿', `<p style="margin:0 0 4px"><b>${ymLabel(he.m)}</b>　${esc(he.t)}</p>${he.d ? `<p class="small muted" style="margin:0 0 8px">${esc(he.d)}</p>` : ''}<p class="small">${esc(P.n)}の、そのときの建物の姿です。建物を押しても、くわしい情報は出ません。</p><div class="row">${btn('いまの姿に戻る', 'k3dHistBack', {}, 'primary sm')}${btn('社史へ戻る', 'kGo', { tab: 'k_hist' }, 'sm ghost')}</div>`) : site ? ks3dSitePanel(st, sel) : ks3dJapanPanel(st, prefs);
   return `<div class="k3d-grid"><div class="k3d-main">${crumbs}${stage}${legend}</div><div class="stack k3d-side">${side}</div></div>${ks3dListPanel()}`;
 }
 /* 全国：選んだ都道府県と、拠点のある都道府県の一覧 */
@@ -57,7 +91,9 @@ function ks3dJapanPanel(st, prefs) {
   const foreign = typeof ksForeignSites === 'function' ? ksForeignSites() : [];
   const fx = K3F.filter(f => f.cc !== 'jp');
   const abroad = foreign.length || fx.length ? `<h3 class="fsh">海外の拠点</h3><ul class="plain small">${foreign.map(x => `<li>${esc(KS_COUNTRIES[x.cc] ? KS_COUNTRIES[x.cc].n : x.cc)}：${esc(x.n)}</li>`).join('')}${fx.filter(f => !foreign.some(x => x.kind === 'sub' && x.n === f.co)).slice(0, 6).map(f => `<li>${esc(KS_COUNTRIES[f.cc] ? KS_COUNTRIES[f.cc].n : f.cc)}：${esc(f.co)}の${esc(ks3dKindName(f))}</li>`).join('')}</ul><p class="small muted">海外の拠点は「海外」の地図で確かめられます。</p>` : '';
-  return `${panel(esc(P.n), `${sum1}<div class="row" style="margin-top:10px">${here.length ? btn('近くで見る', 'k3dMode', { v: 'site' }, 'primary sm') : ''}${btn('2Dの地図で見る', 'kMapSec', { v: 'jp' }, 'sm ghost')}</div>`, { aside: G.loc && G.loc.hq === st.pref ? tag('本社', 'brass') : '' })}
+  const evs = ks3dNewEvents();
+  const evH = evs.length ? panel('今月の竣工・開店', `<ul class="plain k3d-flist">${evs.slice(0, 6).map(e => `<li><span>${tag(e.kind === 'open' ? '開店' : e.kind === 'renov' ? '改修' : '竣工', 'ok')} ${esc(e.name)}<span class="small muted">（${esc(ksPrefName(e.f.pref))}）</span></span>${e.f.cc === 'jp' ? btn('見に行く', 'k3dGo', { v: e.fid }, 'sm primary') : ''}</li>`).join('')}</ul>`) : '';
+  return `${evH}${panel(esc(P.n), `${sum1}<div class="row" style="margin-top:10px">${here.length ? btn('近くで見る', 'k3dMode', { v: 'site' }, 'primary sm') : ''}${btn('2Dの地図で見る', 'kMapSec', { v: 'jp' }, 'sm ghost')}</div>`, { aside: G.loc && G.loc.hq === st.pref ? tag('本社', 'brass') : '' })}
     ${panel('拠点のまとめ', `<p class="small" style="margin:0 0 8px">${sumAll || '拠点はまだありません'}</p>${pick}${abroad}`)}`;
 }
 /* 拠点：選んだ建物のくわしい情報と更新 */
@@ -124,6 +160,7 @@ function ks3dListPanel() {
 /* ---------- 3Dマップを押したとき ---------- */
 function ks3dOnPick(ud) {
   const st = ks3dState();
+  if (st.hist) return; // 社史の当時の姿では選ばない
   if (!ud) { if (st.mode === 'site' && st.sel) { st.sel = null; render(); } return; }
   if (st.mode === 'jp' && ud.pref) {
     if (st.pref === ud.pref && K3F.some(f => f.cc === 'jp' && f.pref === ud.pref)) { st.mode = 'site'; st.sel = null; }
@@ -134,7 +171,7 @@ function ks3dOnPick(ud) {
   if (st.mode === 'site' && ud.fid) { st.sel = ud.fid; render(); ks3dFocus(ud.fid); }
 }
 Object.assign(ACTIONS, {
-  k3dMode: d => { const st = ks3dState(); st.mode = d.v === 'site' ? 'site' : 'jp'; st.sel = null; render(); },
+  k3dMode: d => { const st = ks3dState(); st.mode = d.v === 'site' ? 'site' : 'jp'; st.sel = null; st.hist = null; render(); },
   k3dSel: d => {
     const f = K3F.find(x => x.id === d.v);
     if (!f) return;
@@ -148,6 +185,7 @@ Object.assign(ACTIONS, {
   },
   k3dNudge: d => { if (d.v === 'reset') { ks3dView(UI.k3d.mode); ks3dWake(); } else ks3dNudge(d.v); },
   k3dList: d => { UI.k3dList = d.v; render(); },
+  k3dNight: () => { UI.k3dNight = !UI.k3dNight; try { localStorage.setItem('toudori.k3d.night', UI.k3dNight ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } render(); },
   k3dGo: d => {
     UI.tab = 'k_map'; UI.kMapSec = '3d';
     const st = ks3dState();
@@ -238,7 +276,7 @@ function ksBldgAlerts() {
   const fs = ksFacilities();
   const old = fs.filter(f => f.kind !== 'land' && f.stage === 'ok' && !f.work && f.since > f.life && f.assets.length && (ksFacRenewable(f) || f.store));
   const due = fs.filter(f => f.kind !== 'land' && f.stage === 'ok' && !f.work && f.since <= f.life && f.cond <= 0.12 && f.assets.length && ksFacRenewable(f));
-  const done = (G.bw && G.bw.log || []).filter(x => x.m === G.m);
+  const done = (G.bw && G.bw.log || []).filter(x => x.m === G.m - 1); // 締めたばかりの月に終わった工事
   for (const x of done) { const f = fs.find(y => y.id === x.fid); if (f) out.push({ ico: '建', cls: '', t1: `${esc(f.store ? f.n : f.hq ? '本社' : f.n)}の${x.kind === 'rebuild' ? '建て替え' : '改修'}が終わりました`, t2: '新しくなった建物を3Dマップで見られます', act: btn('3Dマップで見る', 'k3dGo', { v: f.id }, 'sm') }); }
   const list = old.length ? old : due;
   if (list.length) out.push({ ico: '建', cls: old.length ? 'warn' : '', t1: old.length ? `耐用年数を過ぎた建物が${old.length}か所あります` : `更新の時期が近い建物が${due.length}か所あります`, t2: `${list.slice(0, 3).map(f => esc(f.store ? f.n : f.hq ? '本社' : f.n)).join('・')}${list.length > 3 ? 'など' : ''}。${old.length ? '修繕費がかさみ、地震・台風の被害も大きくなります。改修か建て替えを考えましょう' : '耐用年数を過ぎる前に改修すると、修繕費と災害の被害を抑えられます'}`, act: btn('3Dマップで見る', 'k3dGo', { v: list[0].id }, 'sm') });

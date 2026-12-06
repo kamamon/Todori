@@ -34,7 +34,7 @@ ksInbox = () => {
   if (accN) out.push({ ico: '災', cls: 'bad', t1: `労働災害${accN}件の対応が済んでいません`, t2: '救護・労災保険・報告・休業補償・再発防止を決めます', act: btn('まとめて対応', 'kRosaiAll', {}, 'sm primary') });
   if (ksPartRoles().length && ksMinWageGap() > 0) out.push({ ico: '賃', cls: 'bad', t1: `パート・アルバイトの時給が最低賃金（${typeof ksMinWageOf === 'function' ? ksMinWageOf(ksPartRoles().slice().sort((a, b) => (ksMinWageOf(b.u) - ksPartHourly(b)) - (ksMinWageOf(a.u) - ksPartHourly(a)))[0].u) : G.law.minWage}円）を下回っています`, t2: '差額を払う義務があり、労働基準監督署に申告されることもあります', act: btn('時給を引き上げる', 'kLawRaise', {}, 'sm primary') });
   const ot = G.law.otNow;
-  if (ot > 80 || (ot > 45 && !G.law.special)) out.push({ ico: '時', cls: 'warn', t1: `残業が1人あたり月${fmtNum(ot, 0)}時間になっています`, t2: ot > 80 ? '過労死ライン（月80〜100時間）に近い水準です。人を増やすか仕事の量を調整しましょう' : '月45時間を超えるには36協定の特別条項が必要です', act: btn('法令と安全へ', 'kGo', { tab: 'k_law' }, 'sm') });
+  if (ot > 80 || (ot > 45 && !G.law.special)) out.push({ ico: '時', cls: 'warn', t1: `残業が1人あたり月${fmtNum(ot, 0)}時間になっています`, t2: ot > 80 ? '過労死ライン（月80〜100時間）に近い水準です。人を増やすか仕事の量を調整しましょう' : '月45時間を超えるには36協定の特別条項が必要です', act: btn('法令と安全へ', 'kGo', { tab: 'k_law', sec: 'work' }, 'sm') });
   return out;
 };
 
@@ -44,13 +44,18 @@ KS_SCREENS.k_law = () => {
   if (!L) return '<div class="empty">法令の情報がありません</div>';
   const tasks = ksLawTasks();
   const viol = ksLawViolations();
-  const rows = tasks.map(x => {
+  const rowOf = x => {
     const it = LAW_ITEMS[x.t.item];
     const [tl, tc] = KS_ST_TAG[x.st];
     const can = x.st !== 'ok' || x.t.id === 'r36';
     return `<tr><td><b>${esc(x.name)}</b><div class="small muted">${esc(x.t.why)}</div></td><td>${LAW_AG[it.ag].s}<div class="small muted">${esc(it.law)}</div></td><td>${tag(tl, tc)}<div class="small muted">${esc(x.next)}</div></td><td class="n">${fmtYen(x.cost)}</td>
       <td class="n">${can ? btn(x.t.id === 'r36' ? '協定を届け出る' : x.st === 'ok' ? '実施' : '実施する', x.t.id === 'r36' ? 'kLawR36' : 'kLawDo', { id: x.t.id }, `sm${x.st === 'over' ? ' primary' : ''}`, { disabled: x.t.id === 'hoken' && x.st === 'ok' }) : ''}</td></tr>`;
-  }).join('');
+  };
+  // 期限切れ・要対応・期限が近いものを先に。済んでいるものは畳んでおく
+  const ord = { over: 0, due: 1, soon: 2, ok: 3 };
+  const need = tasks.filter(x => x.st !== 'ok').sort((a, b) => ord[a.st] - ord[b.st]);
+  const done = tasks.filter(x => x.st === 'ok');
+  const thead = '<thead><tr><th>やること</th><th>所管・法律</th><th>状態</th><th class="n">費用</th><th></th></tr></thead>';
   const sp = L.policy;
   const emp = ksHeadcount();
   const pol = `<div class="field"><span>${term('安全衛生', 'safetyOrg')}への取り組み</span><div class="seg" role="radiogroup">${KS_SAFETY.map((x, i) => `<button type="button" data-act="kLawPolicy" data-k="safety" data-v="${i}" aria-pressed="${sp.safety === i}">${x.n}</button>`).join('')}</div>
@@ -75,19 +80,29 @@ KS_SCREENS.k_law = () => {
   const accs = L.acc.slice(0, 10).map(a => `<tr><td>${ymLabel(a.m)}</td><td>${esc(a.text)}</td><td>${tag(sevN[a.sev], a.sev === 'death' ? 'bad' : a.sev === 'long' ? 'warn' : '')}</td><td>${a.status === 'new' ? btn('対応する', 'kRosaiOpen', { id: a.id }, 'sm primary') : a.sev === 'none' ? '<span class="small muted">報告不要</span>' : a.conceal ? (a.found ? tag('労災かくし発覚', 'bad') : tag('未報告', 'bad')) : '<span class="small">報告済み</span>'}</td></tr>`).join('');
   const fires = L.fires.slice(0, 5).map(f => `<tr><td>${ymLabel(f.m)}</td><td>${esc(f.b)}：${esc(f.cause)}</td><td>${f.large ? tag('火災', 'bad') : tag('ぼや')}</td><td class="n">${fmtYen(f.loss)}${f.ins ? `<div class="small muted">保険 ${fmtYen(f.ins)}</div>` : ''}</td></tr>`).join('');
   const learn = [...new Set(tasks.map(x => x.t.item).concat(['otmax', 'report', 'hinan']))].filter(k => LAW_ITEMS[k]).map(k => { const it = LAW_ITEMS[k]; return `<details class="lawitem"><summary><b>${esc(it.s)}</b><span class="small muted">　${esc(it.law)}</span>${viol.has(k) ? ' <span class="tag bad">違反</span>' : ''}</summary><p class="small">${esc(it.rule)}</p><p class="small"><b>守り方：</b>${esc(it.how)}</p><p class="small muted"><b>罰則など：</b>${esc(it.pen)}　${term('解説', it.tk)}</p></details>`; }).join('');
+  const openInsp = L.insp.filter(x => x.status === 'open'), newAcc = L.acc.filter(a => a.status === 'new');
+  const nNeed = need.filter(x => x.st !== 'soon').length, nRec = openInsp.length + newAcc.length;
+  const sec = ['todo', 'work', 'record', 'laws'].includes(UI.kLawSec) ? UI.kLawSec : 'todo';
+  const subs = [['todo', `やること${nNeed ? `<span class="badge${tasks.some(x => x.st === 'over') ? ' alert' : ''}">${nNeed}</span>` : ''}`], ['work', '安全と労働時間'], ['record', `記録${nRec ? `<span class="badge alert">${nRec}</span>` : ''}`], ['laws', '法令と改正']];
+  const tabsH = `<div class="subtabs" role="tablist" aria-label="法令と安全の小見出し">${subs.map(([k, l]) => `<button type="button" data-act="kLawSec" data-v="${k}" aria-pressed="${sec === k}">${l}</button>`).join('')}</div>`;
+  const inspP = panel('役所の立入検査と指摘', insp ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>役所</th><th>指摘</th><th>状態</th></tr></thead><tbody>${insp}</tbody></table></div>` : '<div class="empty">まだ立入検査はありません。労働基準監督署・消防署などは、予告なしに来ることがあります。</div>');
+  const accP = panel('労働災害の記録', accs ? `${newAcc.length ? `<div class="row between bulkbar"><span class="small">対応していない労災 <b>${newAcc.length}件</b></span>${btn('適切な対応でまとめて済ませる', 'kRosaiAll', {}, 'sm primary')}</div>` : ''}<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>何が起きたか</th><th>程度</th><th>報告</th></tr></thead><tbody>${accs}</tbody></table></div>` : '<div class="empty">労働災害は起きていません</div>');
+  let body = '';
+  if (sec === 'todo') {
+    const urgent = (openInsp.length || newAcc.length) ? panel('すぐに対応が要る記録', `<ul class="plain lawurg">${openInsp.map(x => `<li><span>${tag(`期限 ${ymLabel(x.due)}`, 'warn')} ${LAW_AG[x.ag].n}の指摘（${x.finds.filter(f => !f.fixed).length}件）</span>${btn('対応する', 'kInspOpen', { id: x.id }, 'sm primary')}</li>`).join('')}${newAcc.map(a => `<li><span>${tag('労災', 'bad')} ${ymLabel(a.m)}：${esc(a.text)}</span>${btn('対応する', 'kRosaiOpen', { id: a.id }, 'sm primary')}</li>`).join('')}</ul>`) : '';
+    body = `${urgent}
+      ${panel(`法令で決められたこと（${tasks.filter(x => x.st === 'over').length ? `<span class="neg">期限切れ ${tasks.filter(x => x.st === 'over').length}件</span>` : '期限切れなし'}）`, `${ksLawAllBar()}${need.length ? `<div class="tbl-wrap"><table class="t">${thead}<tbody>${need.map(rowOf).join('')}</tbody></table></div>` : '<div class="empty">期限が近いものはありません。</div>'}
+        ${done.length ? `<details class="lawdone"><summary>済んでいるもの（${done.length}件）</summary><div class="tbl-wrap"><table class="t">${thead}<tbody>${done.map(rowOf).join('')}</tbody></table></div></details>` : ''}
+        <p class="note">費用は、健康診断なら福利厚生費、点検なら支払手数料や修繕費、講習なら採用教育費として仕訳されます（「帳簿」で確かめられます）。</p>`)}`;
+  } else if (sec === 'work') {
+    body = `<div class="grid g2" style="align-items:start"><div class="stack">${panel('安全と保険の方針', `<div class="stack" style="gap:8px">${pol}</div>`)}</div><div class="stack">${panel('労働時間', otPanel)}${mw}</div></div>`;
+  } else if (sec === 'record') {
+    body = `<div class="stack">${inspP}${accP}${fires ? panel('火災の記録', `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>場所・原因</th><th>程度</th><th class="n">損害</th></tr></thead><tbody>${fires}</tbody></table></div>`) : ''}</div>`;
+  } else {
+    body = `<div class="grid g-side" style="align-items:start"><div class="stack">${panel('この会社に関わる法令', learn)}</div><div class="stack">${typeof ksLawTLHtml === 'function' ? ksLawTLHtml() : ''}</div></div>`;
+  }
   return `<h1 class="h1">法令と安全</h1><p class="lead">会社は、労働基準法・労働安全衛生法・消防法などのルールを守る義務があります。守らないと労働災害や火災が起きやすくなり、役所の立入検査で指摘され、直さなければ送検・公表され、銀行の評価も下がります。</p>
-    <div class="grid g-side"><div class="stack">
-      ${panel(`法令で決められたこと（${tasks.filter(x => x.st === 'over').length ? `<span class="neg">期限切れ ${tasks.filter(x => x.st === 'over').length}件</span>` : '期限切れなし'}）`, `${ksLawAllBar()}<div class="tbl-wrap"><table class="t"><thead><tr><th>やること</th><th>所管・法律</th><th>状態</th><th class="n">費用</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">費用は、健康診断なら福利厚生費、点検なら支払手数料や修繕費、講習なら採用教育費として仕訳されます（「帳簿」で確かめられます）。</p>`)}
-      ${panel('役所の立入検査と指摘', insp ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>役所</th><th>指摘</th><th>状態</th></tr></thead><tbody>${insp}</tbody></table></div>` : '<div class="empty">まだ立入検査はありません。労働基準監督署・消防署などは、予告なしに来ることがあります。</div>')}
-      ${panel('労働災害の記録', accs ? `${L.acc.some(a => a.status === 'new') ? `<div class="row between bulkbar"><span class="small">対応していない労災 <b>${L.acc.filter(a => a.status === 'new').length}件</b></span>${btn('適切な対応でまとめて済ませる', 'kRosaiAll', {}, 'sm primary')}</div>` : ''}<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>何が起きたか</th><th>程度</th><th>報告</th></tr></thead><tbody>${accs}</tbody></table></div>` : '<div class="empty">労働災害は起きていません</div>')}
-      ${fires ? panel('火災の記録', `<div class="tbl-wrap"><table class="t"><thead><tr><th>月</th><th>場所・原因</th><th>程度</th><th class="n">損害</th></tr></thead><tbody>${fires}</tbody></table></div>`) : ''}
-    </div><div class="stack">
-      ${panel('安全と保険の方針', `<div class="stack" style="gap:8px">${pol}</div>`)}
-      ${panel('労働時間', otPanel)}
-      ${mw}
-      ${typeof ksLawTLHtml === 'function' ? ksLawTLHtml() : ''}
-      ${panel('この会社に関わる法令', learn)}
-    </div></div>`;
+    ${tabsH}${body}`;
 };
 
 /* 法令のやることのまとめて実施（期限切れ・要対応・期限が近いもの、立入検査の指摘） */
@@ -108,7 +123,9 @@ MODALS.kLawAll = () => {
 };
 
 /* ---------- アクション ---------- */
+Object.assign(UI, { kLawSec: 'todo' });
 Object.assign(ACTIONS, {
+  kLawSec: d => { UI.kLawSec = d.v; render(); },
   kLawAll: () => showModal('kLawAll'),
   kLawAllGo: () => {
     const r = ksLawDoAll();

@@ -59,6 +59,8 @@ function ksSalesName() { return ksLabels().sales || '売上高'; }
 /* ---------- 描画（render から呼ばれる） ---------- */
 function renderK() {
   const app = $('#app');
+  if (typeof ksWhatBase === 'function' && !G.over && !G.closing) ksWhatBase(); // 見込みの比べる元（月の初めの設定）を覚える
+  if (typeof ksHistEnsure === 'function') ksHistEnsure(); // 社史（就任の記録）
   if (!KS_TABS.some(t => t[0] === UI.tab)) UI.tab = 'k_dash';
   const tabsEl = $('.tabs');
   const sl = tabsEl ? tabsEl.scrollLeft : 0;
@@ -67,6 +69,7 @@ function renderK() {
   if (t2) t2.scrollLeft = sl;
   if (typeof ks3dAfterRender === 'function') ks3dAfterRender(); // 3Dマップ（拠点と地図）のキャンバスを付け替える
   ksToc();
+  if (typeof ksHistAfterRender === 'function') ksHistAfterRender(); // 社史の当時の姿の画像
 }
 /* 長い画面の目次：パネルが5つ以上ある画面は、上に見出しの一覧を出して、押すとそのパネルへ移る */
 function ksToc() {
@@ -152,7 +155,7 @@ function ksTabBadge(id) {
 /* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
  * ここにない画面（あとから足したもの）は「経営」の最後に入る */
 const KS_TAB_GROUPS = [
-  ['経営', ['k_dash', 'k_news']],
+  ['経営', ['k_dash', 'k_news', 'k_hist']],
   ['現場', ['k_ops', 'k_map', 'k_law']],
   ['人と組織', ['k_hr', 'k_org']],
   ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
@@ -239,6 +242,122 @@ function ksMgTable(mg, m) {
   }).join('');
   return `<div class="tbl-wrap"><table class="fs"><thead><tr><th>（千円）</th><th>実績</th>${bud ? '<th>予算</th><th>差異</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+/* ---------- 経常利益の増減の内訳（ウォーターフォール図） ----------
+ * 前の月の経常利益から、売上・原価・経費の増減を足し引きして、今月の経常利益にたどり着くまでを横の棒で並べる。
+ * 費用が増えた行は利益を減らす向き（マイナス）に描く */
+const KS_BRIDGE = [['sales', null], ['cogs', '売上原価'], ['people', '人件費'], ['rent', '地代家賃'], ['depS', '減価償却費'], ['sgaOther', 'その他の販管費'], ['nonop', '営業外損益']];
+function ksBridgeData(a, b) {
+  const v = (mg, k) => (k === 'nonop' ? (mg.noi || 0) - (mg.noe || 0) : mg[k] || 0);
+  const steps = KS_BRIDGE.map(([k, n]) => {
+    const cost = k !== 'sales' && k !== 'nonop', from = v(a, k), to = v(b, k);
+    return { k, n: n || ksSalesName(), from, to, cost, d: (cost ? -1 : 1) * (to - from) };
+  });
+  return { start: a.ord, end: b.ord, steps };
+}
+const ksSignYen = d => `${d >= 0 ? '+' : MINUS}${fmtYen(Math.abs(d))}`;
+function ksBridgeChart(a, b, o = {}) {
+  const D = ksBridgeData(a, b);
+  const W = o.width || chartW(), narrow = W < 500;
+  const Lw = narrow ? 92 : 132, Rw = narrow ? 84 : 104, rowH = narrow ? 27 : 28, bh = narrow ? 13 : 15, T = 4;
+  const rows = [{ n: o.fromLabel || '先月の経常利益', total: true, v0: 0, v1: D.start }];
+  let run = D.start;
+  for (const st of D.steps) { rows.push({ n: st.n, v0: run, v1: run + st.d, d: st.d, st }); run += st.d; }
+  rows.push({ n: o.toLabel || '今月の経常利益', total: true, end: true, v0: 0, v1: D.end });
+  const vals = rows.flatMap(r => [r.v0, r.v1]);
+  const sc = niceScale(Math.min(0, ...vals), Math.max(0, ...vals), narrow ? 3 : 4);
+  const H = T + rows.length * rowH + 20;
+  const x = v => Lw + (W - Lw - Rw) * (v - sc.lo) / (sc.hi - sc.lo);
+  const yB = T + rows.length * rowH;
+  let g = '', bars = '', hits = '';
+  for (let v = sc.lo; v <= sc.hi + sc.step / 2; v += sc.step) g += `<line class="gl" x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${T}" y2="${yB}"/><text x="${x(v).toFixed(1)}" y="${H - 5}" text-anchor="middle">${axisYen(v)}</text>`;
+  g += `<line class="ax" x1="${x(0).toFixed(1)}" x2="${x(0).toFixed(1)}" y1="${T}" y2="${yB}"/>`;
+  rows.forEach((r, i) => {
+    const cy = T + i * rowH + rowH / 2;
+    const xa = x(Math.min(r.v0, r.v1)), xb = x(Math.max(r.v0, r.v1));
+    const zero = !r.total && Math.abs(r.d) < 5000;
+    const col = r.total ? (r.end ? 's2' : 'ink-3') : zero ? 'ink-3' : r.d >= 0 ? 's1' : 'shu';
+    bars += `<rect x="${xa.toFixed(1)}" y="${(cy - bh / 2).toFixed(1)}" width="${Math.max(2, xb - xa).toFixed(1)}" height="${bh}" rx="3" fill="var(--${col})"${r.total && !r.end ? ' fill-opacity=".6"' : ''}/>`;
+    if (i < rows.length - 1) bars += `<line class="wf-c" x1="${x(r.v1).toFixed(1)}" x2="${x(r.v1).toFixed(1)}" y1="${(cy + bh / 2).toFixed(1)}" y2="${(cy + rowH - bh / 2).toFixed(1)}"/>`;
+    g += `<text class="glab${r.total ? ' wf-t' : ''}" x="${Lw - 8}" y="${(cy + 4).toFixed(1)}" text-anchor="end">${esc(r.n)}</text>`;
+    const val = r.total ? fmtYen(r.v1) : zero ? '0円' : ksSignYen(r.d);
+    g += `<text class="wf-v${r.total ? ' wf-t' : zero ? '' : r.d >= 0 ? ' up' : ' dn'}" x="${W - 2}" y="${(cy + 4).toFixed(1)}" text-anchor="end">${esc(val)}</text>`;
+    const tip = r.total ? `${r.n}　${fmtYen(r.v1)}` : `${r.n}：${fmtYen(r.st.from)} → ${fmtYen(r.st.to)}（${r.st.to >= r.st.from ? '増えた' : '減った'}）\n経常利益への影響　${val}`;
+    hits += `<rect class="hit" x="0" y="${(T + i * rowH).toFixed(1)}" width="${W}" height="${rowH}" data-tip="${esc(tip)}"/>`;
+  });
+  const label = `経常利益は${fmtYen(D.start)}から${fmtYen(D.end)}へ。${D.steps.filter(st => Math.abs(st.d) >= 1e4).map(st => `${st.n} ${ksSignYen(st.d)}`).join('、')}`;
+  return `<svg class="chart wf" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}${bars}${hits}</svg>`;
+}
+/* 増減のいちばんの理由を、ひとことで */
+function ksBridgeText(a, b) {
+  const D = ksBridgeData(a, b);
+  const diff = D.end - D.start;
+  const st = D.steps.filter(x => Math.abs(x.d) >= 1e4).sort((p, q) => Math.abs(q.d) - Math.abs(p.d));
+  if (!st.length || Math.abs(diff) < 1e4) return '経常利益は前の月とほぼ同じでした。';
+  const what = x => `${x.n}が${x.to >= x.from ? '増えた' : '減った'}`;
+  const top = st.find(x => Math.sign(x.d) === Math.sign(diff)) || st[0];
+  const opp = st.find(x => Math.sign(x.d) !== Math.sign(diff) && Math.abs(x.d) >= Math.abs(top.d) * 0.3);
+  return `経常利益は前の月より${fmtYen(Math.abs(diff))}${diff >= 0 ? '増えました' : '減りました'}。いちばん効いたのは「${what(top)}」こと（${ksSignYen(top.d)}）${opp ? `。一方で「${what(opp)}」ことは${opp.d > 0 ? '利益を押し上げました' : '利益を押し下げました'}（${ksSignYen(opp.d)}）` : ''}。`;
+}
+function ksBridgeHtml(prev, cur, o = {}) {
+  if (!prev || !cur) return '<div class="empty">比べる前の月の記録がありません</div>';
+  return `${ksBridgeChart(prev.mg, cur.mg, o)}<p class="small" style="margin:6px 0 0">${ksBridgeText(prev.mg, cur.mg)}</p><p class="note" style="margin-top:4px">緑の棒は利益を増やした分、赤の棒は減らした分。費用（原価・人件費など）は増えると利益が減るので赤になります。</p>`;
+}
+
+/* ---------- 会社の健康診断（稼ぐ力・安全性・資金繰り・成長） ---------- */
+const KS_HEALTH_ICON = {
+  ok: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.2L15.2 14H.8z" fill="currentColor"/><path d="M8 5.6v4M8 11.6v.2" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  bad: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 1h6l4 4v6l-4 4H5l-4-4V5z" fill="currentColor"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+const KS_HEALTH_WORD = { ok: '良い', warn: '注意', bad: '危険' };
+function ksHealth() {
+  const ms = G.months;
+  const win = (end, n = 3) => ms.slice(Math.max(0, end - n), end);
+  const opm = arr => { const s = sum(arr, x => x.mg.sales); return s > 0 ? sum(arr, x => x.mg.opi) / s : NaN; };
+  const N = ms.length;
+  const out = [];
+  // 稼ぐ力：直近3か月の営業利益率を、業界の平均と比べる
+  {
+    const now = opm(win(N)), prev = opm(win(N - 1)), avg = (IND[ksAvgInd()] || IND.mfg).opm;
+    const st = !isFinite(now) ? 'warn' : now >= avg * 0.8 ? 'ok' : now >= 0 ? 'warn' : 'bad';
+    out.push({ k: 'earn', n: '稼ぐ力', st, v: isFinite(now) ? `営業利益率 ${fmtPct(now * 100, 1)}` : '―', sub: `業界の平均 ${fmtPct(avg * 100, 1)}・直近3か月`, tr: isFinite(now) && isFinite(prev) ? (now - prev > 0.003 ? 1 : now - prev < -0.003 ? -1 : 0) : null, go: { tab: 'k_fs' } });
+  }
+  // 安全性：自己資本比率と銀行の格付
+  {
+    const eq = ksEqRatioNow(), g = G.grade || 6, gh = G.gradeHist || [];
+    const g0 = gh.length > 1 ? gh[gh.length - 2].g : null;
+    const st = (isFinite(eq) && eq < 5) || g >= 8 ? 'bad' : (isFinite(eq) && eq < 20) || g >= 6 ? 'warn' : 'ok';
+    out.push({ k: 'safe', n: '安全性', st, v: `自己資本比率 ${isFinite(eq) ? fmtPct(eq, 1) : '―'}`, sub: `銀行の格付 ${g}（${g <= 3 ? '優良' : g <= 6 ? '正常' : g <= 8 ? '要注意' : '破綻懸念'}）`, tr: g0 ? (g < g0 ? 1 : g > g0 ? -1 : 0) : null, trWhy: '前の決算の格付から', go: { tab: 'k_bank', sec: 'view' } });
+  }
+  // 資金繰り：3か月先までの現預金の見込みと、毎月の決まった支払
+  {
+    const fc = ksForecast(3), low = Math.min(...fc.map(x => x.bal)), fix = Math.max(1, ksMonthlyFixedOut());
+    const short = fc.some(x => x.short);
+    const st = short ? 'bad' : low < fix * 0.5 ? 'warn' : 'ok';
+    const c0 = N > 1 ? ms[N - 2].cash : null, c1 = ksB('cash');
+    out.push({ k: 'cash', n: '資金繰り', st, v: `手元の資金 ${fmtYen(c1)}`, sub: short ? '3か月以内に足りなくなる見込み' : `毎月の決まった支払の約${fmtNum(c1 / fix, 1)}か月分`, tr: c0 ? (c1 > c0 * 1.03 ? 1 : c1 < c0 * 0.97 ? -1 : 0) : null, trWhy: '先月末から', go: { tab: 'k_bank' } });
+  }
+  // 成長：直近3か月の売上を、1年前の同じ3か月と比べる（記録が足りないときは、その前の3か月と）
+  {
+    const s = arr => sum(arr, x => x.mg.sales);
+    const yoy = N >= 15, cur = s(win(N)), base = yoy ? s(win(N - 12)) : s(win(N - 3));
+    const gr = base > 0 ? cur / base - 1 : NaN;
+    const curP = s(win(N - 1)), baseP = yoy ? s(win(N - 13)) : s(win(N - 4));
+    const grP = baseP > 0 ? curP / baseP - 1 : NaN;
+    const st = !isFinite(gr) ? 'warn' : gr >= 0.01 ? 'ok' : gr >= -0.08 ? 'warn' : 'bad';
+    out.push({ k: 'grow', n: '成長', st, v: `${ksSalesName()} ${isFinite(gr) ? `${gr >= 0 ? '+' : MINUS}${fmtPct(Math.abs(gr) * 100, 1)}` : '―'}`, sub: yoy ? '直近3か月・1年前の同じ時期と比べて' : '直近3か月・その前の3か月と比べて', tr: isFinite(gr) && isFinite(grP) ? (gr - grP > 0.005 ? 1 : gr - grP < -0.005 ? -1 : 0) : null, go: { tab: 'k_budget' } });
+  }
+  return out;
+}
+function ksHealthHtml() {
+  if (!G.months.length) return '';
+  const arrow = t => t === null ? '' : t > 0 ? '<span class="khl-tr up"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>良くなった</span>' : t < 0 ? '<span class="khl-tr dn"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>悪くなった</span>' : '<span class="khl-tr"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>変わらず</span>';
+  const tiles = ksHealth().map(h => `<button type="button" class="khl ${h.st}" data-act="kGo" data-tab="${h.go.tab}"${h.go.sec ? ` data-sec="${h.go.sec}"` : ''} aria-label="${esc(`${h.n}：${KS_HEALTH_WORD[h.st]}。${h.v}。${h.sub}`)}">
+    <span class="khl-h"><span class="khl-n">${h.n}</span><span class="khl-st">${KS_HEALTH_ICON[h.st]}${KS_HEALTH_WORD[h.st]}</span></span>
+    <span class="khl-v">${esc(h.v)}</span><span class="khl-sub">${esc(h.sub)}</span>${arrow(h.tr)}</button>`).join('');
+  return `<section class="khealth" aria-label="会社の健康診断"><div class="khealth-h"><h2>会社の健康診断</h2><span class="small muted">押すと、くわしい画面へ。矢印は先月（安全性は前の決算）からの変化</span></div><div class="khealth-g">${tiles}</div></section>`;
+}
+
 KS_SCREENS.k_dash = () => {
   const I = ksCo();
   const last = G.months[G.months.length - 1];
@@ -260,9 +379,11 @@ KS_SCREENS.k_dash = () => {
   const newsHtml = news.length ? `<ul class="newslist">${news.map(n => `<li class="${n.k === 'bad' ? 'bad' : n.k === 'good' ? 'good' : ''}"><span class="when">${ymOf(n.m).mo}月</span><span class="what">${esc(n.t)}</span></li>`).join('')}</ul>` : '<div class="empty">まだ出来事はありません</div>';
   const lastHtml = last ? `${ksMgTable(last.mg, last.m)}<p class="note">月次決算は毎月の損益の速報です。減価償却費は月割の見込み、在庫は帳簿の数字で計算しています。正式な数字は3月末の決算整理で確定します。</p>` : '<div class="empty">まだ締めた月はありません</div>';
   return `<div class="row between" style="align-items:flex-end;margin-bottom:12px"><div><h1 class="h1">社長室</h1><p class="lead" style="margin:0">${esc(G.coName)}は${G.founded}年創業、${esc(I.label)}の会社。${G.closing ? '決算整理の途中です。' : calMonth(G.m) === 3 ? '今月末で今期が終わり、決算になります。' : `今期の決算（3月末）まであと${(15 - calMonth(G.m)) % 12 + 1}か月です。`}</p></div>${btn('この業種のお金の流れ', 'kGo', { tab: 'k_learn' }, 'ghost sm')}</div>
+  ${ksHealthHtml()}
   <div class="grid g-side"><div class="stack">
     ${panel('今月やること', ksInboxHtml(inbox), { flush: true, aside: `${ymLabel(G.m)}` })}
     ${panel(last ? `${ymLabel(last.m)}の月次決算` : '月次決算', lastHtml, { aside: last ? btn('月次推移', 'kGoFs', { v: 'month' }, 'ghost sm') : '' })}
+    ${G.months.length >= 2 ? panel('経常利益が変わった理由', ksBridgeHtml(G.months[G.months.length - 2], last, { width: window.innerWidth >= 1100 ? 860 : undefined, fromLabel: `${ymOf(G.months[G.months.length - 2].m).mo}月の経常利益`, toLabel: `${ymOf(last.m).mo}月の経常利益` }), { aside: `<span class="small muted">${ymOf(G.months[G.months.length - 2].m).mo}月 → ${ymOf(last.m).mo}月</span>` }) : ''}
     ${charts}
   </div><div class="stack">
     ${panel('銀行の格付', `<div class="row" style="gap:14px;align-items:center"><div class="gradebig">${g || '―'}</div><div class="small">${ksGradeText(g)}${G.gradeHist.length > 1 ? `<br><span class="muted">格付の推移：${G.gradeHist.slice(-5).map(x => x.g).join(' → ')}</span>` : ''}</div></div><div class="row" style="margin-top:10px">${btn('銀行から見た決算書', 'kGo', { tab: 'k_bank', sec: 'view' }, 'sm')}${btn('融資を申し込む', 'kLoanNew', {}, 'sm')}</div>`)}
@@ -801,7 +922,7 @@ KS_SCREENS.k_news = () => {
 
 /* ---------- アクション ---------- */
 Object.assign(ACTIONS, {
-  kGo: d => { UI.tab = d.tab; UI.modal = null; UI.queue = []; drawModal(); render(); if (d.sec === 'view') { const el = $('#bankview'); if (el) el.scrollIntoView({ block: 'start' }); } else scrollToMain(); },
+  kGo: d => { UI.tab = d.tab; if (d.tab === 'k_law') UI.kLawSec = d.sec || 'todo'; UI.modal = null; UI.queue = []; drawModal(); render(); if (d.sec === 'view') { const el = $('#bankview'); if (el) el.scrollIntoView({ block: 'start' }); } else scrollToMain(); },
   kGoFs: d => { UI.tab = 'k_fs'; UI.kFsView = d.v; UI.kFy = d.v === 'month' && G.months.some(x => fyOf(x.m) === fyOf(G.m)) ? fyOf(G.m) : ksFyOfLast(); UI.modal = null; drawModal(); render(); scrollToMain(); },
   kFy: d => { UI.kFy = +d.v; render(); },
   kFsView: d => { UI.kFsView = d.v; render(); },
@@ -889,6 +1010,7 @@ MODALS.kMonth = a => {
       <tr><td>出ていったお金</td><td class="n neg">${fmtYen(outflow)}</td></tr><tr class="total"><td>月末の現預金</td><td class="n ${x.cash < 0 ? 'neg' : ''}">${fmtYen(x.cash)}</td></tr>
       <tr><td>借入金の残高</td><td class="n">${fmtYen(x.bal.std + x.bal.ltd)}</td></tr><tr><td>${ksAcctName('ar', 'bs')}</td><td class="n">${fmtYen(x.bal.ar)}</td></tr></tbody></table>
       ${kpiH ? `<h3 class="fsh" style="margin-top:12px">現場の数字</h3>${kpiH}` : ''}</div></div>
+    ${(() => { const i = G.months.indexOf(x); const pv = i > 0 ? G.months[i - 1] : null; return pv ? `<h3 class="fsh" style="margin-top:12px">経常利益が変わった理由（${ymOf(pv.m).mo}月 → ${ymOf(x.m).mo}月）</h3>${ksBridgeHtml(pv, x, { width: window.innerWidth >= 1000 ? 820 : undefined, fromLabel: `${ymOf(pv.m).mo}月の経常利益`, toLabel: `${ymOf(x.m).mo}月の経常利益` })}` : ''; })()}
     <p class="callout" style="margin-top:12px"><b>今月のポイント</b>　${ksMonthTip(x)}</p>
     <h3 class="fsh" style="margin-top:12px">今月の出来事</h3>${news.length ? `<ul class="newslist" style="border:1px solid var(--rule);border-radius:var(--r-m)">${news.map(n => `<li class="${n.k === 'bad' ? 'bad' : n.k === 'good' ? 'good' : ''}"><span class="when">${n.k === 'bank' ? '銀行' : '会社'}</span><span class="what">${esc(n.t)}</span></li>`).join('')}</ul>` : '<p class="muted small">大きな出来事はありませんでした。</p>'}
     <label class="inline small" style="margin-top:12px"><input type="checkbox" data-ch="setting" data-key="monthly" ${UI.settings.monthly ? 'checked' : ''}> 毎月この報告を表示する</label>`;
@@ -1049,7 +1171,7 @@ MODALS.kOver = () => {
     <hr class="sep"><h3 style="font-size:14px;margin:0 0 8px">在任中の経営評価</h3>${ksFYList().length ? ksEvalHtml() : ''}`;
   return modalFrame('経営の終わり', body, btn('セーブから再開', 'menu') + btn('新しいゲーム', 'newGameGo', {}, 'primary'));
 };
-MODALS.kTerm = () => modalFrame('任期満了', `<p>就任から${G.termYears}年。${esc(G.coName)}の社長としての任期を全うしました。</p>${ksEvalHtml()}<p class="note" style="margin-top:10px">このまま続投して経営を続けることもできます。</p>`, btn('続投する', 'closeModal', {}, 'primary'), { size: 'wide' });
+MODALS.kTerm = () => modalFrame('任期満了', `<p>就任から${G.termYears}年。${esc(G.coName)}の社長としての任期を全うしました。</p>${ksEvalHtml()}<p class="note" style="margin-top:10px">このまま続投して経営を続けることもできます。</p>`, btn('社史を見る', 'kGo', { tab: 'k_hist' }) + btn('続投する', 'closeModal', {}, 'primary'), { size: 'wide' });
 
 /* ---------- 遊び方（会社経営モード） ---------- */
 const HELP_K = [
