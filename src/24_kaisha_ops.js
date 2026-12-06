@@ -96,8 +96,9 @@ Object.assign(ACTIONS, {
 
 /* ---------- 設備投資の計画（銀行への相談つき） ---------- */
 /* o: { title, desc, items:[{n, acct, cost, life, part, cap, eq, u, openM}], deposit, fx: 効果のキー, arg, pre: 先に実行するキー, preArg } */
+/* o.exp：設備投資と一緒に払う費用 { amt, n }（合計と現預金の見込みに入れる。記帳は fx の中で） */
 function ksCapexOpen(o) {
-  const total = sum(o.items, x => x.cost) + (o.deposit || 0);
+  const total = sum(o.items, x => x.cost) + (o.deposit || 0) + (o.exp ? o.exp.amt : 0);
   UI.kCapex = Object.assign({ fin: ksB('cash') >= total * 1.3 ? 'cash' : 'loan', bank: 'mirai', termM: 84, amt: Math.ceil(total / 1e6) * 1e6, cgc: false, res: null }, o, { total });
   showModal('kCapex');
 }
@@ -120,6 +121,7 @@ MODALS.kCapex = () => {
   const items = `<div class="tbl-wrap" style="max-height:300px;overflow:auto"><table class="t compact"><thead><tr><th>買うもの</th><th>勘定科目</th><th class="n">耐用年数</th><th class="n">金額</th></tr></thead><tbody>
     ${c.items.map(x => `<tr><td>${esc(x.n)}${x.openM > G.m ? `<div class="small muted">${ymLabel(x.openM)}に完成・納入（それまでは建設仮勘定）</div>` : ''}</td><td>${KS_ASSET_NAMES[x.acct] || ''}</td><td class="n">${x.life ? x.life + '年' : '―'}</td><td class="n">${fmtYen(x.cost)}</td></tr>`).join('')}
     ${c.deposit ? `<tr><td>店舗の保証金（敷金）</td><td>差入保証金</td><td class="n">償却しない</td><td class="n">${fmtYen(c.deposit)}</td></tr>` : ''}
+    ${c.exp ? `<tr><td>${esc(c.exp.n)}</td><td>${esc(c.exp.acct || '費用')}</td><td class="n">今期の費用</td><td class="n">${fmtYen(c.exp.amt)}</td></tr>` : ''}
     <tr class="total"><td>合計</td><td></td><td></td><td class="n">${fmtYen(c.total)}</td></tr></tbody></table></div>`;
   const depY = sum(c.items, x => (x.life && x.acct !== 'land' ? x.cost / x.life : 0));
   const seg = (act, list, cur) => `<div class="seg wrap" role="radiogroup">${list.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
@@ -238,18 +240,40 @@ function ksEqOptions(u) {
   return [];
 }
 function ksEqLead(q, cost) { return q.a === 'bldg' && cost >= 1e8 ? 9 : cost >= 30e8 ? 12 : cost >= 5e8 ? 6 : 0; }
+/* 設備の表。同じ設備（同じ型・同じ性能で、どれも使っている）が3台以上あれば「NC旋盤 ×6」の1行にまとめ、押すと1台ずつ開く */
+function ksEqBase(a) { return a.n.replace(/ \d+(〜\d+)?号$/, ''); }
 function ksEqTable(u, list, opt = {}) {
   if (!list.length) return '<div class="empty">設備はありません</div>';
-  const rows = list.slice().sort((a, b) => a.acqM - b.acqM).map(a => {
+  const ageOf = a => Math.max(0, (G.m - a.acqM) / 12);
+  const isOld = a => a.life && ageOf(a) > a.life * 1.2;
+  const row = (a, sub) => {
     const q = ksEqOf(a);
-    const age = Math.max(0, (G.m - a.acqM) / 12);
-    const old = a.life && age > a.life * 1.2;
-    return `<tr><td>${esc(a.n)}${ksEqQ(a) > 1 ? ` <span class="tag">${fmtNum(ksEqQ(a), 0)}${ksEqWord(a.eq)}</span>` : ''}${a.cip ? ` ${tag(`${ymLabel(a.acqM)}完成`, 'warn')}` : ''}${q.pr > 1 ? ' <span class="tag ok">高性能</span>' : ''}<div class="small muted">${KS_ASSET_NAMES[a.acct] || ''}${q.n && q.n !== a.n.replace(/ \d+(〜\d+)?号$/, '') ? `・${esc(q.n)}` : ''}</div></td>
-      <td class="n ${old ? 'neg' : ''}">${a.cip ? '―' : `${Math.floor(age)}年`}</td><td class="n small">${opt.cap ? opt.cap(a) : ''}</td><td class="n">${fmtYen(a.cost - a.booked)}</td>
+    return `<tr${sub ? ' class="eqsub"' : ''}><td>${esc(a.n)}${ksEqQ(a) > 1 ? ` <span class="tag">${fmtNum(ksEqQ(a), 0)}${ksEqWord(a.eq)}</span>` : ''}${a.cip ? ` ${tag(`${ymLabel(a.acqM)}完成`, 'warn')}` : ''}${q.pr > 1 ? ' <span class="tag ok">高性能</span>' : ''}<div class="small muted">${KS_ASSET_NAMES[a.acct] || ''}${q.n && q.n !== ksEqBase(a) ? `・${esc(q.n)}` : ''}</div></td>
+      <td class="n ${isOld(a) ? 'neg' : ''}">${a.cip ? '―' : `${Math.floor(ageOf(a))}年`}</td><td class="n small">${opt.cap ? opt.cap(a) : ''}</td><td class="n">${fmtYen(a.cost - a.booked)}</td>
       <td class="n">${!a.cip && opt.sell !== false && a.acct !== 'land' && a.acct !== 'goodwill' ? btn('売る', 'kSellAsset', { id: a.id }, 'sm') : ''}</td></tr>`;
-  }).join('');
-  return `<div class="tbl-wrap" style="max-height:360px;overflow:auto"><table class="t"><thead><tr><th>設備</th><th class="n">使った年数</th><th class="n">能力など</th><th class="n">帳簿価額</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+  const groups = new Map();
+  for (const a of list.slice().sort((x, y) => x.acqM - y.acqM)) {
+    const q = ksEqOf(a);
+    const key = a.cip ? 'cip:' + a.id : [a.eq || ksEqBase(a), a.acct, q.n || '', q.pr > 1 ? 'hi' : ''].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(a);
+  }
+  const open = UI.kEqOpen || (UI.kEqOpen = {});
+  let rows = '';
+  for (const [key, as] of groups) {
+    if (as.length < 3) { rows += as.map(a => row(a)).join(''); continue; }
+    const a0 = as[0], q = ksEqOf(a0), id = `${u ? u.id : 'HQ'}|${key}`, on = !!open[id];
+    const ages = as.map(a => Math.floor(ageOf(a))), lo = Math.min(...ages), hi = Math.max(...ages);
+    const caps = opt.cap ? [...new Set(as.map(a => String(opt.cap(a))))] : [];
+    const n = ksEqN(as), word = ksEqWord(a0.eq);
+    rows += `<tr class="eqgrp${on ? ' on' : ''}"><td><button type="button" class="eqtog" data-act="kEqGrp" data-v="${esc(id)}" aria-expanded="${on}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${esc(ksEqBase(a0))}</b></button> <span class="tag">×${fmtNum(n, 0)}${n !== as.length ? word : ''}</span>${q.pr > 1 ? ' <span class="tag ok">高性能</span>' : ''}<div class="small muted">${KS_ASSET_NAMES[a0.acct] || ''}${q.n && q.n !== ksEqBase(a0) ? `・${esc(q.n)}` : ''}</div></td>
+      <td class="n ${as.some(isOld) ? 'neg' : ''}">${lo === hi ? `${lo}年` : `${lo}〜${hi}年`}</td><td class="n small">${caps.length === 1 && caps[0] ? `各 ${caps[0]}` : caps.length ? `${caps[0]} など` : ''}</td><td class="n">${fmtYen(sum(as, a => a.cost - a.booked))}</td><td class="n">${btn(on ? '閉じる' : '1台ずつ見る', 'kEqGrp', { v: id }, 'sm ghost', { 'aria-expanded': String(on) })}</td></tr>`;
+    if (on) rows += as.map(a => row(a, true)).join('');
+  }
+  return `<div class="tbl-wrap eqwrap"><table class="t eqt"><thead><tr><th>設備</th><th class="n">使った年数</th><th class="n">能力など</th><th class="n">帳簿価額</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+ACTIONS.kEqGrp = d => { const o = UI.kEqOpen || (UI.kEqOpen = {}); o[d.v] = !o[d.v]; render(); };
 ACTIONS.kEqBuyOpen = d => { UI.kEqBuy = { u: d.u, k: null, n: 1 }; showModal('kEqBuy'); };
 MODALS.kEqBuy = () => {
   const e = UI.kEqBuy;

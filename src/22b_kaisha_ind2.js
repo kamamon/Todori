@@ -348,7 +348,7 @@ KS_ENGINE.cap = {
   units(u) { return sum(this.live(u), a => a.cap); },
   premium(u) { return ksUA(u).reduce((m, a) => Math.max(m, ksEqOf(a).pr || 1), 1); },
   /* 耐用年数を過ぎた施設・機材の割合（取得価額の重み） */
-  oldR(u) { const f = this.facilities(u); const tot = sum(f, a => a.cost); return tot ? sum(f.filter(a => a.life && G.m - a.acqM > a.life * 12), a => a.cost) / tot : 0; },
+  oldR(u) { const f = this.facilities(u); const tot = sum(f, a => a.cost); return tot ? sum(f.filter(a => a.life && G.m - Math.max(a.acqM, a.renovM ?? -1e9) > a.life * 12), a => a.cost) / tot : 0; }, // 改修した施設は、改修の月から数える
   daysF(u) { const P = ksP(u); return P.per === 'day' ? 30.4 : P.per === 'mwh' ? 730 : 1; },
   init(u, cond) {
     const P = ksP(u), S = ksS(u), sc = u.sc || 1;

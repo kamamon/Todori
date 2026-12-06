@@ -61,7 +61,9 @@ function keepScrollRestore(k) {
 function revealPicked(bar, picked) {
   if (!bar || !picked || bar.scrollWidth <= bar.clientWidth + 1) return;
   const r = picked.getBoundingClientRect(), rb = bar.getBoundingClientRect();
-  if (r.left < rb.left) bar.scrollLeft -= rb.left - r.left + 24;
+  const cover = bar.querySelector(':scope > .tab-all'); // 左に貼りついた「一覧」ボタンの下に隠れないように
+  const left = rb.left + (cover ? cover.offsetWidth : 0);
+  if (r.left < left) bar.scrollLeft -= left - r.left + 24;
   else if (r.right > rb.right) bar.scrollLeft += r.right - rb.right + 24;
 }
 /* 最後の列にボタンや入力欄がある表は、スマホでは1行ずつのカードに組み替える（CSS の .t.stk）。

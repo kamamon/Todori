@@ -8,7 +8,7 @@
  * ========================================================= */
 
 KS_TABS.splice(KS_TABS.findIndex(t => t[0] === 'k_hr') + 1, 0, ['k_map', '拠点と地図']);
-Object.assign(UI, { kMapSec: 'jp', kMapPref: null, kMapMetric: 'land', kMapCC: null, kMapWMetric: 'wage', kLand: null, kMapMvU: null, kBld: null });
+Object.assign(UI, { kMapSec: '3d', kMapPref: null, kMapMetric: 'land', kMapCC: null, kMapWMetric: 'wage', kLand: null, kMapMvU: null, kBld: null });
 
 const KS_CC_SHORT = { us: '米国', ca: 'カナダ', mx: 'メキシコ', br: 'ブラジル', gb: '英国', de: 'ドイツ', fr: 'フランス', cn: '中国', hk: '香港', tw: '台湾', kr: '韓国', sg: 'シンガポール', th: 'タイ', vn: 'ベトナム', id: 'インドネシア', ph: 'フィリピン', my: 'マレーシア', in: 'インド', ae: 'UAE', au: '豪州', jp: '日本' };
 const KS_RISK_LV = ['―', '低', '中', '高'];
@@ -23,9 +23,9 @@ const KS_MAP_METRICS = {
 
 KS_SCREENS.k_map = () => {
   if (!G.loc) return '<div class="empty">拠点の情報がありません</div>';
-  const sec = UI.kMapSec || 'jp';
-  const subs = [['jp', '国内の拠点'], ['world', '海外'], ['land', '土地と建物'], ['risk', '災害と保険']];
-  const body = sec === 'jp' ? ksMapJpHtml() : sec === 'world' ? ksMapWorldHtml() : sec === 'land' ? ksMapLandHtml() : ksMapRiskHtml();
+  const sec = UI.kMapSec || '3d';
+  const subs = [['3d', '3Dマップ'], ['jp', '国内の拠点'], ['world', '海外'], ['land', '土地と建物'], ['risk', '災害と保険']];
+  const body = sec === '3d' && typeof ks3dHtml === 'function' ? ks3dHtml() : sec === 'jp' || sec === '3d' ? ksMapJpHtml() : sec === 'world' ? ksMapWorldHtml() : sec === 'land' ? ksMapLandHtml() : ksMapRiskHtml();
   return `<h1 class="h1">拠点と地図</h1><p class="lead">どこに本社と事業所を置くかで、賃金・家賃・最低賃金・お客さまの数・災害の危険が変わります。土地を買って自社の建物を建てると、家賃はかからなくなりますが、固定資産税と減価償却費がかかり、お金が固定されます。</p>
     <div class="subtabs" role="tablist">${subs.map(([k, l]) => `<button type="button" data-act="kMapSec" data-v="${k}" aria-pressed="${sec === k}">${l}</button>`).join('')}</div>${body}`;
 };
