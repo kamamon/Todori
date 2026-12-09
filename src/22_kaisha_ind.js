@@ -655,7 +655,7 @@ KS_ENGINE.build = {
   },
   load(u) { return sum(u.op.projects.filter(p => !p.fin), p => p.load ?? (KS_PROJ_LIB[p.type] || { load: 1 }).load); },
   loadCap(u) { return (u.staff.site || 0) * 3 + sum(this.equip(u), a => (ksEqOf(a).load || 0) * ksEqQ(a)); },
-  winP(u, margin, b, prem) { const op = u.op; const mu = op.mkt + 0.05 * (op.rep - 1) + (b ? b.mu : 0) + 0.02 * ((prem ?? this.premium(u)) - 1) * 10; return 1 / (1 + Math.exp((margin - mu) / 0.025)); },
+  winP(u, margin, b, prem) { const op = u.op; const mu = op.mkt + 0.05 * (op.rep - 1) + (b ? b.mu : 0) + 0.02 * ((prem ?? this.premium(u)) - 1) * 10 + (typeof ksDealMu === 'function' ? ksDealMu(u) : 0); return 1 / (1 + Math.exp((margin - mu) / 0.025)); },
   inquiries(u, ctx) {
     const op = u.op;
     const lam = op.inq * ctx.season * ksEcoF(0.8) * (1 + 0.1 * (1 - Math.exp(-op.ads / (40e4 * Math.sqrt(u.sc || 1)))) - 0.05) * op.rep * ksUpF(u) * ksStartRamp(u);
@@ -736,7 +736,7 @@ KS_ENGINE.build = {
     const backlog = sum(op.projects.filter(p => !p.fin), p => p.contract);
     return { mgAdj: 0, kpi: { backlog, active: op.projects.filter(p => !p.fin).length, completed, doneSales, doneCost, won, loadR, sales: doneSales } };
   },
-  next(u) { const ctx = { season: ksS(u).season[ksMonthIndex(G.m)] }; u.op.bids = this.inquiries(u, ctx); },
+  next(u) { const ctx = { season: ksS(u).season[ksMonthIndex(G.m)] * (typeof ksDemandAdj === 'function' ? ksDemandAdj(u, G.m) : 1) }; u.op.bids = this.inquiries(u, ctx); },
   auto(u) {
     ksAutoStaff(u, 'site', Math.max(2, this.load(u) / 2.6));
     ksAutoStaff(u, 'office', this.need(u).office);

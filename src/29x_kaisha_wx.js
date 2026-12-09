@@ -88,10 +88,16 @@ function ksWxAdjOf(u, m = G.m) {
   return { f: clamp(f, 0.7, 1.3), parts };
 }
 function ksWxAdj(u, m = G.m) { return ksWxAdjOf(u, m).f; }
-/* 需要への掛け算（ライバルの値下げ × 季節の出来事）。月次の営業と見込みで、季節の型（S.season）に掛ける */
+/* 需要への掛け算（ライバルの値下げ × 季節の出来事 × 幹部の出来 × 取締役会で承認した案件 × 新規事業の筋のよさ）。
+ * 月次の営業と見込みで、季節の型（S.season）に掛ける。子会社は、親会社から出向した社長の出来（G.kanbuF）も */
 function ksDemandAdj(u, m = G.m) {
   if (!G || G.hist) return 1;
-  return (typeof ksRivalAdj === 'function' ? ksRivalAdj(u, m) : 1) * ksWxAdj(u, m);
+  let f = (typeof ksRivalAdj === 'function' ? ksRivalAdj(u, m) : 1) * ksWxAdj(u, m);
+  if (typeof ksKanbuAdj === 'function') f *= ksKanbuAdj(u);
+  if (typeof ksDealAdj === 'function') f *= ksDealAdj(u, m);
+  if (typeof ksNbdAdj === 'function') f *= ksNbdAdj(u, m);
+  if (G.kanbuF) f *= G.kanbuF;
+  return f;
 }
 /* 毎月（月末を締めたあと）：次に来る季節の出来事の見通しを、影響のある事業があればニュースで */
 function ksWxMonth() {

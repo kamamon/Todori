@@ -155,11 +155,11 @@ function ksTabBadge(id) {
 /* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
  * ここにない画面（あとから足したもの）は「経営」の最後に入る */
 const KS_TAB_GROUPS = [
-  ['経営', ['k_dash', 'k_cal', 'k_news', 'k_hist']],
+  ['経営', ['k_dash', 'k_cal', 'k_board', 'k_news', 'k_hist']],
   ['現場', ['k_ops', 'k_map', 'k_law']],
-  ['人と組織', ['k_hr', 'k_org']],
+  ['人と組織', ['k_hr', 'k_org', 'k_kanbu']],
   ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
-  ['成長と学び', ['k_grow', 'k_group', 'k_learn']],
+  ['成長と学び', ['k_grow', 'k_nbd', 'k_group', 'k_learn']],
 ];
 function ksTabGroups() {
   const names = new Map(KS_TABS);
@@ -216,6 +216,8 @@ function ksInbox() {
   if ((G.supTrust ?? 3) < 3) out.push({ ico: '仕', cls: 'warn', t1: `仕入先に支払を待ってもらえるのは、あと${G.supTrust}回`, t2: '資金が足りず支払を延ばすたびに仕入先の信用が下がります。毎年4月に1回分戻ります', act: '' });
   if (typeof ksOpsAlerts === 'function') out.push(...ksOpsAlerts());
   if (typeof ksBldgAlerts === 'function') out.push(...ksBldgAlerts());
+  // 取締役会の議案・幹部の退職のおそれ・新規事業の種（34b・32b・33b）
+  for (const f of [typeof ksBoardAlerts === 'function' && ksBoardAlerts, typeof ksKanbuAlerts === 'function' && ksKanbuAlerts, typeof ksNbdAlerts === 'function' && ksNbdAlerts]) if (f && !G.isSub) try { out.push(...f()); } catch (e) { console.error(e); }
   return out;
 }
 function ksInboxHtml(items) {
@@ -1238,8 +1240,8 @@ function ksDeserialize(s) {
 }
 /* 今のモード（ゲーム中ならそのモード、開始画面なら選んでいるモード）の保存先 */
 function lsKeys() {
-  const m = G ? (isF() ? 'sogyo' : isG() ? 'gyosei' : isK() ? 'kaisha' : 'bank') : (UI.start && UI.start.mode) || 'bank';
-  return m === 'sogyo' ? LSF : m === 'gyosei' ? LSG : m === 'kaisha' ? LSK : LS;
+  const m = G ? (isS() ? 'shusse' : isF() ? 'sogyo' : isG() ? 'gyosei' : isK() ? 'kaisha' : 'bank') : (UI.start && UI.start.mode) || 'bank';
+  return m === 'shusse' ? LSS : m === 'sogyo' ? LSF : m === 'gyosei' ? LSG : m === 'kaisha' ? LSK : LS;
 }
 
 /* ---------- 開始画面（会社を経営する） ---------- */
@@ -1250,6 +1252,7 @@ function startModeSwitch() {
     <button type="button" class="modebtn${m === 'kaisha' ? ' on' : ''}" data-act="stMode" data-v="kaisha" aria-pressed="${m === 'kaisha'}"><b>会社を経営する</b><span>社長として商売をし、決算書を作り、銀行から借りる</span></button>
     <button type="button" class="modebtn${m === 'gyosei' ? ' on' : ''}" data-act="stMode" data-v="gyosei" aria-pressed="${m === 'gyosei'}"><b>法令を守らせる</b><span>監督署・消防署の署長として立入検査をし、労災や火災に対応する</span></button>
     <button type="button" class="modebtn${m === 'sogyo' ? ' on' : ''}" data-act="stMode" data-v="sogyo" aria-pressed="${m === 'sogyo'}"><b>会社を創業する</b><span>明治の小さな工場から、技術と戦略で世界企業に育てる</span></button>
+    <button type="button" class="modebtn${m === 'shusse' ? ' on' : ''}" data-act="stMode" data-v="shusse" aria-pressed="${m === 'shusse'}"><b>会社で出世する</b><span>新入社員から、成果と人間関係と社内政治を経て社長を目指す</span></button>
   </div>`;
 }
 function ksStartDefaults() { return UI.start.k || (UI.start.k = { units: [{ type: KS_LEGACY_TYPE.ret, sc: 1 }], cond: 'normal', term: 10, coName: '', ceo: '', seed: '', coEdited: false, q: '', sec: '', eng: '' }); }
@@ -1320,7 +1323,7 @@ function renderStartK() {
   return `${scene('hero', { cls: 'hero', alt: `港町の${CITY_NAME}の風景` })}<div class="startwrap${artSrc('hero') ? ' with-hero' : ''}">${setup}${letter}</div>`;
 }
 Object.assign(ACTIONS, {
-  stMode: d => { if (UI.start.mode === 'sogyo') fdStartStore(); else if (UI.start.mode === 'gyosei') gyStartStore(); else if (UI.start.mode === 'kaisha') ksStartStore(); else if (typeof startStoreInputs === 'function') startStoreInputs(); UI.start.mode = d.v; render(); },
+  stMode: d => { if (UI.start.mode === 'shusse') shStartStore(); else if (UI.start.mode === 'sogyo') fdStartStore(); else if (UI.start.mode === 'gyosei') gyStartStore(); else if (UI.start.mode === 'kaisha') ksStartStore(); else if (typeof startStoreInputs === 'function') startStoreInputs(); UI.start.mode = d.v; render(); },
   kStPick: d => { ksStartStore(); const k = UI.start.k; k.units = [{ type: d.v, sc: 1 }]; if (!k.coEdited) k.coName = ''; render(); },
   kStAdd: d => { ksStartStore(); const k = UI.start.k; if (!k.units.some(x => x.type === d.v)) k.units.push({ type: d.v, sc: 1 }); render(); },
   kStMorePicks: () => { ksStartStore(); UI.start.k.morePicks = !UI.start.k.morePicks; render(); },

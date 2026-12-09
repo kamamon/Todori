@@ -18,6 +18,8 @@ const KS_CAST_ROLE = {
   genba: { title: '現場の長', age: 1, wear: 'work' },
   somu: { title: '総務部長', age: 1, wear: 'suit' },
   bank: { title: '担当者', age: 0, wear: 'bank' },
+  out1: { title: '社外取締役（元銀行）', age: 3, wear: 'suit', glasses: 0.6 },
+  out2: { title: '社外取締役（弁護士）', age: 2, wear: 'suit', glasses: 0.5 },
 };
 /* 現場の長の肩書きと服（いちばん大きい事業の型から） */
 function ksCastGenba() {
@@ -73,12 +75,31 @@ function ksCastOf(role, o = {}) {
     glasses: h('gl') < (R.glasses ?? 0.3),
     wear, female,
     tie: ['#8a2f3b', '#2f5a8a', '#2f6b4f', '#6b5a2f'][Math.floor(h('t') * 4)],
-    bg: { banto: '#e9dcc0', keiri: '#d7e3ea', genba: '#dbe6d3', somu: '#e6dde9', bank: '#d9e0ec' }[role] || '#e3e6e1',
+    bg: { banto: '#e9dcc0', keiri: '#d7e3ea', genba: '#dbe6d3', somu: '#e6dde9', bank: '#d9e0ec', out1: '#dfe2e6', out2: '#e4e0d8' }[role] || '#e3e6e1',
   };
   const title = dept ? dept.title : gen ? gen.title : bank ? `${bank.short}の担当者` : R.title;
   const c = { name, title, look, role };
   KS_CAST_CACHE.set(key, c);
   return c;
+}
+/* 幹部（名簿の人：32_kaisha_kanbu.js）の顔の作り。その人ごとに決まる */
+function ksLookOfPerson(p) {
+  const h = k => ksRvHash(`look|${G.seed}|${p.id}|${p.name}|${k}`);
+  const age = Math.floor((G.m - p.bm) / 12);
+  return {
+    skin: ['#f3d2b8', '#eac3a4', '#e2b593', '#f6dcc7'][Math.floor(h('k') * 4)],
+    hair: age >= 55 && h('gr') < 0.7 ? ['#8b8782', '#a8a49e'][Math.floor(h('hc') * 2)] : age >= 48 && h('gr') < 0.35 ? '#5d5852' : ['#2b2420', '#3b2b22', '#4a3628'][Math.floor(h('hc') * 3)],
+    style: p.f ? ['bob', 'long', 'bun', 'bob'][Math.floor(h('st') * 4)] : age >= 50 && h('st') < 0.3 ? 'thin' : ['short', 'part', 'short'][Math.floor(h('st') * 3)],
+    glasses: h('gl') < 0.3, wear: 'suit', female: !!p.f,
+    tie: ['#8a2f3b', '#2f5a8a', '#2f6b4f', '#6b5a2f'][Math.floor(h('t') * 4)],
+    bg: ['#e3e6e1', '#dbe6d3', '#d7e3ea', '#e6dde9', '#e9dcc0'][p.rk] || '#e3e6e1',
+  };
+}
+function ksFaceOfPerson(p, mood) { return ksFaceSvg(ksLookOfPerson(p), mood || (p.mot >= 66 ? 'smile' : p.mot < 36 ? 'worry' : 'neutral')); }
+/* 名簿の人の台詞 */
+function ksSayPerson(p, title, html, o = {}) {
+  const mood = o.mood || 'smile';
+  return `<div class="say say-${mood}${o.cls ? ' ' + o.cls : ''}"><div class="say-face">${ksFaceOfPerson(p, mood)}</div><div class="say-b"><div class="say-who"><b>${esc(p.name)}</b><span>${esc(title)}</span></div><div class="say-t">${html}</div></div></div>`;
 }
 /* 顔（64×64 の SVG）。mood：smile ふつうの笑顔・happy うれしい・worry 心配・neutral まじめ */
 function ksFaceSvg(L, mood = 'smile') {

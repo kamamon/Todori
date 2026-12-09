@@ -25,5 +25,5 @@ function measureSafeTop() {
   inp.setAttribute('data-ch', 'importFile');
   document.body.appendChild(inp);
   render();
-  window.Toudori = { get G() { return G; }, render, advance: () => (isF() ? fdRunAdvance() : isG() ? gyRunAdvance() : isK() ? ksRunAdvance() : runAdvance()), check: () => (isF() ? fdCheck() : isG() ? gyCheck() : isK() ? ksCheck() : integrityCheck()), show: (name, args) => showModal(name, args || {}), types: () => KS_TYPE_LIST.map(S => S.name), legacy: () => KS_LEGACY_TYPE, ui: () => UI, k3: () => (typeof K3 !== 'undefined' ? K3 : null), what: uid => (typeof ksWhatIf === 'function' ? ksWhatIf(ksUnit(uid)) : null) };
+  window.Toudori = { get G() { return G; }, render, advance: () => (isS() ? shAutoAdvance() : isF() ? fdRunAdvance() : isG() ? gyRunAdvance() : isK() ? ksRunAdvance() : runAdvance()), check: () => (isS() ? shCheck() : isF() ? fdCheck() : isG() ? gyCheck() : isK() ? ksCheck() : integrityCheck()), show: (name, args) => showModal(name, args || {}), types: () => KS_TYPE_LIST.map(S => S.name), legacy: () => KS_LEGACY_TYPE, ui: () => UI, k3: () => (typeof K3 !== 'undefined' ? K3 : null), what: uid => (typeof ksWhatIf === 'function' ? ksWhatIf(ksUnit(uid)) : null) };
 })();
