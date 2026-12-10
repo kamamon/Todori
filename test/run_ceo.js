@@ -1,9 +1,10 @@
-// 会社経営モード：社長の手帳（社長本人・社長の時間・社長の一手・社長の出来事・会長とホールディングス・人脈）と、出世モードからの引き継ぎを確かめる
+// 会社経営モード：社長の手帳（社長本人・社長の時間・社長の一手・社長の出来事・会長とホールディングス・人脈・能力の効き目）と、出世モードからの引き継ぎを確かめる
 //   node test/run_ceo.js [-v]
 //   ・出来事のデータが正しい。どの出来事のどの選択肢を選んでも、帳簿と名簿の整合性が崩れない
 //   ・社長の時間・社長の一手が効く（満足度・銀行との関係と金利・幹部のやる気・取締役会の信任・需要）
 //   ・後継の社長を立てて会長になる。持株会社ではホールディングスの社長・会長。子会社の事業にも効く
 //   ・出世モードで社長になった本人と同期・前の社長・恩師が、そのまま会社経営モードに引き継がれる
+//   ・社長の12の能力が、需要・離職・労災・金利・幹部の伸びなど、経営そのものに効く（会長は6割・子会社には届く強さの分）
 //   ・何年進めても整合性が崩れない
 const { loadKaisha } = require('./load_kaisha');
 const { loadShusse } = require('./load_shusse');
@@ -271,6 +272,81 @@ function careerPack(seed) {
   for (let i = 0; i < 24; i++) { step(); if (PH.ev.pend) E.ksCeoEvChoose(i % 2); }
   checks('ホールディングスの会長で2年');
   console.log(`会長・ホールディングス：社長 → 会長、ホールディングスの社長 → 会長（子会社の需要 ×${(f || 1).toFixed(3)}）`);
+}
+
+/* 6b. 能力が経営に効く（出世モードから引き継いだ能力も、就任のときに決めた能力も） */
+{
+  const make = (lv, ind = 'mfg', seed = 71) => { const G = start(ind, seed); const P = E.ksCeoEnsure(); E.ksKanbuEnsure(); for (const k of AB) P.ab[k] = lv; return { G, P }; };
+  const val = lv => {
+    make(lv);
+    const u = E.ksActiveUnits()[0];
+    const r = { adj: E.ksCeoAdj(u), rate: E.ksLoanRate('mirai', 5, 60), nbd: E.ksCeoF('nbd'), es: E.ksCeoEsParts().filter(p => /人柄/.test(p[0])).reduce((a, p) => a + p[1], 0), val: E.ksValuation().v };
+    for (const k of ['quit', 'hire', 'acc', 'shrink', 'food', 'leak', 'viol', 'bcp', 'ot']) r[k] = E.ksHrF(u, k);
+    return r;
+  };
+  const lo = val(25), mid = val(50), hi = val(85);
+  for (const k of ['adj', 'nbd', 'es', 'val']) if (!(hi[k] > mid[k] && mid[k] > lo[k])) ng(`能力が高いほど ${k} が上がるはず（${lo[k]} → ${mid[k]} → ${hi[k]}）`);
+  for (const k of ['rate', 'quit', 'hire', 'acc', 'shrink', 'food', 'leak', 'viol', 'bcp', 'ot']) if (!(hi[k] < mid[k] && mid[k] < lo[k])) ng(`能力が高いほど ${k} が下がるはず（${lo[k]} → ${mid[k]} → ${hi[k]}）`);
+  // 一つの能力だけ上げると、その能力が効くところだけが動く（交渉 → 取引先相手の需要と金利。お客さま相手の需要は動かない）
+  {
+    const { P } = make(50, 'whl');
+    const u = E.ksActiveUnits()[0];
+    const a0 = E.ksCeoAdj(u), r0 = E.ksLoanRate('mirai', 5, 60), q0 = E.ksHrF(u, 'quit');
+    P.ab.nego = 90;
+    if (!(E.ksCeoAdj(u) > a0) || !(E.ksLoanRate('mirai', 5, 60) < r0)) ng('交渉を上げても、取引先相手の需要と金利が動かない');
+    if (Math.abs(E.ksHrF(u, 'quit') - q0) > 1e-9) ng('交渉を上げると、離職まで動いてしまう');
+    const b2c = E.ksCeoTraitCalc(P.ab, 'b2c', 'pres');
+    if (Math.abs(b2c - 1) > 1e-9) ng('交渉を上げると、お客さま相手の需要まで動いてしまう');
+  }
+  // 悪い出来事の傷：胆力・実行が高いほど浅い（よい出来事はそのまま）
+  {
+    const { G, P } = make(90);
+    const u = E.ksActiveUnits()[0];
+    E.ksEvtMod(u, 'demand', 0.9, 3); E.ksEvtMod(u, 'demand', 1.05, 3);
+    const ms = G.evt.mods.slice(-2);
+    if (!(ms[0].f > 0.9 && ms[0].f < 1) || ms[1].f !== 1.05) ng(`悪い出来事の傷が浅くならない、またはよい出来事まで変わる（${ms[0].f}・${ms[1].f}）`);
+  }
+  // 幹部：育成が高いほど伸び、統率と人望が高いほどやる気が高く落ち着く
+  {
+    const grow = lv => { const { G } = make(lv); const list = E.ksKanbuList(); const s0 = list.reduce((a, p) => a + E.ksKanbuAvg(p), 0); const m0 = list.reduce((a, p) => a + p.mot, 0); for (let i = 0; i < 12; i++) step(); const l2 = E.ksKanbuList().filter(p => list.includes(p)); return { g: l2.reduce((a, p) => a + E.ksKanbuAvg(p), 0) / Math.max(1, l2.length) - s0 / list.length, mot: l2.reduce((a, p) => a + p.mot, 0) / Math.max(1, l2.length) }; };
+    const gl = grow(25), gh = grow(85);
+    if (!(gh.g > gl.g)) ng(`育成が高いのに、幹部が伸びない（${gl.g.toFixed(2)} → ${gh.g.toFixed(2)}）`);
+    if (!(gh.mot > gl.mot)) ng(`統率・人望が高いのに、幹部のやる気が上がらない（${gl.mot.toFixed(1)} → ${gh.mot.toFixed(1)}）`);
+    if (verbose) console.log(`  幹部：1年の伸び ${gl.g.toFixed(2)} → ${gh.g.toFixed(2)}・やる気 ${gl.mot.toFixed(1)} → ${gh.mot.toFixed(1)}`);
+  }
+  // 会長のときは、社内の日々のこと（inner）が6割になる。外のこと（金利）はそのまま
+  {
+    const ab = Object.fromEntries(AB.map(k => [k, 90]));
+    const q = E.ksCeoTraitCalc(ab, 'quit', 'pres'), qc = E.ksCeoTraitCalc(ab, 'quit', 'chair');
+    if (!(Math.abs((1 - qc) / (1 - q) - 0.6) < 1e-6)) ng('会長のとき、離職の効き目が6割にならない');
+    if (E.ksCeoTraitCalc(ab, 'rate', 'pres') !== E.ksCeoTraitCalc(ab, 'rate', 'chair')) ng('会長のとき、金利の効き目まで変わる');
+  }
+  // 経歴のひな形：能力の合計はどれも660。就任のときに選ぶと、その能力と年齢になる
+  for (const [id, B] of Object.entries(E.KS_CEO_BG)) { const t = AB.reduce((a, k) => a + B.ab[k], 0); if (t !== 660) ng(`経歴「${B.n}」の能力の合計が660でない（${t}）`); }
+  {
+    start('ret', 72);
+    const P = E.ksCeoSetup({ bg: 'genba' });
+    if (P.ab.exec !== 74 || P.age0 !== 57 || P.bg !== 'genba') ng('経歴「現場のたたき上げ」を選んでも、能力と年齢がそうならない');
+    const P2 = E.ksCeoSetup({ ab: Object.fromEntries(AB.map(k => [k, 99])), age: 45 });
+    if (P2.ab.plan !== 99 || P2.age0 !== 45 || P2.bg !== 'custom') ng('自分で決めた能力が入らない');
+    checks('就任のときの能力');
+  }
+  // 持株会社：子会社には「子会社に届く強さ」の分だけ届く
+  {
+    E.ksNewGameCustom({ units: [{ type: E.KS_LEGACY_TYPE.mfg, sc: 3 }, { type: E.KS_LEGACY_TYPE.ret, sc: 2 }], coName: '株式会社テスト', ceo: 'テスト 太郎', cond: 'normal', seed: 73, custom: { form: 'hd' } });
+    const H = api.G, P = E.ksCeoEnsure();
+    for (const k of AB) P.ab[k] = 85;
+    step(); if (P.ev.pend) E.ksCeoEvChoose(0);
+    const sub = E.ksCSubs(H).find(x => x.st);
+    const q = sub ? E.ksWith(sub.st, () => E.ksHrF(null, 'quit')) : 1;
+    const qa = sub && sub.st.ceoAb ? sub.st.ceoAb.quit : 1;
+    const full = E.ksCeoTraitCalc(P.ab, 'quit', 'pres');
+    if (!(qa < 1 && qa > full)) ng(`子会社に、離職の効き目が弱めて届いていない（${qa}・親会社 ${full}）`);
+    if (!(sub && sub.st.ceoF > 1)) ng(`子会社の需要に、社長の能力が届いていない（${sub && sub.st.ceoF}）`);
+    if (verbose) console.log(`  子会社：離職 ×${q.toFixed(3)}（能力の分 ×${qa}）・需要 ×${sub && sub.st.ceoF}`);
+    checks('持株会社で能力が子会社に届く');
+  }
+  console.log(`能力の効き目：需要 ×${lo.adj.toFixed(3)}（能力25）→ ×${hi.adj.toFixed(3)}（85）・離職 ×${(lo.quit / mid.quit).toFixed(2)} → ×${(hi.quit / mid.quit).toFixed(2)}・金利 ${lo.rate}% → ${hi.rate}%・満足度 ${lo.es} → +${hi.es}`);
 }
 
 /* 6. 何年進めても崩れない（ふつうの遊び方：動き方を替え、一手を打ち、出来事に答える） */
