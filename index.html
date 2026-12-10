@@ -50755,14 +50755,16 @@ function ksCeoAdopt(c) {
 }
 
 /* ---------- 社長の一手（その場の打ち手） ---------- */
-const ksCeoAmt = (rate, lo, hi) => niceAmount(clamp(ksCeoSales() * rate, lo, hi));
+/* 年商に応じた金額。下限は、小さな会社では年商の0.3%まで下げる（小さな会社に重すぎないように） */
+const ksCeoYen = v => (v >= 1e6 ? niceAmount(v) : Math.max(1e4, roundTo(v, 1e4))); // 100万円より下は1万円単位（niceAmount は100万円が下限なので）
+const ksCeoAmt = (rate, lo, hi) => { const s = ksCeoSales(); return ksCeoYen(clamp(s * rate, Math.min(lo, Math.max(5e4, s * 0.003)), hi)); };
 const KS_CEO_MOVE = {
   rally: { n: '全社集会を開く', d: '全員を集めて、会社の方針と数字を自分の言葉で話す。半年ほど従業員満足度が上がり、幹部のやる気も上がる', cd: 12, acct: 'fukuri', w: { pres: 0.5, lead: 0.3, trust: 0.2 },
-    cost: () => niceAmount(Math.max(10e4, ksCeoHead() * 3000)),
+    cost: () => ksCeoYen(Math.max(10e4, ksCeoHead() * 3000)),
     run: f => { const v = Math.round(3 * f * 10) / 10; ksCeoMod('es', v, 6, '全社集会'); ksCeoKanbuAll(p => { p.mot = clamp(p.mot + 2, 5, 95); }); return `全社集会を開きました。満足度の目標が半年のあいだ+${v}。「社長の話を初めて直接聞いた」という声が上がっています`; } },
   camp: { n: '幹部合宿をする', d: '課長から上の幹部と1泊2日で、会社の先を話し合う。幹部のやる気が上がり、半年のあいだ力が伸びやすくなる', cd: 12, acct: 'recruit', w: { coach: 0.5, lead: 0.5 },
     can: () => (typeof ksKanbuList === 'function' && ksKanbuList().length >= 3 ? null : '幹部が3人より少ない'),
-    cost: () => niceAmount(Math.max(30e4, (typeof ksKanbuList === 'function' ? ksKanbuList().length : 0) * 8e4)),
+    cost: () => ksCeoYen(Math.max(30e4, (typeof ksKanbuList === 'function' ? ksKanbuList().length : 0) * 8e4)),
     run: f => { const v = Math.round(5 * f); ksCeoKanbuAll(p => { p.mot = clamp(p.mot + v, 5, 95); p.boostM = Math.max(p.boostM || 0, G.m + 6); }); return `幹部合宿をしました。幹部のやる気が+${v}。半年のあいだ、力が伸びやすくなります`; } },
   thanks: { n: '取引先への感謝の会', d: '大事な取引先（お客さま）を招いて、日ごろの礼を言う。半年のあいだ需要が少し増え、銀行との関係もよくなる', cd: 12, acct: 'ads', w: { nego: 0.4, trust: 0.4, pres: 0.2 },
     cost: () => ksCeoAmt(0.001, 50e4, 2000e4),
@@ -50817,8 +50819,11 @@ const KS_CEO_EV = {};
 function ksCeoDem(f, months, scope, ctx = {}) {
   const pickOf = all => { if (scope === 'u') { const u = ctx.u && all.find(x => x.id === ctx.u); return u ? [u] : all.slice(0, 1); } const b = all.filter(u => KS_B2B.includes(ksS(u).eng)), c = all.filter(u => !KS_B2B.includes(ksS(u).eng)); return scope === 'b2b' && b.length ? b : scope === 'b2c' && c.length ? c : all; };
   const mine = ksActiveUnits();
+  const subsDo = () => { let n = 0; if (typeof ksCSubs === 'function') for (const x of ksCSubs(G)) if (x.st && (!ctx.sub || scope !== 'one' || x.id === ctx.sub)) ksWith(x.st, () => { for (const u of ksActiveUnits()) { ksEvtMod(u, 'demand', f, months); n++; } }); return n; };
+  if (scope === 'sub' || scope === 'one') { subsDo(); const x = scope === 'one' && ctx.sub ? ksSubById(ctx.sub, G) : null; return x ? x.name : '子会社の事業'; }
+  if (scope === 'grp') { for (const u of mine) ksEvtMod(u, 'demand', f, months); subsDo(); return 'グループのすべての事業'; }
   if (mine.length) { const list = pickOf(mine); for (const u of list) ksEvtMod(u, 'demand', f, months); return scope === 'u' && list[0] ? ksUName(list[0]) : scope === 'b2b' ? '取引先相手の事業' : scope === 'b2c' ? 'お客さま相手の事業' : 'すべての事業'; }
-  if (typeof ksCSubs === 'function') for (const x of ksCSubs(G)) if (x.st) ksWith(x.st, () => { for (const u of ksActiveUnits()) ksEvtMod(u, 'demand', f, months); });
+  subsDo();
   return '子会社の事業';
 }
 /* 結果の項目を当てはめる。戻り値：画面に出す変化の並び [見出し, 数字 or null, よい変化か] */
@@ -50827,6 +50832,10 @@ function ksCeoFx(fx, ctx) {
   if (!fx) return out;
   if (fx.cost) { const [acct, rate, lo, hi, mul] = fx.cost; const amt = Math.min(Math.max(0, ksB('cash')), Math.round(ksCeoAmt(rate, lo, hi) * (mul || 1))); if (amt > 0) { ksPayCash(acct, amt, 'evt'); out.push([`費用（${KS_ACCT[acct].n}）`, -amt, false, 'yen']); } }
   if (fx.dem) { const [f, months, scope] = fx.dem; const n = ksCeoDem(f, months, scope || 'all', ctx); out.push([`${n}の需要（${months}か月）`, Math.round((f - 1) * 1000) / 10, f >= 1, 'pct']); }
+  if (fx.inc) { const [rate, lo, hi] = fx.inc; const amt = ksCeoAmt(rate, lo, hi); if (amt > 0) { ksPost('evtInc', [['cash', amt, 0], ['miscInc', 0, amt]], { u: 'HQ', cf: 'other', desc: `${KS_CEO_EV[(G.ceoP.ev.pend || {}).id] ? KS_CEO_EV[G.ceoP.ev.pend.id].t : '社長の出来事'}の収入` }); out.push(['収入（雑収入）', amt, true, 'yen']); } }
+  if (fx.sScore && P.succ) { const S = P.succ, v = fx.sScore; S.score = clamp(S.score + v, S.base - 10, S.base + 14); out.push([`社長（${S.name}）の采配`, v, v > 0]); }
+  if (fx.sRel && P.succ) { P.succ.rel = clamp(P.succ.rel + fx.sRel, 0, 100); out.push([`社長（${P.succ.name}）との関係`, fx.sRel, fx.sRel > 0]); }
+  if (fx.hon && !(P.honors || []).some(h => h.n === fx.hon)) { (P.honors = P.honors || []).push({ m: G.m, n: fx.hon }); if (typeof ksHistAdd === 'function') ksHistAdd('note', `${P.name}：${fx.hon}`, ''); out.push([fx.hon, null, true]); }
   if (fx.es && G.hr) { G.hr.es = clamp(G.hr.es + fx.es, 5, 95); out.push(['従業員満足度', fx.es, fx.es > 0]); }
   if (fx.esM) { const [v, months, n] = fx.esM; ksCeoMod('es', v, months, n); out.push([`満足度の目標（${months}か月）`, v, v > 0]); }
   if (fx.trust) { ksCeoTrust(fx.trust); out.push(['取締役会の信任', fx.trust, fx.trust > 0]); }
@@ -50844,7 +50853,7 @@ function ksCeoFx(fx, ctx) {
     if (list.length) out.push([`${who === 'p' ? list[0].name : KS_CEO_KIND[who]}との関係`, v, v > 0]);
   }
   if (fx.ally) { const x = ksCeoPerson(ctx.p); if (x && !x.ally) { x.ally = true; out.push([`${x.name}が味方になる`, null, true]); } }
-  if (fx.out) { const x = ksCeoPerson(ctx.p); if (x) { x.seat = 'out'; x.gone = true; x.goneWhy = fx.out; out.push([`${x.name}は${fx.out}`, null, false]); } }
+  if (fx.out) { const x = ksCeoPerson(ctx.p); if (x) { const kp = x.kid && typeof ksKanbuById === 'function' ? ksKanbuById(x.kid) : null; if (kp) { ksKanbuVacate(kp, null, 0); kp.gone = G.m; kp.log.push([G.m, fx.out]); x.kid = null; } x.seat = 'out'; x.gone = true; x.goneWhy = fx.out; out.push([`${x.name}は${fx.out}`, null, false]); } }
   if (fx.xp) for (const [k, v] of Object.entries(fx.xp)) { const g = v * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, 99); out.push([`社長の${KS_CEO_AB[k][0]}`, Math.round(g * 10) / 10, true]); }
   if (fx.do) { const r = fx.do(ctx); if (r) out.push(r); }
   return out;
@@ -50861,7 +50870,8 @@ function ksCeoEvCtxText(s, ctx) {
   const k = ctx.k && typeof ksKanbuById === 'function' ? ksKanbuById(ctx.k) : null, k2 = ctx.k2 && typeof ksKanbuById === 'function' ? ksKanbuById(ctx.k2) : null;
   const p = ctx.p ? ksCeoPerson(ctx.p) : null;
   const call = G.ceoP && G.ceoP.post === 'chair';
-  return String(typeof s === 'function' ? s(ctx) : s).replace(/社長、/g, call ? '会長、' : '社長、').replace(/\{u\}/g, u ? ksUName(u) : '主力の事業').replace(/\{k\}/g, k ? k.name : '幹部').replace(/\{k2\}/g, k2 ? k2.name : '別の幹部').replace(/\{p\}/g, p ? p.name : '同期').replace(/\{amt\}/g, ctx.amt ? fmtYen(ctx.amt) : '');
+  return String(typeof s === 'function' ? s(ctx) : s).replace(/社長、/g, call ? '会長、' : '社長、').replace(/\{u\}/g, u ? ksUName(u) : '主力の事業').replace(/\{k\}/g, k ? k.name : '幹部').replace(/\{k2\}/g, k2 ? k2.name : '別の幹部').replace(/\{p\}/g, p ? p.name : '同期').replace(/\{amt\}/g, ctx.amt ? fmtYen(ctx.amt) : '')
+    .replace(/\{succ\}/g, G.ceoP && G.ceoP.succ ? G.ceoP.succ.name : '社長').replace(/\{sub\}/g, ctx.sub && typeof ksSubById === 'function' && ksSubById(ctx.sub, G) ? ksSubById(ctx.sub, G).name : '子会社').replace(/\{co\}/g, G.coName);
 }
 /* 起きうる出来事（条件を満たし、前に起きてから間があいているもの） */
 function ksCeoEvEligible(id) {
@@ -50888,7 +50898,7 @@ function ksCeoEvMonth() {
   P.ev.pend = null; // 答えなかった出来事は流れる
   // 決まった時期・状態で起きるもの
   for (const id of ['shoshin', 'kainin', 'shunto']) if (KS_CEO_EV[id] && KS_CEO_EV[id].force && KS_CEO_EV[id].force() && ksCeoEvEligible(id) && ksCeoEvStart(id)) return;
-  if (G.m - P.ev.last < 2 || !chance2(0.24)) return;
+  if (G.m - P.ev.last < 2 || !chance2(0.3)) return;
   const pool = Object.keys(KS_CEO_EV).filter(id => !KS_CEO_EV[id].force && ksCeoEvEligible(id));
   if (!pool.length) return;
   let r = rand2() * sum(pool, id => KS_CEO_EV[id].w || 1);
@@ -50931,8 +50941,8 @@ Object.assign(KS_CEO_EV, {
     ctx: () => ({ pay: Math.round(ksPayrollEstimate().total * 12) }),
     d: ctx => `社長、社員の代表から、賃上げの要求が出ました。従業員満足度は${fmtNum(G.hr.es, 0)}点です。人件費は年に${fmtYen(ctx.pay)}（売上の${fmtNum(ctx.pay / Math.max(1, ksAnnualSales()) * 100, 0)}%）。人件費の多い会社ほど、ベア（基本給の引き上げ）は毎年の利益に響きます。`,
     ch: [
-      { l: ctx => `一時金（特別賞与）で応える（一度だけ ${fmtYen(niceAmount(ctx.pay * 0.0125))}）`, ok: { t: '今回は一時金で応えました。職場の空気は、少し明るくなりました。', esM: [2, 12, '特別賞与'], do: ctx => { const amt = niceAmount(ctx.pay * 0.0125); if (amt > 0) ksPayCash('salary', Math.min(amt, Math.max(0, ksB('cash'))), 'evt'); return ['特別賞与（給料手当）', -amt, false, 'yen']; } } },
-      { l: ctx => `ベア0.5%で応じる（人件費が毎年 ${fmtYen(niceAmount(ctx.pay * 0.005))} 増える）`, ok: { t: 'ベアで応じました。人件費は毎年増えますが、「この会社で長く働こう」という声が聞こえます。', wage: 1.005, esM: [2.5, 24, 'ベアに応じた'] } },
+      { l: ctx => `一時金（特別賞与）で応える（一度だけ ${fmtYen(ksCeoYen(ctx.pay * 0.0125))}）`, ok: { t: '今回は一時金で応えました。職場の空気は、少し明るくなりました。', esM: [2, 12, '特別賞与'], do: ctx => { const amt = ksCeoYen(ctx.pay * 0.0125); if (amt > 0) ksPayCash('salary', Math.min(amt, Math.max(0, ksB('cash'))), 'evt'); return ['特別賞与（給料手当）', -amt, false, 'yen']; } } },
+      { l: ctx => `ベア0.5%で応じる（人件費が毎年 ${fmtYen(ksCeoYen(ctx.pay * 0.005))} 増える）`, ok: { t: 'ベアで応じました。人件費は毎年増えますが、「この会社で長く働こう」という声が聞こえます。', wage: 1.005, esM: [2.5, 24, 'ベアに応じた'] } },
       { l: '今回は見送る', ck: { pres: 0.4, trust: 0.3, guts: 0.3 }, df: 52,
         ok: { t: '苦しい事情を自分の言葉で説明し、次の約束をして、理解を得ました。', esM: [-1, 12, '賃上げの見送り'] }, ng: { t: '説明は受け入れられず、職場に不満が広がりました。辞める人も出ています。', esM: [-4, 12, '賃上げの見送り'], dem: [0.99, 3, 'all'] } },
     ] },
@@ -51481,9 +51491,722 @@ function ksCeoAlerts() {
 if (typeof HELP_K !== 'undefined') HELP_K.push(['社長の手帳', `<p>「経営」の「社長の手帳」は、社長本人の画面です。</p>
   <ul><li><b>社長の時間</b>：毎月の時間の使い方を2つ選びます（現場を回る・トップ営業・銀行と会う・幹部と語る・取締役への根回し・社外に出る・机で考える・休む）。効き目は、社長の能力が高いほど大きくなります。動くほど疲れがたまり、90を超えると倒れます。</li>
   <li><b>社長の一手</b>：全社集会・幹部合宿・取引先への感謝の会・社長メッセージ・銀行への決算説明・同期と飲む・人間ドック。費用と、次にできるまでの間隔があります。</li>
-  <li><b>社長の出来事</b>：数か月に一度、社長が自分で決める場面が来ます（賃上げの交渉・中心の社員の退職・幹部の対立・横領の発覚・トップ会談・競合の値下げ・不具合・取材・協賛の依頼…）。選択肢ごとに、判定に使う能力と、うまくいく見込みが出ます。</li>
+  <li><b>社長の出来事</b>：数か月に一度、社長が自分で決める場面が来ます（およそ180種類。賃上げの交渉・中心の社員の退職・幹部の対立・横領の発覚・トップ会談・競合の値下げ・買収の打診・情報の流出・大地震…）。会長になると、社長からの相談・社長との対立・経済団体や叙勲の話など、会長ならではの場面に変わり、持株会社ではグループの社長会や子会社の不振の場面も来ます。選択肢ごとに、判定に使う能力と、うまくいく見込みが出ます。</li>
   <li><b>社長のその先</b>：社長を4年つとめ、取締役会の信任があれば、後継の社長を立てて<b>会長</b>になれます。持株会社（ホールディングス）にすると、<b>ホールディングスの社長・会長</b>（グループCEO）です。評判が高まると、商工会議所の会頭や褒章の話も来ます。</li>
   <li><b>人脈と経歴</b>：「会社で出世する」モードで社長になって引き継ぐと、本人の能力・歩み・実績と、同期・前の社長（会長）・恩師が、そのまま会社に残ります。役員の同期は取締役会で意見を言い、部長級の同期は幹部の名簿に入ります。</li></ul>`]);
+
+/* ---- 34z_kaisha_ceo_ev.js ---- */
+/* =========================================================
+ *  34z_kaisha_ceo_ev.js : 社長・会長の出来事（追加分の書き方と、社長の立場・どちらでも起きるもの）
+ *   書き方：ksCeoEvDef(id, 題, 話し手, 説明, [選択肢…], 設定)
+ *     話し手：'banto' 専務・'keiri' 経理・'somu' 総務・'genba' 現場・'out1' 社外取締役（元銀行）・'out2' 社外取締役（弁護士）・'bank' 銀行・'succ' 後継の社長
+ *     選択肢：[見出し, 判定, むずかしさ, 成功の結果, 失敗の結果, 成功の文, 失敗の文]
+ *       判定：'nego.5 pres.3 trust.2'（社長の能力と重み。合計1）。空なら判定なし
+ *       結果（空白で区切る）：
+ *         cost=科目/売上に対する割合/下限（万円）/上限（万円）[/倍率]   inc=割合/下限/上限（雑収入）
+ *         dem=倍率/月数[/対象 all・b2b・b2c・u・sub・grp・one]   es=満足度   esM=上乗せ/月数/名前
+ *         trust=信任  rep=評判  fat=疲れ  bank=銀行との関係  mot=幹部のやる気  wage=給与の倍率
+ *         nbd=倍率/月数（新規事業の種）  xp.能力=伸び  rel=相手/値（doki・pred・boss・mentor・p）  ally  out=理由
+ *         motK=k/値[/k2/値]  boost=k/月数  sScore=後継の社長の采配  sRel=後継の社長との関係  hon=栄誉の名前
+ *     設定：{ only: 'pres' 社長のとき・'chair' 会長のとき・'hd' 持株会社のとき, need: 'u'・'b2b'・'b2c'・'k'・'kk'・'sub'・'subs2'・'doki'・'listed'・'head20'・'big',
+ *             cd: 次に起きるまでの月数, w: 起きやすさ, once: 一度だけ, cond: 追加の条件 }
+ *   文の中の {u} 事業・{k} {k2} 幹部・{p} 人脈の人・{succ} 後継の社長・{sub} 子会社・{co} 会社 は、名前に置き換わる
+ * ========================================================= */
+
+function ksCeoFxS(s) {
+  const o = {};
+  if (!s) return o;
+  const num = v => +v;
+  for (const tok of String(s).trim().split(/\s+/)) {
+    let m;
+    if ((m = tok.match(/^cost=([a-zA-Z]+)\/([\d.e]+)\/([\d.e]+)\/([\d.e]+)(?:\/([\d.]+))?$/))) o.cost = [m[1], num(m[2]), num(m[3]) * 1e4, num(m[4]) * 1e4].concat(m[5] ? [num(m[5])] : []);
+    else if ((m = tok.match(/^inc=([\d.e]+)\/([\d.e]+)\/([\d.e]+)$/))) o.inc = [num(m[1]), num(m[2]) * 1e4, num(m[3]) * 1e4];
+    else if ((m = tok.match(/^dem=([\d.]+)\/(\d+)(?:\/([a-z0-9]+))?$/))) o.dem = [num(m[1]), num(m[2]), m[3] || 'all'];
+    else if ((m = tok.match(/^esM=(-?[\d.]+)\/(\d+)\/(.+)$/))) o.esM = [num(m[1]), num(m[2]), m[3]];
+    else if ((m = tok.match(/^nbd=([\d.]+)\/(\d+)$/))) o.nbd = [num(m[1]), num(m[2])];
+    else if ((m = tok.match(/^xp\.([a-z]+)=([\d.]+)$/))) (o.xp = o.xp || {})[m[1]] = num(m[2]);
+    else if ((m = tok.match(/^rel=([a-z]+)\/(-?[\d.]+)$/))) (o.rel = o.rel || []).push([m[1], num(m[2])]);
+    else if ((m = tok.match(/^motK=([a-z0-9]+)\/(-?[\d.]+)(?:\/([a-z0-9]+)\/(-?[\d.]+))?$/))) o.motK = [[m[1], num(m[2])]].concat(m[3] ? [[m[3], num(m[4])]] : []);
+    else if ((m = tok.match(/^boost=([a-z0-9]+)\/(\d+)$/))) o.boost = [m[1], num(m[2])];
+    else if ((m = tok.match(/^out=(.+)$/))) o.out = m[1];
+    else if ((m = tok.match(/^hon=(.+)$/))) o.hon = m[1];
+    else if (tok === 'ally') o.ally = true;
+    else if ((m = tok.match(/^(es|trust|rep|fat|bank|mot|wage|sScore|sRel)=(-?[\d.]+)$/))) o[m[1]] = num(m[2]);
+    else throw new Error(`社長の出来事の結果の書き方がおかしい：${tok}`);
+  }
+  return o;
+}
+function ksCeoCkS(s) {
+  const o = {};
+  for (const tok of String(s).trim().split(/\s+/)) {
+    const m = tok.match(/^([a-z]+)([\d.]+)$/);
+    if (!m) throw new Error(`社長の出来事の判定の書き方がおかしい：${tok}`);
+    o[m[1]] = +m[2];
+  }
+  return o;
+}
+/* その種類の事業があるか（自分の事業がない持株会社では、子会社の事業を見る） */
+function ksCeoHasU(f) {
+  const mine = ksActiveUnits();
+  if (mine.length) return mine.some(f);
+  return typeof ksCSubs === 'function' && ksCSubs(G).some(x => x.st && ksWith(x.st, () => ksActiveUnits().some(f)));
+}
+/* 設定の need から、起きる条件と、文に入れる名前（ctx）をつくる */
+const KS_CEO_NEED = {
+  u: { ok: () => ksActiveUnits().length > 0, ctx: () => ({ u: ksCeoPickU() }) },
+  b2b: { ok: () => ksCeoHasU(u => KS_B2B.includes(ksS(u).eng)), ctx: () => ({ u: ksCeoPickU(u => KS_B2B.includes(ksS(u).eng)) }) },
+  b2c: { ok: () => ksCeoHasU(u => !KS_B2B.includes(ksS(u).eng)), ctx: () => ({ u: ksCeoPickU(u => !KS_B2B.includes(ksS(u).eng)) }) },
+  k: { ok: () => ksCeoPosted().length >= 1, ctx: () => ({ k: pick2(ksCeoPosted()).id }) },
+  kk: { ok: () => ksCeoPosted().length >= 2, ctx: () => { const l = ksCeoPosted(); const a = pick2(l); return { k: a.id, k2: pick2(l.filter(p => p !== a)).id }; } },
+  sub: { ok: () => typeof ksCSubs === 'function' && ksCSubs(G).some(x => x.st), ctx: () => ({ sub: pick2(ksCSubs(G).filter(x => x.st)).id }) },
+  subs2: { ok: () => typeof ksCSubs === 'function' && ksCSubs(G).filter(x => x.st).length >= 2, ctx: () => ({ sub: pick2(ksCSubs(G).filter(x => x.st)).id }) },
+  doki: { ok: () => ksCeoPeople('doki').length > 0, ctx: () => ({ p: pick2(ksCeoPeople('doki')).id }) },
+  listed: { ok: () => typeof ksListed === 'function' && ksListed(), ctx: () => ({}) },
+  head20: { ok: () => ksCeoHead() >= 20, ctx: () => ({}) },
+  big: { ok: () => ksCeoSales() >= 10e8, ctx: () => ({}) },
+};
+function ksCeoEvDef(id, t, who, d, chs, o = {}) {
+  if (KS_CEO_EV[id]) throw new Error(`社長の出来事の id が重なっている：${id}`);
+  const needs = [].concat(o.need || []);
+  const only = o.only;
+  const ev = {
+    t, d, w: o.w || 1, cd: o.cd || 24, once: !!o.once,
+    who: who === 'succ' ? () => ({ succ: true }) : who === 'p' ? ctx => ({ pid: ctx.p }) : who,
+    cond: () => (only !== 'pres' || G.ceoP.post !== 'chair') && (only !== 'chair' || (G.ceoP.post === 'chair' && !!G.ceoP.succ)) && (only !== 'hd' || ksCeoIsHD())
+      && needs.every(n => KS_CEO_NEED[n].ok()) && (!o.cond || !!o.cond()),
+    ctx: needs.length ? () => Object.assign({}, ...needs.map(n => KS_CEO_NEED[n].ctx())) : undefined,
+    ch: chs.map(([l, ck, df, okS, ngS, t1, t2]) => {
+      const c = { l, ok: Object.assign({ t: t1 }, ksCeoFxS(okS)) };
+      if (ck) { c.ck = ksCeoCkS(ck); c.df = df; c.ng = Object.assign({ t: t2 }, ksCeoFxS(ngS)); }
+      return c;
+    }),
+  };
+  if (only) ev.only = only;
+  if (needs.length) ev.need = needs;
+  KS_CEO_EV[id] = ev;
+}
+
+/* ===== 社長のとき ===== */
+ksCeoEvDef('p_kessanmise', '決算の数字の見せ方', 'keiri', '社長、今期の決算で、取引先の売掛金の一部が回収できないかもしれません。いま引当金を厚く積めば利益は減りますが、来期に響きません。', [
+  ['厚く積んで、来期に備える', 'anal.6 guts.4', 44, 'trust=3 bank=2', 'trust=-1', '保守的な決算に、銀行も社外取締役も安心していました。', '利益が減りすぎて、取締役会で理由を問われました。'],
+  ['いまの見込みのまま、最小限にする', '', 0, 'trust=-1', '', '今期の利益はきれいに出ました。来期のことは来期です。'],
+], { only: 'pres' });
+ksCeoEvDef('p_yosan', '来期の予算の目標', 'banto', '社長、来期の予算の目標をどうしますか。現場は「今年並みで」と言い、銀行は「成長の絵を」と言っています。', [
+  ['高めの目標を掲げ、自分の言葉で説明する', 'pres.5 lead.3 plan.2', 48, 'esM=1.5/6/高い目標への挑戦 bank=3 trust=2', 'esM=-2/6/高すぎる目標', '現場も「やってみよう」という空気になりました。', '現場は「また無理な数字を」と冷めています。'],
+  ['今年並みで、着実に積む', '', 0, 'esM=0.5/6/無理のない予算', '', '現場は安心して、来期の準備に入りました。'],
+], { only: 'pres', cd: 11 });
+ksCeoEvDef('p_heisa', '不採算の拠点を閉じるか', 'banto', '社長、{u}のうち、ある拠点が三年続けて赤字です。地元の常連のお客さまもいます。', [
+  ['閉じて、社員はほかの拠点に移す', 'trust.5 lead.5', 46, 'dem=0.99/6/u esM=-1/6/拠点の閉鎖 rep=-1', 'dem=0.97/6/u esM=-3/6/拠点の閉鎖 rep=-3', '社員の行き先を一人ずつ決め、混乱なく閉じました。', '地元で「見捨てた」と言われ、社員も動揺しました。'],
+  ['もう一年だけ様子を見る', '', 0, 'cost=misc/.0005/30/1500', '', '赤字は続いていますが、立て直しの手を考えます。'],
+], { only: 'pres', need: 'u' });
+ksCeoEvDef('p_shinkyoten', '新しい拠点の話', 'banto', '社長、となり町の駅前に、空き物件が出ました。{u}を広げる好機だと、現場が言っています。', [
+  ['自分で見に行き、出すかどうか決める', 'anal.5 plan.5', 46, 'dem=1.03/18/u cost=fees/.0006/50/3000', 'cost=fees/.0006/50/3000', '駅前の拠点は、思った以上に人が入りました。', '出してはみたものの、客足はいまひとつです。'],
+  ['いまは本業を固める', '', 0, '', '', '物件は、ほかの会社が借りました。'],
+], { only: 'pres', need: 'u' });
+ksCeoEvDef('p_nesage', '大口顧客の値下げの要求', 'banto', '社長、いちばんの大口の取引先の社長から、「来期の値段を三パーセント下げてほしい」と直接の電話がありました。', [
+  ['自分で出向き、値下げの代わりに長い約束を取る', 'nego.6 trust.4', 50, 'dem=1.02/12/b2b', 'dem=0.98/12/b2b', '値段は据え置き、取引の量を増やす約束になりました。', '話はこじれ、取引の一部を他社に回されました。'],
+  ['要求をのむ', '', 0, 'dem=0.985/12/b2b', '', '取引先は喜びましたが、利益は薄くなります。'],
+], { only: 'pres', need: 'b2b' });
+ksCeoEvDef('p_shiire', '仕入先の値上げ', 'keiri', '社長、主な仕入先から、材料の値段を一割上げたいと言ってきました。', [
+  ['仕入先の社長と会い、段階的な値上げで折り合う', 'nego.6 anal.4', 46, 'dem=1.005/6/all', 'dem=0.98/6/all', '半年かけて上げることで合意し、こちらも値段を見直す時間ができました。', '値上げはそのまま通りました。'],
+  ['別の仕入先を探させる', 'anal.5 exec.5', 48, 'cost=fees/.0005/30/1500', 'cost=fees/.0005/30/1500 dem=0.98/6/all', '新しい仕入先が見つかり、値上げを避けられました。', '探すのに手間取り、品切れが出ました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_gaichu', '外注先の品質の問題', 'genba', '社長、外注先から届く部品の不良が増えています。長い付き合いの会社です。', [
+  ['外注先に技術者を送り、一緒に直す', 'tech.5 lead.3 trust.2', 44, 'dem=1.01/12/all cost=fees/.0005/30/1500', 'cost=fees/.0005/30/1500', '外注先の品質が上がり、「育ててもらった」と感謝されました。', '人を送りましたが、なかなか直りません。'],
+  ['外注先を替える', '', 0, 'cost=fees/.0003/20/1000', '', '新しい外注先に切り替えました。古い付き合いは終わりました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_hitode', '人手不足で注文を断るか', 'genba', '社長、人が足りず、{u}で受けた注文をこなしきれそうにありません。', [
+  ['仕事を選び、利益の大きい注文を優先する', 'anal.5 plan.5', 44, 'dem=0.99/6/u esM=1/6/無理な注文を断った', 'dem=0.97/6/u', '現場は落ち着き、利益はかえって増えました。', '断り方がまずく、大事な客を怒らせました。'],
+  ['全部受けて、残業でこなす', '', 0, 'dem=1.02/6/u esM=-2/6/人手不足の残業', '', '注文はこなしましたが、現場はへとへとです。'],
+], { only: 'pres', need: 'u' });
+ksCeoEvDef('p_shinsotsu', '新卒採用の方針', 'somu', '社長、来年の新卒採用の方針を決めてください。人は欲しいのですが、育てる手が足りません。', [
+  ['自ら大学を回り、会社の夢を語る', 'pres.6 trust.4', 46, 'cost=recruit/.0006/50/2000 esM=1.5/12/新しい仲間 rep=2', 'cost=recruit/.0006/50/2000', '社長の話に心を動かされた学生が、何人も入社を決めました。', '学生の反応は、いまひとつでした。'],
+  ['経験者の中途採用を中心にする', '', 0, 'cost=recruit/.0004/30/1500', '', 'すぐに戦力になる人が入ってきました。'],
+], { only: 'pres', need: 'head20', cd: 11 });
+ksCeoEvDef('p_seishain', '派遣社員を正社員に', 'somu', '社長、長く働いている派遣社員の何人かを、正社員にしてはどうかという声が出ています。', [
+  ['正社員にする', '', 0, 'wage=1.003 esM=2.5/18/正社員への登用', '', '登用された人たちは、目の色を変えて働いています。'],
+  ['一人ずつ面談して、本当に必要な人だけにする', 'trust.5 anal.5', 40, 'wage=1.001 esM=1.5/12/正社員への登用', 'esM=-1/6/登用の選別', '納得のいく形で、何人かを登用しました。', '選ばれなかった人が、不満を持っています。'],
+], { only: 'pres', need: 'head20' });
+ksCeoEvDef('p_shukyu3', '週休三日の提案', 'somu', '社長、若手から、週休三日の働き方を試したいという提案が来ています。', [
+  ['一つの部署で試す', 'plan.5 lead.5', 46, 'esM=2/12/週休三日の試行 rep=2', 'dem=0.99/6/all esM=-1/6/試行の混乱', '仕事の進め方が見直され、成果も落ちませんでした。採用の応募も増えています。', '仕事が回らなくなり、試行はやめることになりました。'],
+  ['まだ早い', '', 0, 'es=-1', '', '若手は少しがっかりしています。'],
+], { only: 'pres', need: 'head20', once: true });
+ksCeoEvDef('p_zaitaku', '在宅勤務の制度', 'somu', '社長、事務の仕事を中心に、週二日の在宅勤務を認めてほしいという声が強まっています。', [
+  ['制度にして、仕事の成果で見る', 'plan.5 lead.5', 42, 'esM=2/12/在宅勤務 cost=supplies/.0004/30/1500', 'esM=-1/6/在宅勤務の混乱 cost=supplies/.0004/30/1500', '通勤の負担が減り、辞める人も減りました。', 'やり取りが滞り、現場から不満が出ました。'],
+  ['いまのまま', '', 0, 'es=-1', '', '事務の社員は、少しがっかりしています。'],
+], { only: 'pres', need: 'head20', once: true });
+ksCeoEvDef('p_seika', '給与を成果で決める制度', 'somu', '社長、年功で上がる給与を、成果で決める仕組みに変える案があります。', [
+  ['社員と話し合いながら、段階的に変える', 'trust.4 pres.3 plan.3', 50, 'esM=1.5/12/成果で報いる給与 dem=1.01/12/all', 'esM=-3/12/給与制度への不安', '若手のやる気が上がり、数字にも表れてきました。', '古参の社員の不安が広がりました。'],
+  ['見送る', '', 0, '', '', 'いまの制度を続けます。'],
+], { only: 'pres', need: 'head20', once: true });
+ksCeoEvDef('p_joseiyakuin', '女性の役員の登用', 'out2', '社長、取締役会に女性が一人もいません。投資家や取引先からも聞かれます。', [
+  ['社内の部長から、力のある人を登用する', 'lead.5 coach.5', 40, 'trust=3 rep=3 esM=1/12/女性の役員の登用', 'trust=-1', '登用された役員は、新しい視点を取締役会に持ち込みました。', '急な登用に、社内からとまどいの声が出ました。'],
+  ['社外取締役に迎える', '', 0, 'trust=2 rep=2 cost=fees/.0003/30/800', '', '経験豊かな経営者を、社外取締役に迎えました。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('p_gaikokujin', '外国人の人材の採用', 'somu', '社長、人手不足の解消に、海外から人を採ってはどうかという話が出ています。', [
+  ['住まいと日本語の勉強まで、会社が支える', 'plan.5 trust.5', 44, 'cost=recruit/.0008/50/3000 esM=1/12/多様な仲間 dem=1.01/12/all', 'cost=recruit/.0008/50/3000', '海外から来た社員は、すぐに現場の力になりました。', '受け入れの準備が追いつかず、何人かが帰国しました。'],
+  ['いまは国内で探す', '', 0, '', '', '国内での採用を続けます。'],
+], { only: 'pres', need: 'head20' });
+ksCeoEvDef('p_mochikabu', '社員の持株会', 'keiri', '社長、社員が自社の株を少しずつ買える「持株会」をつくってはどうでしょう。', [
+  ['奨励金をつけて、つくる', '', 0, 'cost=fukuri/.0003/20/1000 esM=1.5/24/社員持株会', '', '社員が「自分の会社」という気持ちを持つようになりました。'],
+  ['見送る', '', 0, '', '', 'いまは見送りました。'],
+], { only: 'pres', once: true, need: 'head20' });
+ksCeoEvDef('p_kessanshoyo', '決算賞与を出すか', 'keiri', '社長、今期は利益が出そうです。社員に決算賞与を出してはどうかという声があります。', [
+  ['出す', '', 0, 'cost=salary/.002/50/8000 esM=3/12/決算賞与', '', '社員から「がんばったかいがあった」という声が聞こえます。'],
+  ['内部にためて、次の投資に回す', 'pres.6 trust.4', 44, 'esM=-0.5/6/決算賞与の見送り trust=2', 'esM=-2/6/決算賞与の見送り', '社長の説明に、社員も納得しました。', '「もうかっても社員には回らない」という声が出ています。'],
+], { only: 'pres', cd: 11, cond: () => { const L = ksLastFY(); return !!(L && L.pl && L.pl.ord > 0); } });
+ksCeoEvDef('p_kenko', '健康経営の宣言', 'somu', '社長、社員の健康を経営の柱にする「健康経営」を宣言してはどうでしょう。', [
+  ['宣言して、検診と運動を後押しする', '', 0, 'cost=fukuri/.0004/30/1500 esM=1.5/24/健康経営 rep=2', '', '社員の欠勤が減り、採用の場でも話題になりました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('p_harassment', '役員のハラスメントの訴え', 'out2', '社長、内部通報の窓口に、ある役員の部下への言動について訴えが届きました。会社の功労者でもある人です。', [
+  ['外部の弁護士に調べさせ、事実なら処分する', 'guts.6 trust.4', 46, 'cost=fees/.0005/50/1500 esM=2/12/毅然とした対応 trust=3', 'cost=fees/.0005/50/1500 trust=-2', '処分と再発防止を公表し、社内の信頼が高まりました。', '調べは長引き、社内に不安が残りました。'],
+  ['本人に注意して、内々に収める', '', 0, 'esM=-2/12/うやむやの対応', '', '表には出ませんでしたが、社員は見ています。'],
+], { only: 'pres' });
+ksCeoEvDef('p_roei', '顧客の情報の流出', 'genba', '社長、委託先から、お客さまの情報が流出した疑いがあるとの連絡が入りました。', [
+  ['すぐに公表し、自分の口からおわびする', 'guts.5 pres.5', 44, 'cost=fees/.001/50/5000 rep=2 dem=0.99/3/all', 'cost=fees/.001/50/5000 rep=-4 dem=0.97/6/all', '素早い公表と誠実な説明で、騒ぎは早く収まりました。', '説明が後手に回り、批判を浴びました。'],
+  ['事実を確かめてから公表する', 'anal.6 pol.4', 52, 'cost=fees/.0005/30/3000', 'cost=fees/.001/50/5000 rep=-8 dem=0.94/6/all trust=-4', '流出は一部だけと分かり、影響は小さく済みました。', '報道が先に出て、「隠した」と批判されました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_datsutanso', '脱炭素の取り組み', 'banto', '社長、大口の取引先から、温室効果ガスを減らす計画を出してほしいと求められました。', [
+  ['数値の目標を掲げ、設備を入れ替える', 'plan.5 tech.5', 46, 'cost=repairs/.003/100/8000 dem=1.02/24/b2b rep=3', 'cost=repairs/.003/100/8000', '取引先から評価され、新しい取引の話も来ました。', '費用がかさんだ割に、評価はいまひとつでした。'],
+  ['できるところから、少しずつ', '', 0, 'cost=repairs/.0008/30/2000', '', '小さな取り組みを積み上げていきます。'],
+], { only: 'pres' });
+ksCeoEvDef('p_bcp', '大地震への備え', 'somu', '社長、大きな地震が来たときに、事業を続けるための計画（BCP）が古いままです。', [
+  ['予算をつけて、計画と設備を見直す', '', 0, 'cost=repairs/.0015/50/5000 trust=2 bank=2', '', '計画を新しくし、取引先にも説明しました。'],
+  ['いまの計画で十分だ', '', 0, '', '', '計画はそのままです。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('p_kaigai', '海外進出の検討', 'banto', '社長、アジアの国で、うちの商品やサービスを求める声が高まっています。現地に拠点を出す話が出ています。', [
+  ['自ら現地を見て、小さく始める', 'anal.4 guts.3 nego.3', 52, 'cost=travel/.002/100/5000 dem=1.03/24/all nbd=1.15/24 fat=8', 'cost=travel/.002/100/5000 fat=8', '小さな拠点が動き出し、手応えを感じています。', '現地の事情が分からず、始めることができませんでした。'],
+  ['商社と組んで、輸出から始める', '', 0, 'dem=1.01/24/all cost=fees/.0005/30/2000', '', '少しずつ、海外への出荷が始まりました。'],
+  ['いまは国内に集中する', '', 0, '', '', '国内の事業に力を注ぎます。'],
+], { only: 'pres', once: true, need: 'big' });
+ksCeoEvDef('p_baishuteian', '同業の小さな会社の買収の打診', 'bank', '社長、取引のある銀行から、後継ぎのいない同業の小さな会社を買わないかという話が来ました。', [
+  ['相手の社長と会い、条件を詰める', 'nego.5 anal.3 trust.2', 52, 'cost=fees/.004/200/1e4 dem=1.05/24/all esM=-1/6/買収の混乱', 'cost=fees/.0008/50/3000', '相手の社員と顧客を引き継ぎ、事業が一回り大きくなりました。', '条件が折り合わず、話は流れました。'],
+  ['見送る', '', 0, 'bank=-1', '', '銀行には、今回は見送ると伝えました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_urete', '自社を買いたいという話', 'bank', '社長、大手の会社が、{co}を買いたがっているそうです。条件は悪くないと、銀行は言っています。', [
+  ['独立を守ると、はっきり断る', 'guts.6 pres.4', 40, 'esM=2/12/独立を守る trust=2', 'trust=-2', '社員は「社長が会社を守った」と胸をなでおろしました。', '断り方がまずく、取締役の中に不満が残りました。'],
+  ['話だけは聞いておく', '', 0, 'esM=-1/6/身売りのうわさ', '', '社内に、身売りのうわさが流れました。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('p_jojo', '上場の勧め', 'bank', '社長、証券会社が来て、「御社なら株式を上場できる」と勧めてきました。', [
+  ['準備の勉強を始める', '', 0, 'cost=fees/.0005/50/2000 rep=2', '', '上場の準備の流れが分かってきました。「成長」の画面から、本格的に準備を始められます。'],
+  ['まだ早いと断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'pres', once: true, need: 'big', cond: () => !(typeof ksListed === 'function' && ksListed()) });
+ksCeoEvDef('p_shinkiginko', '新しい銀行の売り込み', 'keiri', '社長、これまで取引のなかった大手の銀行が、低い金利での融資を持ちかけてきました。メインバンクは面白くないでしょう。', [
+  ['メインバンクに話し、条件を引き出す', 'nego.6 pol.4', 46, 'bank=5', 'bank=-3', 'メインバンクが金利の見直しに応じました。', 'メインバンクの機嫌を損ねました。'],
+  ['断る', '', 0, 'bank=1', '', 'いまの付き合いを大事にしました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_hosho', '社長の個人保証を外す交渉', 'keiri', '社長、借入に社長個人の保証がついたままです。いまの決算なら、外せるかもしれません。', [
+  ['銀行と交渉する', 'anal.5 nego.5', 48, 'bank=2 trust=2', 'bank=-1', '保証が外れ、後継者に引き継ぎやすい形になりました。', '「もう少し決算を積んでから」と言われました。'],
+  ['いまのままにする', '', 0, '', '', '保証はそのままです。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('p_kabuka', '株価の急落', 'out1', '社長、業界のよくないニュースで、うちの株価も大きく下がっています。', [
+  ['自社株を買い、経営の自信を示す', 'anal.5 guts.5', 46, 'cost=fees/.001/50/5000 trust=3 rep=2', 'cost=fees/.001/50/5000', '株価は持ち直し、株主から評価されました。', '株価の下落は止まりませんでした。'],
+  ['事業の説明会を開く', 'pres.6 anal.4', 44, 'rep=3 trust=2', 'rep=-1', '説明に納得した投資家が、株を買い戻しました。', '説明会の反応は冷ややかでした。'],
+], { only: 'pres', need: 'listed' });
+ksCeoEvDef('p_kaiken', '決算発表の記者会見', 'somu', '社長、決算発表の記者会見です。記者の関心は、来期の見通しです。', [
+  ['強気の見通しを語る', 'pres.6 plan.4', 46, 'rep=4 trust=1', 'rep=-3', '記事は好意的で、株価も上がりました。', '「根拠が薄い」と書かれました。'],
+  ['慎重な見通しにとどめる', '', 0, 'rep=-1 trust=1', '', '堅実な会社という記事になりました。'],
+], { only: 'pres', need: 'listed', cd: 11 });
+ksCeoEvDef('p_shinshohin', '競合の新商品', 'banto', '社長、競合が、うちの主力とそっくりの新商品を安い値段で出してきました。', [
+  ['すぐに対抗の改良品を出す', 'tech.5 exec.5', 48, 'cost=rnd/.002/50/5000 dem=1.02/12/all', 'cost=rnd/.002/50/5000 dem=0.97/6/all', '改良品が評判を呼び、お客さまは戻ってきました。', '改良品が間に合わず、客の一部が流れました。'],
+  ['値段で勝負せず、サービスで差をつける', 'plan.5 trust.5', 44, 'dem=1.01/12/all', 'dem=0.97/6/all', 'お客さまは、うちのサービスを選んでくれました。', 'サービスだけでは、客を引き留められませんでした。'],
+], { only: 'pres' });
+ksCeoEvDef('p_tokkyo', '特許の侵害の警告', 'out2', '社長、大手の会社から、うちの商品が特許を侵害しているという警告の手紙が届きました。', [
+  ['専門家に調べさせ、正面から反論する', 'anal.5 guts.5', 50, 'cost=fees/.001/50/3000 trust=2', 'cost=fees/.002/100/6000 dem=0.97/12/all', '侵害はないと認められ、相手は引き下がりました。', '一部で侵害が認められ、使用料を払うことになりました。'],
+  ['使用料を払って和解する', '', 0, 'cost=fees/.0015/50/5000', '', '和解が成立しました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_collab', '有名なブランドとの協業', 'banto', '社長、有名なブランドから、共同で商品をつくらないかという話が来ました。', [
+  ['自ら相手の社長と会い、条件を詰める', 'nego.5 pres.3 plan.2', 50, 'dem=1.04/12/b2c rep=3 cost=fees/.001/50/3000', 'cost=fees/.0005/30/1500', '共同の商品が話題になり、新しいお客さまが増えました。', '条件が合わず、話は流れました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'pres', need: 'b2c' });
+ksCeoEvDef('p_influencer', 'インフルエンサーの紹介', 'banto', '社長、人気のインフルエンサーが、うちの商品を紹介したいと言っています。費用がかかります。', [
+  ['頼む', 'plan.5 anal.5', 42, 'cost=ads/.001/30/3000 dem=1.04/6/b2c', 'cost=ads/.001/30/3000', '紹介の動画が広まり、問い合わせが急に増えました。', '思ったほど反応がありませんでした。'],
+  ['自分たちの言葉で発信する', '', 0, 'dem=1.005/6/b2c', '', '地道な発信を続けます。'],
+], { only: 'pres', need: 'b2c' });
+ksCeoEvDef('p_tvcm', 'テレビCMの提案', 'banto', '社長、広告会社から、地域のテレビCMを打たないかと提案が来ました。', [
+  ['社長みずから出演する', 'pres.7 guts.3', 46, 'cost=ads/.003/100/8000 dem=1.05/12/b2c rep=4', 'cost=ads/.003/100/8000 dem=1.01/6/b2c', '社長のCMが話題になり、町で声をかけられるようになりました。', 'CMの反応は、いまひとつでした。'],
+  ['タレントを起用する', '', 0, 'cost=ads/.004/150/1e4 dem=1.03/12/b2c', '', 'CMが流れ、知名度が上がりました。'],
+  ['見送る', '', 0, '', '', '広告は今のままにしました。'],
+], { only: 'pres', need: 'b2c' });
+ksCeoEvDef('p_ibutsu', '異物の混入', 'genba', '社長、お客さまから、商品に異物が入っていたという連絡がありました。', [
+  ['すぐに自ら謝り、原因を公表する', 'guts.5 pres.3 trust.2', 44, 'cost=fees/.0008/30/3000 rep=2 dem=0.99/3/b2c', 'cost=fees/.0008/30/3000 rep=-4 dem=0.96/6/b2c', '誠実な対応が伝わり、かえって信頼を得ました。', '対応の遅れが広まり、客足が落ちました。'],
+  ['担当に任せる', '', 0, 'rep=-2 dem=0.98/3/b2c', '', '担当がおわびをしましたが、不安の声は残っています。'],
+], { only: 'pres', need: 'b2c' });
+ksCeoEvDef('p_review', 'ネットの低い評価', 'genba', '社長、口コミのサイトに、うちの店の厳しい評価がいくつも書かれています。', [
+  ['一件ずつ読み、店のやり方を見直す', 'trust.5 exec.5', 40, 'dem=1.02/12/b2c esM=1/6/お客さまの声に応えた', 'cost=supplies/.0003/20/800', '評価が少しずつ上がり、お客さまが戻ってきました。', '見直しは空回りしました。'],
+  ['気にしない', '', 0, 'dem=0.99/6/b2c', '', '評価は低いままです。'],
+], { only: 'pres', need: 'b2c' });
+ksCeoEvDef('p_gakko', '地元の学校での講演', 'somu', '社長、地元の高校から、「働くこと」について話してほしいと頼まれました。', [
+  ['自分の若いころの話を交えて話す', 'pres.6 trust.4', 36, 'rep=3 esM=0.5/12/地元の学校での講演', 'rep=1', '話を聞いた生徒から、「この会社で働きたい」という手紙が届きました。', '話がかたく、生徒は眠そうでした。'],
+  ['若手の社員に行かせる', '', 0, 'rep=1', '', '若手が生き生きと話してきました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_shicho', '市長からの協力の要請', 'somu', '社長、市長から、町の中心の商店街を元気にするための協力を頼まれました。', [
+  ['社員とともに、町の催しを手伝う', 'trust.5 lead.5', 40, 'rep=4 esM=1/12/町への協力 dem=1.01/12/b2c', 'rep=1 fat=4', '町がにぎわい、会社の評判も上がりました。', '人手を出しましたが、催しは盛り上がりませんでした。'],
+  ['寄付だけする', '', 0, 'cost=misc/.0003/20/800 rep=1', '', '寄付は喜ばれました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_sponsor', '地元のスポーツチームのスポンサー', 'somu', '社長、地元のサッカーチームから、ユニフォームに社名を入れないかと声がかかりました。', [
+  ['スポンサーになる', '', 0, 'cost=ads/.002/50/6000 rep=4 esM=1/12/地元のチームを応援 dem=1.01/12/b2c', '', '試合のたびに社名が映り、社員も応援に通うようになりました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_hon', '社長の本を出す話', 'somu', '社長、出版社から、経営の考え方を本にしないかという話が来ました。', [
+  ['自分で書く', 'pres.5 plan.5', 46, 'rep=5 fat=10 nbd=1.1/24', 'fat=10', '本が評判になり、講演や取引の話が舞い込みました。', '書き上げましたが、あまり売れませんでした。'],
+  ['断る', '', 0, '', '', '経営に集中することにしました。'],
+], { only: 'pres', once: true, cond: () => G.ceoP.rep >= 55 });
+ksCeoEvDef('p_tsunagi', '取引先の資金繰りの相談', 'keiri', '社長、長い付き合いの取引先から、支払いを少し待ってほしいと頼まれました。', [
+  ['待つ代わりに、経営の中身を見せてもらう', 'anal.5 trust.5', 44, 'dem=1.01/12/b2b', 'cost=misc/.0008/30/3000', '取引先は持ち直し、以前より多くの仕事を回してくれるようになりました。', '取引先は持ち直せず、一部が回収できませんでした。'],
+  ['断る', '', 0, 'dem=0.99/6/b2b', '', '取引先は、ほかの手を探すことになりました。'],
+], { only: 'pres', need: 'b2b' });
+ksCeoEvDef('p_shitenchou', '支店長会議', 'banto', '社長、全国の支店長と拠点の責任者が集まる会議です。最近、数字の伸びが鈍っています。', [
+  ['檄を飛ばし、目標を一人ずつ約束させる', 'lead.6 pres.4', 46, 'dem=1.02/6/all mot=2', 'mot=-3', '会議のあと、どの拠点も動きが速くなりました。', '押しつけに感じた責任者たちは、黙り込みました。'],
+  ['一人ずつ悩みを聞く', 'trust.6 coach.4', 42, 'mot=4 esM=0.5/6/社長が話を聞いた', 'fat=4', '現場の悩みが分かり、すぐ手を打てました。', '話を聞くだけで、日が暮れました。'],
+], { only: 'pres', cd: 11 });
+ksCeoEvDef('p_kaigiooi', '会議が多すぎる', 'genba', '社長、現場から「会議と報告ばかりで、仕事をする時間がない」という声が上がっています。', [
+  ['会議を半分にし、決め方を変える', 'plan.5 lead.5', 42, 'dem=1.01/12/all esM=1.5/12/会議を減らした', 'esM=-1/6/会議の混乱', '決めるのが速くなり、現場が身軽になりました。', '情報が回らず、かえって混乱しました。'],
+  ['必要な会議だと説明する', '', 0, 'es=-1', '', '現場は納得していないようです。'],
+], { only: 'pres' });
+ksCeoEvDef('p_saihen', '組織の再編', 'banto', '社長、事業が増えて、組織が複雑になりました。部門を整理し直す案があります。', [
+  ['自ら新しい組織図を描く', 'plan.5 lead.3 pol.2', 48, 'dem=1.02/12/all mot=-1', 'mot=-4 dem=0.99/6/all', '責任がはっきりし、仕事が速くなりました。', '肩書きが変わった幹部たちが、不満を持ちました。'],
+  ['いまのままで調整する', '', 0, '', '', '組織は今のままです。'],
+], { only: 'pres', need: 'head20', cd: 36 });
+ksCeoEvDef('p_ai', 'AIの導入', 'banto', '社長、AIを使って、事務の仕事や問い合わせの対応を効率よくしようという提案が来ました。', [
+  ['全社で使い方を学ばせる', 'plan.4 tech.4 lead.2', 48, 'cost=fees/.002/50/6000 dem=1.03/24/all esM=1/12/AIで仕事が楽に', 'cost=fees/.002/50/6000 es=-1', '仕事が速くなり、新しいことに使える時間が増えました。', '使い方が定まらず、現場が混乱しました。'],
+  ['一部の部署で試す', '', 0, 'cost=fees/.0005/30/2000 dem=1.01/12/all', '', '試した部署では、手応えがありました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_daigaku', '大学との共同研究', 'banto', '社長、地元の大学から、共同で研究しないかという話が来ました。', [
+  ['研究費を出して、若手を送り込む', 'plan.5 tech.5', 46, 'cost=rnd/.0015/50/5000 nbd=1.25/36 rep=2', 'cost=rnd/.0015/50/5000', '共同研究から、新しい商品の種が生まれました。', '研究はまだ形になっていません。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_kaizen', '全社の改善大会', 'genba', '社長、全社の改善の発表会を開いてはどうかという提案です。', [
+  ['開いて、自ら審査員になる', 'coach.5 pres.5', 38, 'cost=fukuri/.0002/20/800 esM=1.5/12/改善大会 dem=1.01/12/all', 'cost=fukuri/.0002/20/800 esM=0.5/6/改善大会', '現場の工夫が次々に出てきて、全社に広がりました。', '発表会は形だけになりました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'pres' });
+ksCeoEvDef('p_dairi', '社長が倒れたら', 'out1', '社長、もし社長が急に倒れたら、だれが会社を動かすのか。決めておくべきです。', [
+  ['代行の順番と権限を、取締役会で決めておく', '', 0, 'trust=3 bank=2', '', '万一の備えができ、銀行も安心しました。'],
+  ['縁起でもない', '', 0, 'trust=-2', '', '社外取締役は、不満そうでした。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('p_hikitsugi', '古参の取締役の引退', 'banto', '社長、創業のころから会社を支えてきた取締役が、そろそろ退きたいと言っています。', [
+  ['相談役として残ってもらい、後進を育ててもらう', 'trust.5 pol.5', 40, 'trust=2 mot=2', 'trust=-1', '古参の知恵が、若い幹部に受け継がれていきます。', '本人は、少し寂しそうでした。'],
+  ['盛大に送り出す', '', 0, 'cost=fukuri/.0002/20/600 esM=0.5/6/功労者の送別', '', '社員みんなで、功労者を送り出しました。'],
+], { only: 'pres', once: true });
+
+/* ===== 社長でも会長でも ===== */
+ksCeoEvDef('x_jishin', '大地震', 'somu', '社長、大きな地震がありました。社員とその家族は無事でしたが、拠点の一部が被害を受けています。', [
+  ['自ら現地に入り、復旧の指揮をとる', 'lead.5 guts.3 exec.2', 46, 'cost=repairs/.002/100/8000 esM=2/12/トップが駆けつけた dem=0.98/3/all fat=10', 'cost=repairs/.003/100/1e4 dem=0.95/6/all fat=10', '一週間で再開し、社員は「この会社でよかった」と言いました。', '復旧は思うように進みませんでした。'],
+  ['本社から、人と物資を送る', '', 0, 'cost=repairs/.0025/100/1e4 dem=0.97/6/all', '', '少しずつ、拠点が動き出しました。'],
+], { w: 0.7, cd: 60 });
+ksCeoEvDef('x_kansensho', '感染症の流行', 'somu', '社長、感染症が広がり、社員にも休む人が増えています。', [
+  ['出社を減らし、交代で仕事を回す', 'plan.5 lead.5', 44, 'dem=0.98/3/all esM=1.5/6/社員を守った', 'dem=0.95/3/all', '感染が広がらず、仕事も止まりませんでした。', '交代の段取りが崩れ、仕事が滞りました。'],
+  ['いつもどおり出社させる', '', 0, 'dem=0.96/3/all esM=-3/6/無理な出社', '', '休む人がさらに増えてしまいました。'],
+], { w: 0.6, cd: 60 });
+ksCeoEvDef('x_enyasu', '急な円安', 'keiri', '社長、急な円安で、輸入する材料の値段が上がっています。', [
+  ['値上げをお客さまに説明して回る', 'nego.5 pres.5', 46, 'dem=0.99/6/all', 'dem=0.96/6/all', 'お客さまの多くが、事情を理解してくれました。', '値上げを嫌って、お客さまが離れました。'],
+  ['しばらく値上げを我慢する', '', 0, 'cost=misc/.001/30/5000', '', '利益は削られましたが、お客さまは離れませんでした。'],
+], { w: 0.8 });
+ksCeoEvDef('x_kinri', '金利の上昇', 'bank', '社長、金利が上がってきました。借入の条件を見直すなら、いまです。', [
+  ['固定の金利に借り換える交渉をする', 'anal.5 nego.5', 46, 'bank=3 cost=fees/.0003/20/1000', 'cost=fees/.0003/20/1000', '有利な条件で借り換えができました。', '条件はあまりよくなりませんでした。'],
+  ['借入を減らすことを優先する', '', 0, 'bank=1', '', '借入を少しずつ減らしていきます。'],
+], { w: 0.8 });
+ksCeoEvDef('x_rousai', '重い労働災害', 'genba', '社長、現場で、社員が大けがをしました。命に別状はありませんが、長く休むことになります。', [
+  ['自ら見舞い、安全の仕組みを一から見直す', 'trust.4 lead.3 exec.3', 42, 'cost=safety/.001/50/3000 esM=2/12/安全への本気', 'cost=safety/.001/50/3000 esM=-1/6/労働災害', '社員は社長の本気を感じ、現場の安全意識が変わりました。', '見直しは形だけになり、現場の不安は残りました。'],
+  ['担当の部門に任せる', '', 0, 'esM=-2/12/労働災害への対応', '', '現場には、もやもやした空気が残っています。'],
+], { w: 0.7, need: 'head20' });
+ksCeoEvDef('x_sosho', '元社員からの訴え', 'out2', '社長、辞めた社員から、残業代の未払いで訴えられました。', [
+  ['事実を調べ、払うべきものは払う', 'anal.5 guts.5', 40, 'cost=salary/.0006/30/2000 esM=1/6/誠実な対応 trust=1', 'cost=salary/.0008/50/3000 rep=-2', '早く和解し、社内の記録の仕方も改めました。', '裁判が長引き、報道されました。'],
+  ['争う', 'anal.6 pol.4', 54, 'trust=1', 'cost=salary/.0012/50/5000 rep=-4 esM=-2/12/訴訟', '会社の言い分が認められました。', '会社が負け、多くの未払いが明らかになりました。'],
+], { w: 0.8, need: 'head20' });
+ksCeoEvDef('x_cyber', '取引先を経由したサイバー攻撃', 'genba', '社長、取引先のシステムが乗っ取られ、うちにも怪しいメールが大量に届いています。', [
+  ['すぐに外部の専門家を入れ、全社で点検する', 'tech.5 exec.5', 44, 'cost=fees/.001/50/3000 trust=2', 'cost=fees/.0015/50/5000 dem=0.97/3/all', '被害を出さずに乗り切りました。', '一部のパソコンが感染し、仕事が止まりました。'],
+  ['社員に注意を呼びかける', '', 0, 'cost=fees/.0003/20/800', '', '社員に注意を促しました。'],
+], { w: 0.7 });
+ksCeoEvDef('x_haigyo', '競合の廃業', 'banto', '社長、同じ町の競合の会社が、店をたたむそうです。お客さまの受け皿が必要です。', [
+  ['競合の社長と会い、お客さまと社員を引き継ぐ', 'nego.4 trust.4 lead.2', 46, 'dem=1.05/18/all cost=recruit/.0008/30/3000 rep=2', 'dem=1.01/12/all', '引き継いだお客さまの多くが、そのまま残ってくれました。', '話がまとまらず、お客さまはばらばらに散りました。'],
+  ['自然に流れてくるのを待つ', '', 0, 'dem=1.015/12/all', '', '何人かのお客さまが、こちらに来てくれました。'],
+], { w: 0.8 });
+ksCeoEvDef('x_jiko', '社用車の事故', 'somu', '社長、営業の社員が、社用車で事故を起こしました。相手の方にけががあります。', [
+  ['自ら相手の方を見舞い、誠意を尽くす', 'trust.6 guts.4', 36, 'cost=insur/.0003/20/800 rep=1', 'cost=insur/.0005/30/1500 rep=-2', '相手の方も、会社の誠意を受け止めてくれました。', '話がこじれ、長引いています。'],
+  ['保険会社に任せる', '', 0, 'cost=insur/.0003/20/800 rep=-1', '', '保険会社が手続きを進めています。'],
+], { w: 0.8, need: 'head20' });
+ksCeoEvDef('x_tenko', '天候の不順', 'genba', '社長、長雨と冷夏で、お客さまの足が遠のいています。', [
+  ['天気に左右されない売り方を考える', 'plan.6 exec.4', 44, 'dem=1.01/6/b2c', 'dem=0.97/3/b2c', '配達や予約の売り方が当たりました。', '手を打ちましたが、天気には勝てませんでした。'],
+  ['じっと耐える', '', 0, 'dem=0.98/3/b2c', '', '天気が戻るのを待ちます。'],
+], { w: 0.7, need: 'b2c' });
+ksCeoEvDef('x_hokaisei', '法律の改正への対応', 'out2', '社長、来年から、取引の記録や働き方の決まりが変わります。準備が要ります。', [
+  ['早めに準備して、社員に説明する', 'plan.5 exec.5', 40, 'cost=fees/.0005/30/2000 trust=2', 'cost=fees/.0008/30/3000', '新しい決まりに、混乱なく移れました。', '準備が間に合わず、ばたばたしました。'],
+  ['期限の直前に対応する', '', 0, 'cost=fees/.0006/30/2500 es=-1', '', '直前の対応で、現場は大忙しでした。'],
+], { w: 0.8 });
+ksCeoEvDef('x_yasune', '海外の安い商品の流入', 'banto', '社長、海外から、うちの半値の商品が入ってきています。', [
+  ['品質と国内生産の安心を前に出す', 'pres.5 plan.5', 46, 'dem=1.01/12/all rep=2', 'dem=0.96/12/all', '「安心できる品」として、指名買いが増えました。', '値段の差には勝てませんでした。'],
+  ['値段を下げて対抗する', '', 0, 'dem=1.01/12/all cost=misc/.002/50/6000', '', '客は守りましたが、利益は削られました。'],
+], { w: 0.8 });
+ksCeoEvDef('x_shudan', '幹部の集団の引き抜き', 'banto', '社長、{k}さんが、部下を何人か連れて競合に移ろうとしているといううわさがあります。', [
+  ['本人と腹を割って話す', 'trust.5 lead.3 pres.2', 48, 'motK=k/10 esM=1/6/トップが引き留めた', 'dem=0.97/6/all motK=k/-10', '話し合いの末、{k}さんは残ると決めました。部下もついてきます。', '{k}さんの気持ちは変わらず、部下とともに去りました。'],
+  ['条件を上げて引き留める', '', 0, 'motK=k/6 wage=1.002', '', '{k}さんは残りましたが、ほかの幹部も条件を気にし始めました。'],
+], { w: 0.7, need: 'k' });
+ksCeoEvDef('x_shukanshi', '週刊誌の取材', 'somu', '社長、週刊誌の記者から、会社の取引について根拠のない疑惑を書くという連絡がありました。', [
+  ['事実を示して、自ら取材に答える', 'pres.5 guts.5', 46, 'rep=2', 'rep=-4', '記事は小さく、事実に沿ったものになりました。', '発言の一部が切り取られ、記事が出ました。'],
+  ['弁護士を通して抗議する', '', 0, 'cost=fees/.0003/20/1000 rep=-1', '', '記事は出ましたが、表現はやわらぎました。'],
+], { w: 0.7 });
+ksCeoEvDef('x_award', '業界の賞', 'somu', '社長、業界の団体から、うちの取り組みが賞に選ばれたという知らせです。', [
+  ['授賞式に、現場の社員と一緒に出る', '', 0, 'esM=2/12/業界の賞 rep=4', '', '現場の社員が壇上に上がり、誇らしげに盾を受け取りました。'],
+  ['自分が代表して受け取る', '', 0, 'rep=4', '', '社長が盾を受け取りました。'],
+], { w: 0.7, once: true });
+ksCeoEvDef('x_kifukouza', '大学の寄付講座', 'somu', '社長、母校の大学から、経営の寄付講座を開かないかと頼まれました。', [
+  ['寄付して、自分も講義に立つ', 'pres.6 plan.4', 44, 'cost=misc/.001/50/3000 rep=4 nbd=1.1/24', 'cost=misc/.001/50/3000 rep=1', '講義は学生に人気で、採用にもつながりました。', '講義はかたすぎて、学生の反応はいまひとつでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { w: 0.7, once: true });
+ksCeoEvDef('x_kouen', '講演の依頼', 'somu', '社長、商工会議所から、経営についての講演を頼まれました。', [
+  ['引き受ける', 'pres.6 plan.4', 42, 'rep=3 fat=4 bank=1', 'fat=4', '講演のあと、何人もの経営者から声をかけられました。', '話がまとまらず、拍手もまばらでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { w: 0.8, cond: () => G.ceoP.rep >= 50 });
+ksCeoEvDef('x_tv', 'テレビで紹介される', 'somu', '社長、テレビの情報番組が、うちの商品を取り上げたいと言っています。', [
+  ['取材を受け、作り手の思いを話す', 'pres.6 trust.4', 40, 'dem=1.05/3/b2c rep=4', 'dem=1.01/3/b2c rep=1', '放送のあと、注文が殺到しました。', '放送はあっさりしたものでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { w: 0.7, need: 'b2c' });
+ksCeoEvDef('x_kabunushiteian', '株主からの提案', 'out1', '社長、株主から、配当を倍にせよという提案が総会に出されました。', [
+  ['成長のための投資の計画を示し、反対を呼びかける', 'pres.5 plan.3 pol.2', 50, 'trust=3 rep=2', 'trust=-4 rep=-2', '提案は否決され、投資の計画にも支持が集まりました。', '賛成が多く集まり、経営への不満が表に出ました。'],
+  ['配当を少し増やして、歩み寄る', '', 0, 'trust=1 nbd=0.9/12', '', '株主は矛を収めました。'],
+], { w: 0.8, need: 'listed' });
+ksCeoEvDef('x_shasai', '社債の発行の提案', 'bank', '社長、銀行から、社債を出して長いお金を集めてはどうかという提案です。', [
+  ['条件を詰めて、出す', 'anal.5 nego.5', 46, 'bank=3 cost=fees/.0005/30/2000', 'cost=fees/.0005/30/2000', '長期の安定したお金が集まりました。', '条件が合わず、見送りました。'],
+  ['いまは借入で十分だ', '', 0, '', '', '今回は見送りました。'],
+], { w: 0.7, need: 'big' });
+
+/* ---- 34z_kaisha_ceo_ev2.js ---- */
+/* =========================================================
+ *  34z_kaisha_ceo_ev2.js : 会長の立場・ホールディングス（持株会社）・人脈の人の出来事
+ *   書き方は 34z_kaisha_ceo_ev.js の ksCeoEvDef と同じ
+ *   会長の出来事の文では、相手（社長）を「{succ}社長」と書く（「社長、」は会長への呼びかけに置き換わるので使わない）
+ * ========================================================= */
+
+Object.assign(KS_CEO_NEED, {
+  pred: { ok: () => ksCeoPeople('pred').length > 0, ctx: () => ({ p: pick2(ksCeoPeople('pred')).id }) },
+  boss: { ok: () => ksCeoPeople('boss').length > 0, ctx: () => ({ p: pick2(ksCeoPeople('boss')).id }) },
+  mentor: { ok: () => ksCeoPeople('mentor').length > 0, ctx: () => ({ p: pick2(ksCeoPeople('mentor')).id }) },
+  dokiB: { ok: () => ksCeoPeople('doki').some(x => x.seat === 'board' || x.seat === 'kanbu'), ctx: () => ({ p: pick2(ksCeoPeople('doki').filter(x => x.seat === 'board' || x.seat === 'kanbu')).id }) },
+  succWeak: { ok: () => !!(G.ceoP.succ && G.ceoP.succ.score < G.ceoP.succ.base + 2), ctx: () => ({}) },
+  succFar: { ok: () => !!(G.ceoP.succ && G.ceoP.succ.rel < 55), ctx: () => ({}) },
+});
+
+/* ===== 会長のとき（日々の采配は社長に任せ、会社の顔と後ろ盾になる） ===== */
+ksCeoEvDef('c_toushi', '社長からの大型投資の相談', 'succ', '会長、ご相談があります。主力の事業で、大きな設備投資をしたいと考えています。数字は固めたつもりです。', [
+  ['社長を信じて、任せる', '', 0, 'sScore=2 sRel=5 dem=1.01/24/all cost=repairs/.001/50/5000', '', '{succ}社長は「必ず結果を出します」と言い、さっそく動き出しました。'],
+  ['数字を一緒に洗い直す', 'anal.6 plan.4', 46, 'sScore=1 sRel=1 dem=1.02/24/all cost=repairs/.001/50/5000', 'sRel=-5', '甘かった見込みを二人で直し、投資は堅実な形になりました。', '{succ}社長は「信用されていない」と感じたようです。'],
+  ['いまは見送れと言う', '', 0, 'sRel=-8 trust=1', '', '{succ}社長は黙って引き下がりましたが、表情はかたいままでした。'],
+], { only: 'chair', cd: 18 });
+ksCeoEvDef('c_shippai', '社長の失策', 'banto', '会長、{succ}社長の判断で、大口の取引先を失いました。取締役の中に、責める声が出ています。', [
+  ['表に立って社長をかばう', 'pol.5 trust.5', 46, 'sRel=8 trust=-1', 'sRel=6 trust=-4', '「任命したのは私だ」と言い、声は静まりました。社長は深く頭を下げました。', 'かばったことで、会長への批判も強まりました。'],
+  ['自ら取引先に出向き、挽回する', 'nego.6 trust.4', 50, 'dem=1.02/12/b2b sRel=-2 fat=8', 'fat=8 sRel=-4', '取引先の会長と話をつけ、取引は戻りました。社長は複雑な顔です。', '取引は戻らず、社長の面目もつぶれました。'],
+  ['社長自身に責任をとらせる', '', 0, 'sScore=1 sRel=-6 trust=2', '', '{succ}社長は自分で取引先を回り、少しずつ信用を取り戻しています。'],
+], { only: 'chair' });
+ksCeoEvDef('c_insei', '「院政」との記事', 'somu', '会長、経済誌に「会長の院政で、社長は名ばかり」という記事が出ました。', [
+  ['身を引き、社長の前に出ないようにする', '', 0, 'sScore=2 sRel=6 rep=1', '', '会議の席でも黙っているようにしました。社長の言葉に、重みが出てきました。'],
+  ['取材を受けて、役割の違いを説明する', 'pres.6 pol.4', 48, 'rep=2 trust=1', 'rep=-3 sRel=-3', '「社長は現場、会長は外」という説明に、記事のトーンも変わりました。', '説明が言い訳に聞こえ、かえって記事が広まりました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_tairitsu', '社長との方針の対立', 'succ', '会長、来期の方針で、どうしても会長と考えが合いません。私は、拡大より利益を優先したいのです。', [
+  ['社長に譲る', '', 0, 'sRel=7 sScore=1 trust=-1', '', '「君の会社だ」と言いました。{succ}社長は、肩の力が抜けたようでした。'],
+  ['二人きりで、とことん話し合う', 'trust.5 pres.3 coach.2', 46, 'sRel=8 sScore=1', 'sRel=-4 fat=4', '夜遅くまで話し、お互いの考えの良いところを合わせた方針になりました。', '話は平行線のまま、終わりました。'],
+  ['取締役会で決着をつける', 'pol.6 pres.4', 52, 'trust=2 sRel=-4', 'trust=-3 sRel=-8', '取締役会は会長の案を選びました。社長は従いましたが、わだかまりが残っています。', '取締役会は社長の案を選び、会長の影響力の陰りが話題になりました。'],
+], { only: 'chair' });
+ksCeoEvDef('c_hokoku', '社長からの報告が減った', 'out1', '会長、このところ{succ}社長から会長への報告が少ないようです。大事なことも、事後に聞く形になっていませんか。', [
+  ['月に一度、二人で話す場をつくる', '', 0, 'sRel=3 sScore=1', '', '月に一度の昼食で、気になることを聞き合うようになりました。'],
+  ['任せたのだから、それでいい', '', 0, 'sRel=4 trust=-1', '', '社外取締役は、少し心配そうでした。'],
+  ['社長を呼んで、問いただす', 'guts.5 pol.5', 50, 'trust=1 sRel=-4', 'sRel=-10', '報告の仕方を改めさせました。', '{succ}社長は「信用されていない」と受け取り、溝ができました。'],
+], { only: 'chair', need: 'succFar' });
+ksCeoEvDef('c_kotai', '社長の交代を求める声', 'banto', '会長、{succ}社長の采配に、取締役の一部が不満を持っています。「会長の口から、交代を」という声もあります。', [
+  ['社長を支え、声を抑える', 'pol.5 trust.5', 50, 'trust=1 sRel=8 sScore=1', 'trust=-4 sRel=4', '「もう少し見てほしい」と頭を下げ、声は収まりました。', '抑えきれず、取締役会の空気は重いままです。'],
+  ['社長に奮起を促す', 'coach.6 pres.4', 46, 'sScore=3 sRel=-2', 'sRel=-6', '{succ}社長は目の色を変え、立て直しに動き出しました。', '{succ}社長は追い詰められたように感じています。'],
+  ['しばらく様子を見る', '', 0, 'trust=-2', '', '不満の声は、くすぶったままです。'],
+], { only: 'chair', need: 'succWeak', cd: 30 });
+ksCeoEvDef('c_jinji', '社長の人事案', 'succ', '会長、若手の部長を本部長に抜擢したいと考えています。古参の幹部は不満を持つでしょう。', [
+  ['認める', '', 0, 'sRel=5 mot=1 sScore=1', '', '抜擢された部長は張り切り、会社に新しい風が吹きました。'],
+  ['古参への配慮を条件に認める', 'pol.6 coach.4', 44, 'sRel=2 mot=3 sScore=1', 'sRel=-3 mot=-1', '古参の幹部には会長から話をして、納得してもらいました。', '「会長が口を出した」と、社長は面白くなさそうです。'],
+  ['まだ早いと止める', '', 0, 'sRel=-7 mot=-1', '', '{succ}社長は引き下がりました。若手は、少しがっかりしています。'],
+], { only: 'chair' });
+ksCeoEvDef('c_risutora', '社長の構造改革の案', 'succ', '会長、不採算の部門を縮小し、人を成長分野に移したいと思います。痛みも伴います。', [
+  ['全面的に支持し、社員にも自分の口から話す', 'pres.5 trust.5', 48, 'sRel=7 sScore=2 esM=-1/12/構造改革 trust=2', 'sRel=5 esM=-3/12/構造改革', '会長の言葉もあって、社員は改革を受け入れました。', '社員の不安は収まらず、辞める人も出ました。'],
+  ['痛みを和らげる手を条件に支持する', '', 0, 'sRel=3 sScore=1 cost=recruit/.001/50/3000 esM=-0.5/12/構造改革', '', '配置転換の研修に予算をつけ、改革は静かに進みました。'],
+  ['反対する', '', 0, 'sRel=-8 esM=1/6/雇用を守った', '', '改革は見送られました。{succ}社長は、何か言いたげでした。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_baishu', '社長の買収の案', 'succ', '会長、同業の会社を買いたいと思います。相手の会社の社長とは、もう話がついています。', [
+  ['条件を一緒に吟味し、背中を押す', 'anal.5 nego.5', 50, 'cost=fees/.003/200/1e4 dem=1.04/24/all sScore=2 sRel=4', 'cost=fees/.001/50/3000 sRel=-2', '慎重に詰めた買収は、うまく実を結びました。', '吟味するうちに相手の問題が見つかり、話は流れました。'],
+  ['任せる', '', 0, 'cost=fees/.003/200/1e4 dem=1.03/24/all sRel=5', '', '{succ}社長は自分の手で、買収をまとめました。'],
+  ['反対する', '', 0, 'sRel=-7', '', '買収は見送りになりました。'],
+], { only: 'chair', once: true, need: 'big' });
+ksCeoEvDef('c_shitsugen', '社長の失言', 'somu', '会長、{succ}社長の記者会見での発言が、ネットで批判されています。', [
+  ['会長も会見に出て、一緒におわびする', 'pres.6 trust.4', 44, 'rep=-1 sRel=4', 'rep=-4 sRel=2', '二人並んでのおわびに、批判は早く収まりました。', 'おわびの会見でも言葉が足りず、批判が続きました。'],
+  ['社長自身に始末をつけさせる', '', 0, 'rep=-3 sScore=1', '', '{succ}社長は自分で謝り、少しずつ騒ぎは収まりました。'],
+], { only: 'chair' });
+ksCeoEvDef('c_byouki', '社長の入院', 'banto', '会長、{succ}社長が過労で入院しました。ひと月ほど休むことになります。', [
+  ['会長が一時的に采配を振るう', 'lead.5 exec.5', 44, 'fat=12 sRel=4 trust=1', 'fat=12 dem=0.99/3/all', '会長の指揮で、会社は止まらずに回りました。', '久しぶりの現場に戸惑い、ぎこちない一か月でした。'],
+  ['副社長に任せ、会長は見守る', '', 0, 'dem=0.99/3/all sRel=2', '', '少し動きは鈍りましたが、会社は回りました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_shinshohin', '社長の肝いりの新商品', 'genba', '会長、{succ}社長の肝いりの新商品の売れ行きが、よくありません。現場は、だれも社長に言い出せずにいます。', [
+  ['社長と二人で話し、撤退も考えるよう促す', 'trust.5 pol.5', 48, 'sRel=-1 sScore=2 trust=1', 'sRel=-6', '{succ}社長は傷を浅いうちに引き、次の手に切り替えました。', '{succ}社長は意固地になり、続けると言い張りました。'],
+  ['黙って見守る', '', 0, 'dem=0.99/6/all sRel=2', '', '新商品は、しばらく売れないまま棚に並んでいます。'],
+], { only: 'chair' });
+ksCeoEvDef('c_gyosei', '社長と規制当局', 'out2', '会長、行政から業務の改善の指導を受けました。{succ}社長は「大したことではない」と言っていますが、心配です。', [
+  ['会長として、全社の点検を命じる', 'lead.5 guts.5', 46, 'trust=3 cost=fees/.0008/30/3000 sRel=-2', 'cost=fees/.0008/30/3000 sRel=-5', '早めの点検で、ほかの問題も見つかり、手を打てました。', '点検は形だけになり、社長との間にも溝ができました。'],
+  ['社長に任せる', '', 0, 'sRel=2 rep=-1', '', '指導への対応は、社長が進めています。'],
+], { only: 'chair' });
+ksCeoEvDef('c_ninki', '会長はいつ退くのか', 'out1', '会長、社外取締役として申し上げます。会長の任期を、そろそろはっきりさせてはいかがですか。', [
+  ['任期の目安を決めて、公表する', '', 0, 'trust=4 sRel=4 rep=2', '', '「会長はあと何年」とはっきりし、社内も社外も落ち着きました。'],
+  ['まだ会社に必要だと説明する', 'pol.6 pres.4', 50, 'trust=1', 'trust=-5', '取締役会は、会長の役割を認めました。', '「会長が居座っている」という空気が広がりました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_kotsuhi', '会長の交際費', 'out2', '会長、監査の場で、会長の交際費が多すぎるという指摘がありました。', [
+  ['自ら半分に減らす', '', 0, 'trust=3 rep=1', '', '「会長が率先して」と、社内でも好意的に受け取られました。'],
+  ['会社の顔として必要な経費だと説明する', 'pres.5 pol.5', 48, 'trust=1', 'trust=-4 rep=-1', '説明に、監査役も納得しました。', '説明は通らず、社内で話題になってしまいました。'],
+], { only: 'chair' });
+ksCeoEvDef('c_shimei', '指名委員会をつくる提案', 'out1', '会長、次の社長を選ぶ仕組みを、社外の目も入れた「指名委員会」にしてはどうでしょう。', [
+  ['つくる', '', 0, 'trust=5 rep=2', '', '社長の選び方が透明になり、投資家の評価も上がりました。'],
+  ['いまのままで十分だ', '', 0, 'trust=-2', '', '社外取締役は、残念そうでした。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_kabunushi', '株主総会での質問', 'somu', '会長、株主総会で、「会長がいる意味は何か」という質問が出そうです。', [
+  ['自ら答える', 'pres.6 pol.4', 48, 'trust=2 rep=2', 'trust=-3 rep=-2', '会長の役割をはっきり語り、会場から拍手が出ました。', '答えがあいまいで、会場がざわつきました。'],
+  ['社長に答えてもらう', '', 0, 'sRel=2 sScore=1', '', '{succ}社長が、会長の役割を落ち着いて説明しました。'],
+], { only: 'chair', need: 'listed', cd: 24 });
+ksCeoEvDef('c_zaikai', '経済団体の委員長', 'somu', '会長、経済団体から、委員会の委員長を引き受けてほしいと頼まれました。', [
+  ['引き受ける', 'pres.5 pol.5', 44, 'rep=4 bank=2 fat=6 nbd=1.1/24', 'fat=6 rep=1', '会議をうまくまとめ、各社の社長との縁が広がりました。', '会議は空回りし、時間ばかり取られました。'],
+  ['断る', '', 0, '', '', '会社に専念することにしました。'],
+], { only: 'chair' });
+ksCeoEvDef('c_fukukaicho', '経済団体の副会長に推される', 'somu', '会長、県の経済団体から、副会長に推したいという話です。地元の経済界を代表する立場です。', [
+  ['引き受ける', '', 0, 'rep=6 bank=3 fat=8 hon=経済団体の副会長', '', '就任のあいさつで、地元の会社が力を合わせる大切さを話しました。'],
+  ['断る', '', 0, '', '', 'ていねいに断りました。'],
+], { only: 'chair', once: true, cond: () => G.ceoP.rep >= 60 });
+ksCeoEvDef('c_shingikai', '国の審議会の委員', 'somu', '会長、国の審議会の委員に、と声がかかりました。業界の実情を伝える役目です。', [
+  ['引き受け、現場の声を届ける', 'anal.5 pres.5', 46, 'rep=5 fat=6 hon=国の審議会の委員', 'rep=2 fat=6 hon=国の審議会の委員', '会長の発言が、報告書に取り入れられました。', '発言の機会は少なく、思うようには伝えられませんでした。'],
+  ['断る', '', 0, '', '', '会社に専念することにしました。'],
+], { only: 'chair', once: true, cond: () => G.ceoP.rep >= 58 && ksCeoSales() >= 10e8 });
+ksCeoEvDef('c_kunsho', '叙勲の知らせ', 'somu', '会長、おめでとうございます。長年の産業の振興への功績で、旭日小綬章を受けることになりました。', [
+  ['社員とともに祝う', '', 0, 'rep=5 esM=1.5/12/会長の叙勲 hon=旭日小綬章', '', '「この章は、会社のみんなのものだ」と話しました。'],
+  ['家族と静かに祝う', '', 0, 'rep=4 hon=旭日小綬章', '', '家族と、ささやかに祝いました。'],
+], { only: 'chair', once: true, cond: () => ksCeoAge() >= 66 && G.ceoP.rep >= 62 });
+ksCeoEvDef('c_meiyo', '名誉市民の打診', 'somu', '会長、市から、名誉市民に推したいという打診がありました。町への長年の貢献が認められたそうです。', [
+  ['ありがたく受ける', '', 0, 'rep=4 esM=1/12/会長が名誉市民に hon=名誉市民', '', '市役所での式で、創業のころからの町の思い出を話しました。'],
+  ['まだその器ではないと辞退する', '', 0, 'rep=2', '', '辞退の話が伝わり、かえって評判になりました。'],
+], { only: 'chair', once: true, cond: () => G.ceoP.rep >= 64 });
+ksCeoEvDef('c_riji', '母校の理事', 'somu', '会長、母校の大学から、理事になってほしいという依頼です。', [
+  ['引き受ける', 'plan.5 pres.5', 42, 'rep=3 fat=4 nbd=1.1/24', 'fat=4', '大学と会社の共同の研究が、いくつも始まりました。', '会議に出るだけで、あまり力になれませんでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_zaidan', '奨学財団をつくる', 'keiri', '会長、私財と会社の寄付で、地元の学生のための奨学財団をつくってはどうかという話があります。', [
+  ['つくる', '', 0, 'cost=misc/.002/300/1e4 rep=6 esM=1/24/奨学財団 hon=奨学財団の設立', '', '最初の奨学生が決まり、会長に手紙をくれました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_shashi', '社史の編纂', 'somu', '会長、会社の歩みを社史にまとめる話が出ています。会長の話を、いちばん聞きたいそうです。', [
+  ['何度も取材を受け、思い出を語る', 'pres.5 trust.5', 38, 'cost=misc/.0005/50/2000 esM=1.5/24/社史 fat=4', 'cost=misc/.0005/50/2000 esM=0.5/12/社史', '仕上がった社史を読んで、若手が会社の歴史に胸を打たれていました。', '社史はできましたが、読む人は少ないようです。'],
+  ['編集の担当に任せる', '', 0, 'cost=misc/.0005/50/2000 esM=0.5/12/社史', '', '社史ができあがりました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_kinen', '創業記念の式典', 'somu', '会長、来月は創業記念の日です。式典をどうしますか。', [
+  ['社員と家族を招いて、盛大に祝う', '', 0, 'cost=fukuri/.001/50/4000 esM=2/12/創業記念 rep=2', '', '社員の子どもたちが走り回る、にぎやかな一日になりました。'],
+  ['式は簡素にし、記念の休みを一日出す', '', 0, 'esM=1.5/6/創業記念の休み dem=0.995/1/all', '', '社員は、それぞれの家族と記念の日を過ごしました。'],
+], { only: 'chair', cd: 48 });
+ksCeoEvDef('c_kaikoroku', '回顧録の出版', 'somu', '会長、新聞社から、経営者としての歩みを連載し、本にしたいという話です。', [
+  ['引き受ける', 'pres.6 plan.4', 44, 'rep=5 fat=6 nbd=1.1/24', 'rep=1 fat=6', '連載は評判になり、会社の名前も広く知られました。', '連載は地味なまま終わりました。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'chair', once: true, cond: () => G.ceoP.rep >= 56 });
+ksCeoEvDef('c_juku', '若い経営者の塾', 'somu', '会長、地元の若い経営者たちから、経営の塾を開いてほしいと頼まれました。', [
+  ['月に一度、塾を開く', 'coach.6 pres.4', 42, 'rep=4 fat=4 nbd=1.15/24 bank=1', 'fat=4 rep=1', '塾から育った経営者たちが、のちに大事な取引先になりました。', '話が理屈っぽく、参加者は減っていきました。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_soudan', '経営者仲間からの相談', 'somu', '会長、古くからの付き合いの会社の社長から、事業の立て直しの相談です。', [
+  ['相談に乗る', 'anal.5 coach.5', 44, 'rep=2 dem=1.01/12/b2b fat=4', 'fat=4', '助言が当たり、その会社は持ち直しました。取引も増えています。', '力になりきれず、相手は肩を落として帰りました。'],
+  ['今は時間がないと断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'chair' });
+ksCeoEvDef('c_golf', '取引先の会長との付き合い', 'banto', '会長、大口の取引先の会長から、ゴルフの誘いがありました。向こうも会長同士で話したいようです。', [
+  ['行って、腹を割って話す', 'nego.5 trust.5', 40, 'dem=1.02/12/b2b fat=4', 'fat=4', '帰りの車の中で、来期の取引を増やす話がまとまりました。', '楽しい一日でしたが、仕事の話にはなりませんでした。'],
+  ['社長を連れて行く', '', 0, 'sRel=3 sScore=1 fat=4', '', '{succ}社長と取引先の会長が、すっかり打ち解けました。'],
+], { only: 'chair', need: 'b2b' });
+ksCeoEvDef('c_wakate', '若手社員との昼食会', 'genba', '会長、若手社員から、会長と話してみたいという声が出ています。', [
+  ['昼食会を開き、質問に何でも答える', 'trust.5 pres.5', 38, 'esM=1.5/12/会長との昼食会', 'esM=0.5/6/会長との昼食会', '「会長も若いころ失敗したんですね」と、若手が親しみを持ちました。', '話がかたく、若手は緊張したままでした。'],
+  ['社長に任せる', '', 0, 'sRel=1', '', '{succ}社長が昼食会を開きました。'],
+], { only: 'chair', cd: 18 });
+ksCeoEvDef('c_kenshu', '新入社員への講話', 'somu', '会長、新入社員の研修で、創業の精神を話してほしいと頼まれました。', [
+  ['自分の若いころの失敗を話す', 'pres.6 trust.4', 36, 'esM=1/12/会長の講話', '', '新入社員の感想文に、「会長の話がいちばん心に残った」という声がたくさんありました。', '話が長く、新入社員は眠そうでした。'],
+  ['社長に譲る', '', 0, 'sRel=2', '', '{succ}社長が話しました。'],
+], { only: 'chair', cd: 12, need: 'head20' });
+ksCeoEvDef('c_kabu', '会長の持ち株の行方', 'keiri', '会長、会長がお持ちの会社の株を、先々どうするか考えておくべきだと、税理士が言っています。', [
+  ['社員持株会に少しずつ譲る', '', 0, 'esM=2/24/会長の株を社員に', '', '社員が会社の株主になり、会社への思いが強まりました。'],
+  ['財団に寄付する', '', 0, 'rep=3 trust=1', '', '株の配当が、財団の奨学金になります。'],
+  ['いまのままにする', '', 0, '', '', '考えるのは、もう少し先にしました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_tochi', '遊休地の売却', 'keiri', '会長、創業のころに買った郊外の土地が、使われないままです。買いたいという会社があります。', [
+  ['売る', '', 0, 'inc=.002/100/1e4', '', '土地を売り、会社のお金に余裕ができました。'],
+  ['町に貸して、公園にしてもらう', '', 0, 'rep=3 inc=.0002/10/500', '', '子どもたちの遊ぶ声が聞こえる場所になりました。'],
+  ['持っておく', '', 0, '', '', '土地はそのままです。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_kinenkan', '創業の地の建物', 'somu', '会長、創業の地に残る古い建物を、取り壊すか残すか決めなければなりません。', [
+  ['記念館として残す', '', 0, 'cost=repairs/.001/50/3000 rep=2 esM=1/24/創業の記念館', '', '記念館には、社員の家族や町の人がよく訪れます。'],
+  ['取り壊して、土地を売る', '', 0, 'inc=.001/50/5000 esM=-0.5/6/創業の地の取り壊し', '', '建物はなくなりました。古い社員は、少し寂しそうです。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_kaigaikunsho', '外国からの表彰', 'somu', '会長、取引のある国の政府から、両国の経済の交流への貢献で表彰したいという知らせです。', [
+  ['現地の式に出る', '', 0, 'rep=4 fat=6 dem=1.01/24/all hon=外国政府からの表彰', '', '式で現地の取引先とも再会し、新しい話がいくつも出ました。'],
+  ['書面で受ける', '', 0, 'rep=2 hon=外国政府からの表彰', '', '表彰状が届きました。'],
+], { only: 'chair', once: true, need: 'big', cond: () => G.ceoP.rep >= 58 });
+ksCeoEvDef('c_saihen', '業界の再編の調整役', 'banto', '会長、業界で、中小の会社どうしの合併の話がいくつも出ています。まとめ役として、会長の名前があがっています。', [
+  ['引き受けて、各社の社長と会う', 'nego.5 pol.5', 54, 'rep=5 dem=1.01/24/all fat=10 hon=業界の再編をまとめた', 'fat=10 rep=-1', '再編がまとまり、業界の重鎮と呼ばれるようになりました。', '各社の思惑がぶつかり、話はまとまりませんでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'chair', once: true, cond: () => G.ceoP.rep >= 55 });
+ksCeoEvDef('c_kouenkai', '政治家の後援会', 'somu', '会長、地元の政治家から、後援会の会長を引き受けてほしいと頼まれました。', [
+  ['特定の政治家には肩入れしないと断る', '', 0, 'trust=2', '', 'ていねいに断りました。社外取締役も、ほっとした様子です。'],
+  ['引き受ける', '', 0, 'trust=-3 fat=4', '', '引き受けましたが、社内外から心配の声が出ています。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_hisho', '長年の秘書の退職', 'somu', '会長、二十年近く会長を支えてきた秘書が、家庭の事情で辞めたいと言っています。', [
+  ['感謝して送り出す', '', 0, 'fat=4 esM=0.5/6/秘書の送別', '', '送別の席で、秘書は「会長のおかげで成長できました」と涙ぐみました。'],
+  ['働き方を変えて、残ってもらう', 'trust.6 coach.4', 40, 'fat=-4', 'fat=4', '週三日の勤務で残ってもらうことになりました。', '気持ちは変わらず、秘書は辞めていきました。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_kaichoshitsu', '会長室の広さ', 'somu', '会長、本社の改装で、会長室をどうするかという話です。', [
+  ['小さな部屋に移り、空いた場所を社員の休憩室にする', '', 0, 'esM=1/12/会長室を社員に rep=1', '', '社員の休憩室は、いつもにぎやかです。'],
+  ['いまのまま', '', 0, '', '', '会長室はそのままです。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_soudanyaku', '会長の次の役目', 'out1', '会長、いずれは相談役か名誉会長として、会社を見守る形になるでしょう。いまのうちに、会長の役目の範囲を決めておきませんか。', [
+  ['会長は「外の仕事」に絞ると決める', '', 0, 'sRel=5 sScore=1 trust=2', '', '社内のことは社長、外の顔は会長。役割がはっきりしました。'],
+  ['いまのままがいい', '', 0, 'trust=-1', '', '役割の線引きは、あいまいなままです。'],
+], { only: 'chair', once: true });
+ksCeoEvDef('c_succ_kaigai', '社長の海外の戦略', 'succ', '会長、海外の拠点を広げたいと考えています。会長の人脈も、お借りできませんか。', [
+  ['自ら現地の要人に紹介する', 'nego.5 pres.5', 48, 'dem=1.02/24/all sRel=6 sScore=1 fat=8 cost=travel/.001/50/3000', 'fat=8 cost=travel/.001/50/3000', '会長の紹介で、現地の大手との取引が始まりました。', '紹介はしましたが、話は進みませんでした。'],
+  ['社長の力でやらせる', '', 0, 'sScore=1 sRel=-1', '', '{succ}社長は、自分の足で現地を回り始めました。'],
+], { only: 'chair', need: 'big' });
+ksCeoEvDef('c_succ_shoku', '社長の外部の役職', 'succ', '会長、業界団体の役員に推されています。会長、どう思われますか。', [
+  ['受けるよう勧める', '', 0, 'sRel=4 rep=2 sScore=-1', '', '{succ}社長は業界団体の役員になり、顔が広くなりました。'],
+  ['いまは経営に専念するよう勧める', '', 0, 'sScore=1 sRel=-1', '', '{succ}社長は辞退して、経営に集中しています。'],
+], { only: 'chair' });
+ksCeoEvDef('c_kaicho_kenko', '会長の体力', 'somu', '会長、ここのところお疲れのようです。外の役職を少し減らしてはいかがでしょう。', [
+  ['役職をいくつか退く', '', 0, 'fat=-15 rep=-1', '', '週に一日は休めるようになり、顔色がよくなりました。'],
+  ['まだまだやれる', '', 0, 'fat=4', '', '予定は詰まったままです。'],
+], { only: 'chair', cond: () => G.ceoP.fat >= 55 });
+ksCeoEvDef('c_rival', 'ライバル会社の会長との再会', 'somu', '会長、長年のライバル会社の会長から、会食の誘いがありました。業界の先行きについて話したいそうです。', [
+  ['会う', 'nego.5 pol.5', 46, 'rep=2 dem=1.01/24/all', 'fat=3', '業界の値崩れを防ぐため、お互いに品質で勝負しようと話しました。', '探り合いに終始し、得るものはありませんでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'chair', once: true });
+
+/* ===== ホールディングス（持株会社）のとき ===== */
+ksCeoEvDef('h_shachokai', 'グループの社長会', 'banto', '社長、グループの子会社の社長が集まる社長会です。グループとしての方針を話していただきます。', [
+  ['グループの目指す姿を、熱く語る', 'pres.5 lead.5', 46, 'dem=1.01/12/sub esM=1/12/グループの一体感', 'esM=-0.5/6/空回りの社長会', '子会社の社長たちの目の色が変わり、グループの一体感が出てきました。', '話は抽象的で、子会社の社長たちには響きませんでした。'],
+  ['各社の悩みを聞いて回る', 'trust.5 coach.5', 42, 'dem=1.015/12/sub', 'fat=4', '子会社の悩みに、本社が手を貸す形ができました。', '聞くだけで、手は打てませんでした。'],
+], { only: 'hd', need: 'sub', cd: 11 });
+ksCeoEvDef('h_mokuhyo', '子会社の業績の目標', 'keiri', '社長、子会社ごとの業績の目標をどう決めますか。いまは各社に任せきりです。', [
+  ['資本の効率の目標を、各社と話して決める', 'anal.5 plan.5', 48, 'dem=1.02/24/sub trust=2', 'esM=-1/6/本社の締めつけ', '目標がはっきりし、各社の動きが変わりました。', '本社の押しつけだと、子会社に反発されました。'],
+  ['いまのまま任せる', '', 0, '', '', '各社の自主性を尊重しました。'],
+], { only: 'hd', need: 'sub', once: true });
+ksCeoEvDef('h_fushin', '子会社の不振', 'banto', '社長、{sub}の業績が、三期続けて落ちています。', [
+  ['{sub}の社長を替える', 'lead.5 pol.5', 48, 'dem=1.03/12/one', 'dem=0.98/6/one', '新しい社長のもとで、{sub}は持ち直し始めました。', '交代の混乱で、さらに数字が落ちました。'],
+  ['本社から立て直しの人を送る', '', 0, 'dem=1.015/12/one mot=-1', '', '本社から送った幹部が、{sub}の立て直しに取り組んでいます。'],
+  ['もう少し様子を見る', '', 0, 'dem=0.99/6/one', '', '{sub}の数字は、まだ下がっています。'],
+], { only: 'hd', need: 'sub' });
+ksCeoEvDef('h_fusei', '子会社の不正な会計', 'out2', '社長、{sub}で、売上を前倒しで計上していた疑いが見つかりました。', [
+  ['外部の調査委員会をつくり、すべて公表する', 'guts.5 trust.5', 46, 'cost=fees/.001/50/5000 trust=3 rep=-1', 'cost=fees/.001/50/5000 trust=-2 rep=-4', '徹底した調査と公表で、グループの信頼は保たれました。', '調査が長引き、決算の発表が遅れました。'],
+  ['内々に正す', '', 0, 'rep=-1 trust=-2', '', '表には出ませんでしたが、社外取締役は懸念を示しています。'],
+], { only: 'hd', need: 'sub' });
+ksCeoEvDef('h_kyodo', 'グループの共同仕入れ', 'keiri', '社長、子会社がばらばらに仕入れている品を、グループでまとめて買えば、値引きが引き出せます。', [
+  ['仕入先と交渉して、まとめる', 'nego.6 anal.4', 46, 'inc=.0008/30/5000', 'inc=.0002/10/1000', '仕入先から、まとめ買いの割り戻しを引き出しました。', '各社の事情が合わず、思ったほどまとまりませんでした。'],
+  ['各社に任せる', '', 0, '', '', 'これまでどおりです。'],
+], { only: 'hd', need: 'subs2', once: true });
+ksCeoEvDef('h_brand', 'グループの共通のブランド', 'banto', '社長、子会社ごとにばらばらの名前とマークを、グループで一つにそろえる案があります。', [
+  ['そろえて、広く知らせる', 'plan.5 pres.5', 46, 'cost=ads/.002/100/8000 dem=1.02/24/grp rep=3', 'cost=ads/.002/100/8000 esM=-1/6/なじみの名前を失った', 'グループの名前が知られ、採用にも効いてきました。', '古くからの名前を惜しむ声が、子会社から上がりました。'],
+  ['各社の名前を大事にする', '', 0, '', '', 'いまの名前のままにしました。'],
+], { only: 'hd', need: 'subs2', once: true });
+ksCeoEvDef('h_koryu', 'グループ内の人事の交流', 'somu', '社長、子会社どうしで人を入れ替えて、経験を積ませてはどうかという案です。', [
+  ['始める', 'plan.5 coach.5', 42, 'esM=1/12/グループの人事交流 mot=2', 'esM=-0.5/6/慣れない異動', '他社の仕事を知った社員が、新しい工夫を持ち帰りました。', '慣れない異動に、不満の声が出ました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'hd', need: 'subs2', once: true });
+ksCeoEvDef('h_shared', '事務をグループで一つに', 'keiri', '社長、各社の経理や給与の事務を、一つの会社にまとめて請け負わせる案があります。', [
+  ['まとめる', 'plan.5 exec.5', 48, 'inc=.001/50/6000 esM=-0.5/6/事務の集約', 'cost=fees/.0008/50/3000 esM=-1/6/事務の集約', '事務の手間が減り、グループ全体の経費が下がりました。', '移すときの混乱で、かえって手間がかかりました。'],
+  ['各社のままにする', '', 0, '', '', 'これまでどおりです。'],
+], { only: 'hd', need: 'subs2', once: true });
+ksCeoEvDef('h_kansa', 'グループの内部監査', 'out1', '社長、子会社の数が増えて、本社の目が届いていません。グループの内部監査を強めるべきです。', [
+  ['監査の部署を強める', '', 0, 'cost=salary/.0006/50/3000 trust=4', '', '監査の目が子会社まで届くようになりました。'],
+  ['いまの体制で十分だ', '', 0, 'trust=-2', '', '社外取締役は、心配そうでした。'],
+], { only: 'hd', need: 'sub', once: true });
+ksCeoEvDef('h_zoshi', '子会社からの支援の要請', 'banto', '社長、{sub}の社長が、新しい設備のために本社の支援がほしいと言ってきました。', [
+  ['計画を出し直させてから、支援する', 'anal.6 plan.4', 46, 'dem=1.03/24/one', 'dem=1.01/12/one', '練り直した計画は、確かな成果を生みました。', '計画は練り直しましたが、成果はいまひとつです。'],
+  ['すぐに支援する', '', 0, 'dem=1.02/24/one trust=-1', '', '{sub}の社長は喜び、すぐに設備を入れました。'],
+  ['断る', '', 0, 'dem=0.99/12/one', '', '{sub}の社長は、がっかりしています。'],
+], { only: 'hd', need: 'sub' });
+ksCeoEvDef('h_tougou', '子会社どうしの合併の案', 'banto', '社長、似た事業をしている子会社どうしを一つにまとめる案が出ています。', [
+  ['まとめる', 'plan.5 lead.5', 50, 'dem=1.02/24/sub esM=-1/6/子会社の統合', 'dem=0.99/6/sub esM=-2/6/子会社の統合', '重なっていた仕事がなくなり、強い会社になりました。', '社風の違いがぶつかり、しばらく混乱しました。'],
+  ['それぞれの持ち味を生かす', '', 0, '', '', '別々のまま、協力していくことにしました。'],
+], { only: 'hd', need: 'subs2', once: true });
+ksCeoEvDef('h_baishu', '海外の会社を傘下に', 'bank', '社長、銀行から、海外の同業の会社をグループに迎えないかという話です。', [
+  ['自ら現地に行き、相手の経営陣と会う', 'nego.5 anal.5', 54, 'cost=fees/.003/200/1e4 dem=1.03/24/grp rep=3 fat=8', 'cost=fees/.001/50/3000 fat=8', 'グループに海外の拠点が加わり、新しい販路が開けました。', '相手との条件が合わず、話は流れました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { only: 'hd', once: true, need: 'big' });
+ksCeoEvDef('h_gov', 'グループの統治の方針', 'out1', '社長、本社と子会社の、決める権限の線引きを文書にしておくべきです。', [
+  ['方針をまとめ、各社と合意する', 'plan.5 pol.5', 44, 'trust=4 mot=1', 'trust=1 mot=-1', '何を本社が決め、何を各社に任せるかが、はっきりしました。', '子会社の反発があり、中途半端な方針になりました。'],
+  ['いまのやり方で問題ない', '', 0, 'trust=-2', '', '社外取締役は、納得していない様子です。'],
+], { only: 'hd', need: 'sub', once: true });
+ksCeoEvDef('h_hikinuki', '子会社の社長の引き抜き', 'somu', '社長、{sub}の社長が、大手の会社から誘われているようです。', [
+  ['会って、グループでの将来を語る', 'trust.5 pres.5', 46, 'dem=1.01/12/one', 'dem=0.97/6/one', '{sub}の社長は「このグループで続けます」と言いました。', '{sub}の社長は去り、後任探しに追われています。'],
+  ['報酬を上げて引き留める', '', 0, 'cost=salary/.0003/30/1500', '', '{sub}の社長は残りました。'],
+], { only: 'hd', need: 'sub' });
+ksCeoEvDef('h_dokuso', '子会社の社長の独走', 'banto', '社長、{sub}の社長が、本社に相談なく大きな投資を決めてしまいました。', [
+  ['呼んで話を聞き、筋を通させる', 'pol.5 lead.5', 46, 'dem=1.02/12/one trust=1', 'dem=0.98/12/one', '投資の中身を一緒に見直し、良い形で進められました。', '話がこじれ、{sub}の社長はやる気を失っています。'],
+  ['結果で判断する', '', 0, 'dem=1.01/12/one trust=-1', '', '投資の行方を見守ります。'],
+], { only: 'hd', need: 'sub' });
+ksCeoEvDef('h_shokai', '子会社どうしの顧客の紹介', 'banto', '社長、子会社どうしで、お客さまを紹介しあう仕組みをつくってはどうでしょう。', [
+  ['仕組みをつくり、紹介に報いる', 'plan.5 lead.5', 44, 'dem=1.02/12/grp', 'dem=1.005/6/grp', '紹介が次々に生まれ、グループの売上が伸びました。', '仕組みはできましたが、あまり使われていません。'],
+  ['各社に任せる', '', 0, '', '', 'これまでどおりです。'],
+], { only: 'hd', need: 'subs2' });
+ksCeoEvDef('h_slim', '持株会社の本社のスリム化', 'keiri', '社長、持株会社の本社の人が増えすぎています。現場の子会社に移してはどうでしょう。', [
+  ['移す', 'lead.5 pres.5', 44, 'trust=2 esM=-0.5/6/本社の人員の異動 dem=1.01/12/sub', 'esM=-2/6/本社の人員の異動', '本社は身軽になり、現場の子会社は人手が増えました。', '異動を嫌った社員の何人かが辞めました。'],
+  ['いまのままにする', '', 0, '', '', '本社の人員はそのままです。'],
+], { only: 'hd', once: true });
+ksCeoEvDef('h_ir', 'グループの説明会', 'somu', '社長、投資家向けに、グループ全体の戦略を説明する会を開いてほしいと要望があります。', [
+  ['自ら説明する', 'pres.6 plan.4', 46, 'rep=3 trust=2', 'rep=-2', 'グループの戦略が伝わり、株価も上がりました。', '子会社の説明があいまいで、質問攻めにあいました。'],
+  ['担当の役員に任せる', '', 0, 'rep=1', '', '説明会は無難に終わりました。'],
+], { only: 'hd', need: 'listed', cd: 18 });
+ksCeoEvDef('h_sanka', 'グループに入りたいという会社', 'banto', '社長、後継ぎのいない地方の会社から、グループに入れてほしいという相談がありました。', [
+  ['相手の社長と会い、条件を詰める', 'nego.5 trust.5', 50, 'cost=fees/.002/100/6000 dem=1.03/24/grp rep=2', 'cost=fees/.0005/30/2000', '新しい仲間がグループに加わりました。相手の社員も喜んでいます。', '条件が折り合わず、話は流れました。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { only: 'hd' });
+ksCeoEvDef('h_torihiki', '子会社どうしの取引の値段', 'keiri', '社長、子会社どうしの取引の値段で、二つの会社がもめています。', [
+  ['両方の言い分を聞いて、裁く', 'pol.5 anal.5', 46, 'mot=2 esM=0.5/6/もめごとの決着', 'mot=-2', '双方が納得する値段で決着しました。', 'どちらにも不満が残りました。'],
+  ['当事者どうしに任せる', '', 0, 'mot=-1', '', 'もめごとは、まだ続いています。'],
+], { only: 'hd', need: 'subs2' });
+ksCeoEvDef('h_choki', 'グループの長期の構想', 'out1', '社長、十年先のグループの姿を描いた、長期の構想をつくってはどうでしょう。', [
+  ['自ら筆をとり、構想をまとめる', 'plan.6 pres.4', 50, 'nbd=1.2/36 trust=3 rep=2', 'trust=-1', '構想が示され、グループの進む道がはっきりしました。', '構想は絵に描いた餅だと言われました。'],
+  ['いまはまだ早い', '', 0, '', '', '今回は見送りました。'],
+], { only: 'hd', once: true });
+ksCeoEvDef('h_kaicho_kai', 'グループの会長の役目', 'succ', '会長、グループの子会社の社長たちが、会長と直接話したがっています。私を飛ばされると困りますが……。', [
+  ['社長と一緒に回る', '', 0, 'sRel=4 dem=1.01/12/sub fat=6', '', '会長と社長がそろって各社を回り、グループがまとまりました。'],
+  ['社長に任せる', '', 0, 'sRel=3 sScore=1', '', '{succ}社長が、子会社の社長たちと向き合っています。'],
+], { only: 'chair', need: 'sub', cond: () => ksCeoIsHD() });
+
+/* ===== 人脈の人（出世モードから引き継いだとき） ===== */
+ksCeoEvDef('y_pred_byo', '前の社長の入院', 'somu', '社長、{p}さんが入院されたそうです。会社のことを気にかけているとのことです。', [
+  ['見舞いに行き、会社のいまを報告する', '', 0, 'rel=p/8 fat=2', '', '「君に任せてよかった」と、{p}さんは笑いました。'],
+  ['花を届ける', '', 0, 'rel=p/2', '', '花を届けました。'],
+], { need: 'pred', once: true });
+ksCeoEvDef('y_pred_kotoba', '前の社長の助言', 'p', '{p}さんから、食事の誘いがありました。「いまの会社を見ていて、言っておきたいことがある」。', [
+  ['ありがたく聞く', 'trust.5 pol.5', 40, 'rel=p/6 trust=2', 'rel=p/2', '長年の経験からの助言は、的を射たものでした。取締役会でも、前の社長の支えがあると見られています。', '話は昔の自慢話になり、あまり得るものはありませんでした。'],
+  ['忙しいと断る', '', 0, 'rel=p/-6', '', '{p}さんは、気を悪くしたようです。'],
+], { need: 'pred', cd: 36 });
+ksCeoEvDef('y_boss', '元の上司の頼み', 'p', '若いころの上司だった{p}さんから、「退職したが、まだ働きたい。顧問で使ってくれないか」と連絡がありました。', [
+  ['顧問として迎える', '', 0, 'rel=p/10 cost=salary/.0003/30/800 mot=-1', '', '{p}さんは、若手の相談役として社内を回っています。'],
+  ['取引先を紹介する', 'nego.5 trust.5', 40, 'rel=p/6', 'rel=p/-2', '紹介した会社で、{p}さんは生き生きと働いています。', '紹介した先とは、うまく合わなかったようです。'],
+  ['ていねいに断る', '', 0, 'rel=p/-5', '', '{p}さんは、寂しそうでした。'],
+], { need: 'boss', once: true });
+ksCeoEvDef('y_mentor', '恩師を囲む会', 'somu', '社長、{p}さんを囲む会で、教え子を代表してあいさつをしてほしいと頼まれました。', [
+  ['引き受ける', 'pres.6 trust.4', 36, 'rel=p/8 rep=1', 'rel=p/4', 'あいさつに、{p}さんは目を潤ませていました。', '緊張して、言いたいことの半分も言えませんでした。'],
+  ['祝電を送る', '', 0, 'rel=p/1', '', '祝電を送りました。'],
+], { need: 'mentor', once: true });
+ksCeoEvDef('y_doki_byo', '同期の病気', 'p', '同期の{p}が、病気で長く休むことになったと聞きました。', [
+  ['見舞いに行き、仕事のことは心配するなと伝える', '', 0, 'rel=p/10 esM=0.5/6/社員を大事にする会社', '', '{p}は「必ず戻る」と言いました。'],
+  ['人事に任せる', '', 0, 'rel=p/-2', '', '休職の手続きが進みました。'],
+], { need: 'dokiB', once: true });
+ksCeoEvDef('y_doki_teinen', '同期の退任', 'p', '同期の{p}が、「そろそろ後進に道を譲りたい」と言ってきました。', [
+  ['顧問として残ってもらう', '', 0, 'rel=p/6 cost=salary/.0003/30/800', '', '{p}は顧問として、若手の相談に乗っています。'],
+  ['盛大に送り出す', '', 0, 'rel=p/8 out=退任 esM=0.5/6/同期の送別', '', '同期みんなで、{p}を送り出しました。'],
+  ['もう少しいてくれと頼む', 'trust.6 pres.4', 44, 'rel=p/4', 'rel=p/-3', '{p}は「お前に頼まれたら仕方ない」と笑いました。', '{p}の気持ちは変わりませんでした。'],
+], { need: 'dokiB', once: true });
+ksCeoEvDef('y_doki_shoshin', '同期の昇進の相談', 'banto', '社長、同期の{p}さんを、もう一段上の役職にという声があります。ただ、身内びいきと見られるかもしれません。', [
+  ['力を見て、正当に評価する', 'anal.5 pol.5', 44, 'rel=p/6 mot=1', 'rel=p/4 mot=-2', '周りも納得の昇進になりました。', '「同期だから」という声が出てしまいました。'],
+  ['今回は見送る', '', 0, 'rel=p/-4 trust=1', '', '公平さを優先しました。{p}さんは、少し不満そうです。'],
+], { need: 'dokiB', cd: 36 });
+ksCeoEvDef('y_doki_tenshoku', '同期の転職の相談', 'p', '同期の{p}から、「他社から誘われている。正直、迷っている」と打ち明けられました。', [
+  ['引き留める', 'trust.6 pres.4', 46, 'rel=p/8', 'rel=p/-2 out=転職', '{p}は残ると決めました。「お前の会社を最後まで見たい」。', '{p}の決心は固く、会社を去りました。'],
+  ['背中を押す', '', 0, 'rel=p/4 out=転職', '', '{p}は新しい会社に移りました。いまも、ときどき飲みに行きます。'],
+], { need: 'dokiB', once: true, cond: () => ksCeoPeople('doki').some(x => !x.ally && (x.seat === 'board' || x.seat === 'kanbu')) });
 
 /* ---- 35_shusse_data.js ---- */
 /* =========================================================
@@ -51915,16 +52638,18 @@ function shPickEvent() {
   let r = rand() * sum(pool, e => e.w || 1), ev = pool[0];
   for (const e of pool) { r -= e.w || 1; if (r <= 0) { ev = e; break; } }
   const ctx = {};
-  if (ev.id === 'faction') ctx.fac = rand() * 100 < G.fac.A.pow ? 'A' : 'B';
-  if (ev.id === 'transfer') { const ds = Object.keys(SH_DEPT).filter(d => d !== G.dept); ctx.newDept = ds.find(d => !G.depts.includes(d) && rand() < 0.6) || pick(ds); }
-  if (ev.id === 'mentor') ctx.mentor = shPerson();
+  const js = JSON.stringify(ev); // 出来事が使うもの（派閥・異動先・目をかけてくれる人）だけ、決めておく
+  if (ev.id === 'faction' || /joinFac|\{facName\}|\{facHead\}/.test(js) && !G.fac.mine) ctx.fac = rand() * 100 < G.fac.A.pow ? 'A' : 'B';
+  if (/transfer|\{newDept\}/.test(js)) { const ds = Object.keys(SH_DEPT).filter(d => d !== G.dept); ctx.newDept = ds.find(d => !G.depts.includes(d) && rand() < 0.6) || pick(ds); }
+  if (/"mentor"|\{mentor\}/.test(js)) ctx.mentor = shPerson();
   return { id: ev.id, ctx, m: G.m };
 }
 function shEvent(id) { return SH_EVENTS.find(e => e.id === id); }
 function shEvText(s, ctx = {}) {
   const f = ctx.fac || G.fac.mine || 'A';
   return String(s).replace(/\{rival\}/g, shTopRival().name).replace(/\{boss\}/g, G.boss.name).replace(/\{facHead\}/g, G.fac[f].head).replace(/\{facName\}/g, G.fac[f].n)
-    .replace(/\{newDept\}/g, ctx.newDept ? `${SH_DEPT[ctx.newDept].n}部` : '').replace(/\{mentor\}/g, ctx.mentor || '').replace(/\{pres\}/g, G.pres.name);
+    .replace(/\{newDept\}/g, ctx.newDept ? `${SH_DEPT[ctx.newDept].n}部` : '').replace(/\{mentor\}/g, ctx.mentor || '').replace(/\{pres\}/g, G.pres.name)
+    .replace(/\{co\}/g, shCoName()).replace(/\{parent\}/g, G.co.name);
 }
 function shRelOf(k) { return k === 'boss' ? G.boss.rel : k === 'team' ? G.team : G.rel[k] ?? 50; }
 /* 判定の値とむずかしさ、うまくいく見込み（0〜1） */
@@ -51955,7 +52680,7 @@ function shApplyFx(fx, amp = null, ctx = {}) {
     else if (key === 'boss') shAdd(G.boss, 'rel', v);
     else if (key === 'team') shAdd(G, 'team', v);
     else if (key === 'fat') G.fatigue = clamp(G.fatigue + v, 0, 100);
-    else if (key in G.rel) shAdd(G.rel, key, v);
+    else if (key in G.rel) shAdd(G.rel, key, key === 'top' && v > 0 && G.org === 'sub' ? v * 0.5 : v); // 子会社にいるあいだ、親会社の役員の覚えは上がりにくい
     if (v) out.push([SH_FX_N[key], Math.round(v * 10) / 10, isGood]);
   }
   return out;
@@ -52125,8 +52850,8 @@ function shTryPromote() {
 function shSubCall() {
   if (!(G.org === 'sub' && G.rank === 7)) return null;
   const yrs = (G.m - G.rankM) / 12;
-  const p = clamp(0.15 + (G.rel.top - 55) / 60 + G.ach.length * 0.03 + (G.rep - 60) / 150, 0.05, 0.85);
-  return { yrs, needY: 3, pts: G.pts, needP: 12, top: G.rel.top, needT: 55, ok: yrs >= 3 && G.pts >= 12 && G.rel.top >= 55 && shAge() < 61, p };
+  const p = clamp(0.08 + (G.rel.top - 58) / 70 + G.ach.length * 0.008 + (G.rep - 60) / 150, 0.04, 0.75);
+  return { yrs, needY: 3, pts: G.pts, needP: 12, top: G.rel.top, needT: 58, ok: yrs >= 3 && G.pts >= 12 && G.rel.top >= 58 && shAge() < 61, p };
 }
 /* ---------- 社長になったとき、会社経営モードに引き継ぐもの ----------
  * 本人（能力・評判・見た目・経歴）と人脈（同期3人・前の社長・前の上司・恩師）。顔（look）は画面の側で足す */
@@ -52176,13 +52901,13 @@ function shYear(rep) {
 /* 社長の交代 */
 function shSuccession(rep) {
   if (G.org !== 'parent' || G.m < G.pres.m0 + G.pres.term) return;
-  const can = G.rank >= 9 || (G.rank === 8 && G.ach.length >= 4 && shSupport() >= 68);
+  const can = G.rank >= 9 || (G.rank === 8 && G.ach.length >= 9 && shSupport() >= 72);
   const rv = shTopRival();
   const rivalScore = rv.rank >= 9 ? 57 + rv.rank * 1.5 + rand() * 16 - (rv.ally ? 4 : 0) : 64 + rand() * 14;
   let mine = null;
   if (can) {
     const abil = (G.ab.lead + G.ab.guts + G.ab.plan + G.ab.pol) / 4;
-    mine = 0.3 * Math.min(100, G.ach.length * 8 + G.rep * 0.3) + 0.3 * shSupport() + 0.25 * abil + 0.15 * G.rep + (rand() - 0.5) * 12 + (G.rank === 10 ? 4 : 0);
+    mine = 0.3 * Math.min(100, G.ach.length * 3.5 + G.rep * 0.3) + 0.3 * shSupport() + 0.25 * abil + 0.15 * G.rep + (rand() - 0.5) * 12 + (G.rank === 10 ? 4 : 0);
   }
   const old = G.pres.name;
   if (can && mine > rivalScore) {
@@ -52255,6 +52980,839 @@ function shBotTurn() {
   const third = G.fatigue > 62 ? 'rest' : lack ? `study:${lack.k}` : I.sup && I.sup.p < 0.6 && turn % 3 ? (G.fac.mine && turn % 2 ? 'fac' : 'net') : G.dept === 'sales' && G.rel.cli < 48 ? 'client' : G.rank >= 3 && G.team < 62 ? 'team' : G.boss.rel < 45 ? 'net' : G.rank >= 4 && turn % 2 ? (G.fac.mine && turn % 4 === 1 ? 'fac' : 'net') : lack2 ? `study:${lack2}` : `study:${G.rank >= 2 && G.ab.lead < 55 ? 'lead' : main}`;
   G.slots = G.fatigue > 78 ? ['rest', 'rest', 'work'] : ['work', 'work', third];
   return shAdvance();
+}
+
+/* ---- 35c_shusse_ev_young.js ---- */
+/* =========================================================
+ *  35c_shusse_ev_young.js : 出世モードの出来事（追加分の書き方と、若手：担当〜係長）
+ *   書き方：shEv(id, 題, 下の職位, 上の職位, 重み, 説明, [選択肢…], 追加の設定)
+ *     選択肢：[見出し, 判定, むずかしさ, 成功の結果, 失敗の結果, 成功の文, 失敗の文, 関係]
+ *       判定：'exec.6 plan.4'（能力と重み。合計1）。空なら判定なし（成功の結果と文だけ）
+ *       結果：'res4 cli5 rep-2 fat6 pts.5 top3 boss2 peers2 team3 xp.nego2 ach:実績の名前 do:特別な処理'
+ *       関係：判定に足す関係（boss・cli・peers・top・team）
+ *       判定に使ういちばん重い能力は、書いていなくても、成功で1・失敗で0.4伸びる
+ *     職位：0 担当・1 主任・2 係長・3 課長・4 担当部長・5 部長・6 事業部長・7 本部長・8 取締役・9 常務・10 専務
+ *     追加の設定：{ once: true, org: 'sub'｜'parent', cond: G => … }
+ *   文の中の {boss} 上司・{rival} 同期・{pres} 社長・{co} いまの会社・{parent} 親会社・{newDept} 異動先 は、名前に置き換わる
+ * ========================================================= */
+
+function shCk(s) {
+  const o = {};
+  for (const tok of String(s).trim().split(/\s+/)) {
+    const m = tok.match(/^([a-z]+)([\d.]+)$/);
+    if (!m) throw new Error(`出来事の判定の書き方がおかしい：${tok}`);
+    o[m[1]] = +m[2];
+  }
+  return o;
+}
+function shFx(s) {
+  const o = {};
+  if (!s) return o;
+  for (const tok of String(s).trim().split(/\s+/)) {
+    let m;
+    if ((m = tok.match(/^ach:(.+)$/))) o.ach = m[1];
+    else if ((m = tok.match(/^do:(.+)$/))) o.do = m[1];
+    else if ((m = tok.match(/^xp\.([a-z]+)(-?[\d.]+)$/))) (o.xp = o.xp || {})[m[1]] = +m[2];
+    else if ((m = tok.match(/^([a-z]+)(-?[\d.]+)$/))) o[m[1]] = +m[2];
+    else throw new Error(`出来事の結果の書き方がおかしい：${tok}`);
+  }
+  return o;
+}
+function shCh(a) {
+  const [l, ck, df, ok, ng, t1, t2, rk] = a;
+  const c = { l, ok: shFx(ok) };
+  if (ck) {
+    c.ck = shCk(ck); c.df = df; c.ng = shFx(ng); c.t = [t1, t2];
+    // 判定に使ういちばん重い能力は、やってみるだけで少し伸びる（うまくいけば、もう少し）
+    const main = Object.keys(c.ck).sort((x, y) => c.ck[y] - c.ck[x])[0];
+    for (const [fx, v] of [[c.ok, 1], [c.ng, 0.4]]) { fx.xp = fx.xp || {}; if (!fx.xp[main]) fx.xp[main] = v; }
+  } else c.t = [t1];
+  if (rk) c.rk = rk;
+  return c;
+}
+function shEv(id, t, min, max, w, d, chs, o = {}) { SH_EVENTS.push(Object.assign({ id, t, min, max, w, d, ch: chs.map(shCh) }, o)); }
+
+/* ----- 若手（担当〜係長） ----- */
+shEv('kaigishiryo', '会議の資料づくり', 0, 2, 2, '明日の部の会議の資料を任されました。上司の{boss}は「要点だけでいい」と言っていましたが、先輩は「部長は細かい数字を聞いてくる」と言います。', [
+  ['要点を一枚にまとめ、細かい数字は別紙にする', 'plan.5 anal.5', 30, 'res4 boss3 xp.plan2', 'res-2 boss-1 xp.plan1', '部長も「分かりやすい」とうなずき、会議が早く終わりました。', '別紙の数字に誤りがあり、会議が止まりました。'],
+  ['先輩の言うとおり、数字を全部入れる', 'anal.7 exec.3', 28, 'res3 peers2 xp.anal2', 'res-1 fat4', '細かい質問にもすべて答えられました。', '資料が厚くなりすぎて、だれも読みませんでした。'],
+]);
+shEv('denwa', '電話で怒鳴られた', 0, 1, 2, '取った電話の相手が、いきなり怒鳴り始めました。担当はいま外出中です。', [
+  ['落ち着いて話を聞き、要点を書き留める', 'trust.6 guts.4', 26, 'cli3 rep2 xp.trust2', 'cli-2 fat3', '「君はちゃんと聞いてくれる」と、相手の声が和らぎました。', '言葉に詰まり、火に油を注いでしまいました。', 'cli'],
+  ['すぐに担当の携帯につなぐ', '', 0, 'res1', '', '担当が折り返し、話は収まりました。'],
+]);
+shEv('tobikomi', '初めての飛び込み営業', 0, 1, 2, '新しい顧客を見つけるため、一日に十社を回るよう言われました。', [
+  ['断られても、とにかく数を回る', 'stam.5 guts.5', 30, 'res4 cli3 fat8 xp.guts2', 'res-1 fat10', '十社目で話を聞いてくれる会社が見つかりました。', '一日中断られ続け、足が棒になりました。'],
+  ['下調べをして、見込みのありそうな会社にしぼる', 'anal.5 nego.5', 32, 'res5 xp.anal2 xp.nego1', 'res-2 boss-1', '話が早く進み、見積もりの依頼をもらえました。', '下調べに時間を取られ、回った数が少ないと言われました。'],
+]);
+shEv('doukou', '先輩の営業に同行', 0, 1, 2, '社内で一番の営業の先輩が、商談に連れて行ってくれることになりました。', [
+  ['先輩のやり方を、とにかく盗む', 'nego.5 trust.5', 24, 'xp.nego3 xp.pres1 peers2', 'xp.nego1', '帰りの電車で、先輩のコツを教わりました。', '緊張して、何も覚えていません。'],
+  ['自分からも、ひとこと提案してみる', 'pres.6 guts.4', 34, 'res3 cli3 xp.pres2 peers1', 'peers-2', '先輩が「いい一言だった」とほめてくれました。', '場違いな提案で、先輩が慌ててフォローしました。'],
+]);
+shEv('kikakusho', '初めての企画書', 0, 2, 2, '部内の企画の公募に、自分の案を出すことにしました。', [
+  ['市場の数字を集めて、手堅くまとめる', 'anal.6 plan.4', 34, 'res4 rep3 xp.anal2 xp.plan1', 'res-1 xp.anal1', '「数字に説得力がある」と、二次審査に進みました。', '「よくある話だね」で終わりました。'],
+  ['思い切って、とがった案にする', 'plan.7 pres.3', 40, 'res5 rep5 top2 xp.plan3', 'rep-1 xp.plan1', '役員の目に留まり、名前を覚えられました。', '「現実味がない」と一蹴されました。'],
+  ['今回は見送る', '', 0, '', '', '次の機会に向けて、ネタをためておくことにしました。'],
+]);
+shEv('macro', '集計の手作業', 0, 2, 2, '毎月の集計に、丸二日かかっています。表計算の自動化を覚えれば、半日で済みそうです。', [
+  ['夜に勉強して、自動化する', 'tech.6 anal.4', 32, 'res4 rep3 fat5 xp.tech3', 'fat6 xp.tech1', '集計が半日で終わるようになり、部内に広まりました。', '途中でまちがいが出て、結局手でやり直しました。'],
+  ['いまのやり方で、ていねいに続ける', '', 0, 'res1', '', 'いつもどおり、まちがいなく仕上げました。'],
+]);
+shEv('kenshu', '新人研修のグループ発表', 0, 0, 2, '新人研修の最後に、班ごとの発表があります。役員も見に来るそうです。', [
+  ['発表役を引き受ける', 'pres.7 guts.3', 30, 'rep4 top3 xp.pres2', 'rep-1 xp.pres1', '堂々とした発表で、人事部の目に留まりました。', '頭が真っ白になり、途中で詰まりました。'],
+  ['資料づくりで班を支える', 'plan.5 exec.5', 26, 'peers4 xp.plan2', 'peers-1', '「資料が一番よかった」と講師にほめられました。', '時間が足りず、資料は未完成のままでした。'],
+], { once: true });
+shEv('doukikai', '同期会の幹事', 0, 2, 1.5, '入社の同期会の幹事が回ってきました。部署がばらばらになって、集まりも悪くなっています。', [
+  ['店を選び、一人ずつ声をかける', 'trust.5 exec.5', 26, 'peers5 rep2 fat3 xp.trust2', 'peers-1 fat3', '久しぶりに全員がそろい、部署をまたぐ人脈ができました。', '半分しか集まらず、少しさびしい会になりました。'],
+  ['今回はほかの人に回す', '', 0, 'peers-1', '', '別の同期が幹事を引き受けました。'],
+]);
+shEv('hatsugen', '会議で意見を言うか', 0, 2, 2, '部の会議で、課長の案に穴があることに気づきました。若手が口をはさむ雰囲気ではありません。', [
+  ['言葉を選んで、指摘する', 'pres.4 anal.3 guts.3', 34, 'res3 rep3 boss2 xp.guts2', 'boss-3 xp.guts1', '「よく気づいた」と課長。案は直されました。', '「若いのに生意気だ」と受け取られました。', 'boss'],
+  ['会議のあとで、そっと伝える', 'pol.6 trust.4', 28, 'boss3 xp.pol2', 'boss-1', '課長は素直に聞いてくれました。', '「なぜ会議で言わない」と言われました。'],
+  ['黙っておく', '', 0, 'res-1', '', '案はそのまま通りました。'],
+]);
+shEv('teiji', '定時に帰れない雰囲気', 0, 2, 1.5, '仕事は終わっていますが、上司も先輩も残っています。今日は友人と約束があります。', [
+  ['「お先に失礼します」と帰る', 'guts.6 trust.4', 26, 'fat-5', 'boss-2 fat-5', '翌日、上司も早く帰るようになりました。', '翌朝、上司の視線が少し冷たく感じました。'],
+  ['手伝えることがないか聞いて、残る', '', 0, 'boss2 peers2 fat5', '', '先輩の仕事を手伝い、感謝されました。'],
+]);
+shEv('yukyu', '有給休暇を取るか', 0, 3, 1.5, '繁忙期の前に、まとめて休みを取りたいと思っています。', [
+  ['仕事を前倒しして、しっかり休む', 'plan.6 exec.4', 28, 'fat-14 boss1', 'fat-10 res-2', '段取りよく休み、すっきりした気持ちで戻れました。', '休み中に電話が鳴り続けました。'],
+  ['今年はやめておく', '', 0, 'fat4 boss1', '', '休まずに働き続けました。'],
+]);
+shEv('chihou', '地方の営業所への配属', 0, 2, 1.5, '来月から、地方の営業所に移るよう言われました。顧客は少ないが、何でも自分でやる職場です。', [
+  ['腰を据えて、地域の顧客をつかむ', 'trust.5 nego.5', 32, 'res4 cli6 xp.trust2 xp.nego2 do:away', 'res-1 do:away', '地元の会社の社長たちに顔が売れました。', '慣れない土地で、思うように成果が出ませんでした。'],
+  ['本社に残れないか、上司に相談する', 'pol.7 trust.3', 38, 'boss1', 'boss-3 do:away', '事情をくんでもらい、本社に残ることになりました。', '「わがままだ」と言われ、結局行くことになりました。', 'boss'],
+], { cond: G => !G.away });
+shEv('hikitsugi', '雑な引き継ぎ', 0, 3, 2, '前任者から引き継いだ仕事の資料が、ほとんど残っていません。取引先からの問い合わせも来ています。', [
+  ['取引先を回って、一から聞き直す', 'trust.5 nego.5', 30, 'res3 cli5 fat5 xp.trust2', 'cli-3 fat6', '取引先は「前より話が早い」と喜んでくれました。', '同じことを何度も聞くので、取引先があきれていました。', 'cli'],
+  ['前任者をつかまえて、聞き出す', 'pol.5 exec.5', 26, 'res3 peers1', 'peers-2', '前任者がしぶしぶ、資料のありかを教えてくれました。', '前任者は「もう自分の仕事じゃない」と冷たい返事でした。'],
+]);
+shEv('senpaimiss', '先輩の資料のまちがい', 0, 2, 1.5, '先輩が作った資料に、数字のまちがいを見つけました。明日、取引先に出す資料です。', [
+  ['先輩に、そっと伝える', 'trust.6 pol.4', 24, 'peers4 res2 xp.trust1', 'peers-1', '「助かった、ありがとう」と、先輩から昼をごちそうになりました。', '先輩はむっとした顔で「分かってる」と言いました。'],
+  ['上司に報告する', '', 0, 'boss2 peers-3', '', 'まちがいは直りましたが、先輩とは気まずくなりました。'],
+]);
+shEv('tenjikai', '展示会の説明員', 0, 2, 2, '業界の展示会で、自社の小間（ブース）の説明員に選ばれました。三日間、立ちっぱなしです。', [
+  ['来場者に自分から声をかけ、名刺を集める', 'pres.5 nego.3 stam.2', 30, 'res5 cli4 fat8 xp.pres2', 'fat10 res-1', '名刺を二百枚集め、商談につながる話もいくつかありました。', '足が痛くなり、最後の日は声もかすれていました。'],
+  ['商品の仕組みを、くわしく説明できるよう準備する', 'tech.7 pres.3', 28, 'res3 cli3 xp.tech2', 'res-1', '技術的な質問に答えられ、専門家の来場者に感心されました。', '準備した説明を、だれも聞きに来ませんでした。'],
+]);
+shEv('eigoshiken', '社内の英語の試験', 0, 3, 1.5, '昇格の目安に、英語の試験の点数が加わりました。次の試験まで三か月です。', [
+  ['毎朝一時間、勉強する', 'stam.4 anal.3 pres.3', 32, 'rep3 fat6 xp.pres2 xp.anal1', 'fat6 xp.pres1', '点数が大きく上がり、海外の仕事の候補に名前が載りました。', '点数はあまり伸びませんでした。'],
+  ['仕事を優先して、今回はそこそこで', '', 0, 'res1', '', '試験の点数は、ほどほどでした。'],
+]);
+shEv('shanaiho', '社内報の取材', 0, 3, 1, '社内報の「若手の今」という記事に取り上げられることになりました。', [
+  ['仕事の工夫を、自分の言葉で話す', 'pres.6 plan.4', 28, 'rep4 top2 xp.pres2', 'rep-1', '記事を読んだ役員から、声をかけられました。', 'ありきたりな話しかできず、記事は小さくなりました。'],
+  ['チームの成果として話す', '', 0, 'peers3 rep1', '', 'チームの写真が大きく載りました。'],
+]);
+shEv('shiyou', '上司の私用を頼まれる', 0, 3, 1.5, '上司の{boss}から、家族の用事の買い物を頼まれました。勤務時間中です。', [
+  ['やんわり断る', 'pol.5 trust.5', 32, 'boss-1 rep1', 'boss-4', '「そうだな、悪かった」と上司は笑いました。', '上司の機嫌が悪くなりました。', 'boss'],
+  ['引き受ける', '', 0, 'boss3 peers-1', '', '上司は喜びましたが、同僚は複雑な顔をしています。'],
+]);
+shEv('settai', '接待の手伝い', 0, 2, 1.5, '部長が大事な取引先を接待します。若手として、席の手配と進行を任されました。', [
+  ['店の下見をして、段取りを組む', 'exec.5 trust.3 plan.2', 28, 'cli4 boss3 top1 fat4 xp.exec2', 'cli-2 fat4', '「気が利く若手がいる」と、取引先の部長に覚えられました。', '席順をまちがえ、冷や汗をかきました。'],
+  ['先輩に任せて、補佐に回る', '', 0, 'peers1', '', '先輩の段取りを、横で学びました。'],
+]);
+shEv('elevator', 'エレベーターで社長と二人', 0, 2, 1, 'エレベーターで、{pres}社長と二人きりになりました。「最近どうだね」と聞かれました。', [
+  ['現場で気づいたことを、短く話す', 'pres.6 guts.4', 34, 'top5 rep2 xp.pres2', 'top-1', '社長が「面白い。続きを聞かせてくれ」と名刺をくれました。', 'うまく言葉が出ず、「はい、元気です」とだけ答えました。'],
+  ['「おかげさまで、元気にやっています」と答える', '', 0, 'top1', '', '社長はにっこりしてうなずきました。'],
+], { org: 'parent' });
+shEv('hiyari', '現場のヒヤリハット', 0, 3, 1.5, '現場で、あわや事故という場面を見ました。報告すると、現場の班長が叱られるかもしれません。', [
+  ['報告書を出して、対策を提案する', 'exec.5 guts.3 tech.2', 28, 'rep3 team3 xp.exec2', 'peers-2', '対策が採り入れられ、班長からも礼を言われました。', '「余計なことを」と、現場から煙たがられました。'],
+  ['班長に直接伝える', '', 0, 'peers2', '', '班長は「気をつける」と言ってくれました。'],
+]);
+shEv('ouen', '他部署の応援', 0, 3, 1.5, '忙しい{newDept}から、一か月だけ応援に来てほしいと頼まれました。', [
+  ['引き受けて、全力で手伝う', 'exec.6 trust.4', 30, 'peers4 rep2 fat6 xp.exec2', 'fat6', '応援先の部長から、上司あてに礼状が届きました。', '慣れない仕事で、あまり役に立てませんでした。'],
+  ['自分の仕事を理由に断る', '', 0, 'res1 peers-1', '', '別の人が応援に行きました。'],
+]);
+shEv('jikoshinkoku', '目標の自己申告', 0, 4, 2, '来期の目標を自分で書く時期です。高く書けば評価されるかもしれませんが、届かなければ逆効果です。', [
+  ['高めの目標を書いて、やり切る覚悟を見せる', 'exec.5 guts.5', 38, 'res5 boss3 xp.guts1', 'res-3 boss-2', '高い目標を達成し、上司の見る目が変わりました。', '目標に届かず、面談で厳しく言われました。'],
+  ['確実に届く目標を書く', '', 0, 'res1', '', '目標は無事に達成しました。'],
+]);
+shEv('mendan', '評価面談で不満を言うか', 0, 4, 1.5, '半期の評価が、思ったより低い結果でした。面談でどう話しますか。', [
+  ['自分の成果を、数字で冷静に説明する', 'anal.5 pres.5', 34, 'boss2 pts.5 xp.anal1', 'boss-2', '上司は評価を見直すと約束してくれました。', '「言い訳に聞こえる」と言われました。', 'boss'],
+  ['何が足りなかったかを聞く', '', 0, 'boss2 xp.trust1', '', '上司は、次に何をすればよいかを具体的に教えてくれました。'],
+]);
+shEv('sns', '同期の投稿', 0, 3, 1, '同期が、取引先の悪口をSNSに書いているのを見つけました。会社名は出ていませんが、分かる人には分かります。', [
+  ['本人に、消すよう説得する', 'trust.6 pres.4', 30, 'peers3 xp.trust2', 'peers-3', '同期は青い顔で投稿を消しました。大事にはなりませんでした。', '「大げさだ」と言われ、気まずくなりました。'],
+  ['見なかったことにする', '', 0, '', '', '数日後、投稿はいつの間にか消えていました。'],
+]);
+shEv('circle', '社内のサークルの世話役', 0, 3, 1, '社内のフットサル部の世話役を頼まれました。部署をこえて人が集まる場です。', [
+  ['引き受けて、試合を組む', 'trust.5 lead.5', 26, 'peers5 rep2 fat3 xp.lead1', 'fat3', 'ほかの部署の先輩とも、気軽に話せるようになりました。', '人が集まらず、試合は流れました。'],
+  ['仕事が忙しいと断る', '', 0, '', '', '別の人が引き受けました。'],
+]);
+shEv('shitauke', '協力会社への無理な要求', 0, 3, 1.5, '上司から、協力会社に「来月から単価を一割下げろ」と伝えるよう言われました。協力会社も苦しい事情を知っています。', [
+  ['協力会社と話し合い、無理のない落としどころを探す', 'nego.6 trust.4', 36, 'res2 cli4 xp.nego2', 'boss-3 res-1', '品質を保てる範囲で値下げがまとまりました。', '上司に「甘い」と叱られました。'],
+  ['言われたとおりに伝える', '', 0, 'res2 cli-4', '', '協力会社の担当者は、黙ってうなずきました。'],
+  ['上司に、法律（取適法）の決まりを伝える', 'pol.5 guts.5', 38, 'boss1 rep3 xp.guts2', 'boss-4', '上司は「確かにまずいな」と考え直しました。', '「若手が口を出すな」と言われました。', 'boss'],
+]);
+shEv('tenuki', '先輩の手抜き', 0, 3, 1.5, '先輩が、決められた点検を省いているのを見てしまいました。', [
+  ['先輩に、点検をするよう頼む', 'trust.5 guts.5', 32, 'team2 rep2 xp.guts2', 'peers-3', '先輩は「悪かった」と点検をやり直しました。', '「お前に何が分かる」と言われました。'],
+  ['自分で点検しておく', '', 0, 'fat4 rep1', '', '黙って自分で点検をしました。'],
+  ['黙っている', '', 0, 'do:flagFraud', '', 'その日は何も言いませんでした。'],
+]);
+shEv('tetsuya', '徹夜の資料直し', 0, 3, 1.5, '明朝の役員会の資料が、夜になって大きく書き直しになりました。', [
+  ['朝まで仕上げる', 'stam.6 exec.4', 32, 'res4 boss4 top2 fat14 xp.exec1', 'res-2 fat16', '役員会は無事に終わり、部長が肩をたたいてくれました。', '仕上がりが間に合わず、説明の途中で資料が足りませんでした。'],
+  ['分担を決めて、チームで片づける', 'lead.5 plan.5', 34, 'res4 peers3 fat8 xp.lead2', 'res-1 fat8', '日付が変わる前に終わりました。', '指示が行き届かず、やり直しが出ました。'],
+]);
+shEv('mitsumoriayamari', '見積もりの計算ちがい', 0, 3, 1.5, '取引先に出した見積もりの計算がまちがっていて、このままでは赤字の取引になります。', [
+  ['すぐに取引先に連絡して、出し直す', 'nego.5 guts.3 trust.2', 34, 'cli2 boss2 xp.nego1', 'cli-4 res-2', '取引先は事情をくんでくれました。', '「信用できない」と、取引を見直すと言われました。', 'cli'],
+  ['今回は赤字でも、そのまま通す', '', 0, 'res-3 boss-1', '', '取引は成立しましたが、部の利益が減りました。'],
+]);
+shEv('telconf', '海外の取引先との電話会議', 0, 3, 1.5, '英語の電話会議に、通訳なしで出ることになりました。', [
+  ['資料を先に送って、要点をしぼって話す', 'plan.5 pres.5', 36, 'res4 cli3 xp.pres2', 'cli-2 xp.pres1', '話がまとまり、次の商談の日が決まりました。', '聞き取れない質問が続き、話が進みませんでした。'],
+  ['英語の得意な先輩に入ってもらう', '', 0, 'peers1 res1', '', '先輩のおかげで、会議は無事に終わりました。'],
+]);
+shEv('benkyokai', '社外の勉強会', 0, 4, 1.5, '業界の若手が集まる勉強会に誘われました。月に一度、夜に集まります。', [
+  ['参加して、ほかの会社の人と知り合う', 'trust.4 pres.3 plan.3', 28, 'rep2 xp.plan2 xp.anal1 fat3', 'fat3', 'ほかの会社のやり方を知り、仕事に生きる工夫をいくつも得ました。', '話についていけず、居心地がよくありませんでした。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+]);
+shEv('shachosho', '社長賞の公募', 0, 4, 1, '全社の「社長賞」の公募が始まりました。チームで進めてきた改善が、候補になりそうです。', [
+  ['自分が中心になって、応募書類をまとめる', 'plan.5 pres.5', 38, 'rep5 top3 pts.5 ach:社長賞を取った', 'rep-1', '社長賞を受け、表彰式で社長と握手しました。', '一次審査で落ちました。'],
+  ['チームの後輩に、まとめ役を任せる', '', 0, 'team3 peers2', '', '後輩は張り切って書類をまとめました。'],
+]);
+shEv('golf', 'ゴルフコンペの誘い', 0, 4, 1.5, '取引先のゴルフコンペに誘われました。ゴルフはほとんどしたことがありません。', [
+  ['練習場に通って、参加する', 'stam.5 trust.5', 30, 'cli5 boss2 fat4 xp.trust1', 'fat4 cli1', 'スコアはともかく、取引先の部長と打ち解けました。', 'スコアが悪すぎて、同じ組の人を待たせました。'],
+  ['お断りする', '', 0, 'cli-1', '', 'ていねいにお断りしました。'],
+]);
+shEv('ryoko', '社員旅行の幹事', 0, 2, 1, '部の社員旅行の幹事を任されました。予算は少なく、行き先の希望はばらばらです。', [
+  ['アンケートを取って、みんなの希望をまとめる', 'plan.4 trust.4 exec.2', 28, 'peers5 team2 fat4 xp.plan1', 'peers-2 fat4', '「今までで一番楽しかった」と言われました。', '不満の声が出て、幹事は大変でした。'],
+  ['去年と同じ場所にする', '', 0, 'peers1', '', '無難な旅行になりました。'],
+]);
+shEv('koutai', '人気者の後任', 0, 3, 1.5, '取引先から信頼されていた先輩が異動し、その後任になりました。取引先は「前の人がよかった」と言います。', [
+  ['自分なりの強みを見せる', 'tech.4 nego.3 trust.3', 34, 'cli6 res3 xp.nego2', 'cli-3', '半年たって、「君でよかった」と言ってもらえました。', 'なかなか打ち解けられませんでした。', 'cli'],
+  ['先輩に間に入ってもらい、少しずつ慣れる', '', 0, 'cli2 peers1', '', '先輩の紹介で、話がしやすくなりました。'],
+]);
+shEv('kujoukyaku', '理不尽な客', 0, 2, 1.5, '窓口で、何度説明しても納得しない客に、一時間以上つかまっています。', [
+  ['相手の言い分を全部聞いてから、できることを示す', 'trust.6 guts.4', 30, 'rep2 fat4 xp.trust2', 'fat6', '最後には「あんたは話が分かる」と帰っていきました。', '客は「上の人を出せ」と言って帰りました。'],
+  ['上司に代わってもらう', '', 0, 'boss-1', '', '上司が出て行き、その場は収まりました。'],
+]);
+shEv('senpaitaishoku', '尊敬する先輩の退職', 0, 4, 1, 'いちばん世話になった先輩が、会社を辞めることになりました。送別会の幹事を頼まれました。', [
+  ['心に残る送別会にする', 'trust.5 plan.5', 26, 'peers5 fat3', 'fat3', '先輩は泣いて喜び、「いつか一緒に仕事をしよう」と言ってくれました。', '段取りが悪く、先輩に気をつかわせました。'],
+  ['先輩の仕事を、きちんと引き継ぐ', '', 0, 'res3 xp.tech1', '', '先輩の残した仕事を、まちがいなく引き継ぎました。'],
+]);
+shEv('ryugaku', '若手の留学制度', 1, 3, 1, '会社の留学制度に応募できる年次になりました。選ばれれば、一年間海外の大学で学べます。', [
+  ['応募する', 'anal.4 pres.3 plan.3', 40, 'rep4 top3 xp.pres3 xp.plan2 xp.anal2 do:away', 'xp.pres1', '選ばれて、一年間海外で学ぶことになりました。', '選考で落ちました。'],
+  ['いまの仕事を続ける', '', 0, 'res1', '', 'いまの仕事に打ち込むことにしました。'],
+], { cond: G => !G.away && G.org === 'parent' });
+shEv('anketo', '顧客アンケートの結果', 0, 3, 1.5, '担当する顧客の満足度アンケートで、厳しい点数がつきました。', [
+  ['一社ずつ訪ねて、理由を聞く', 'trust.5 nego.5', 32, 'cli6 res2 fat4 xp.trust2', 'cli-1 fat4', '小さな不満をいくつも拾い、次の調査で点数が大きく上がりました。', '「忙しいので」と、あまり会ってもらえませんでした。', 'cli'],
+  ['点数の低い項目を分析して、改善案を出す', 'anal.6 plan.4', 30, 'res3 boss2 xp.anal2', 'res-1', '改善案が部で採用されました。', '数字をいじっただけだ、と言われました。'],
+]);
+shEv('systemfuguai', '社内システムの不具合', 0, 3, 1, '社内システムの計算に、まちがいがあることに気づきました。ずっと前からのようです。', [
+  ['情報システム部に、原因まで調べて伝える', 'tech.6 anal.4', 34, 'rep4 top1 xp.tech2', 'rep1', '大きな損失を防いだと、部長から表彰されました。', '「再現できない」と取り合ってもらえませんでした。'],
+  ['自分の仕事の分だけ、手で直す', '', 0, 'fat3', '', '自分の担当の分だけ、手で直しました。'],
+]);
+shEv('keihi', '経費の水増しに誘われる', 0, 3, 1, '同じ課の先輩から「みんなやってる」と、タクシー代の水増しを持ちかけられました。', [
+  ['きっぱり断る', 'guts.6 trust.4', 26, 'rep2 xp.guts1', 'peers-3', '先輩は「冗談だよ」と笑ってごまかしました。', '先輩とは気まずくなりました。'],
+  ['話に乗る', '', 0, 'do:flagFraud fat-2', '', '少しだけ、余分にお金が入りました。'],
+]);
+shEv('mitatsu', '目標に届かない', 0, 3, 2, '期末まであと一か月。担当の目標に、まだ二割足りません。', [
+  ['見込み客を総当たりする', 'stam.4 nego.4 guts.2', 36, 'res6 fat10 xp.nego1', 'res-1 fat12', '最後の週に大口の注文が入り、目標に届きました。', '走り回りましたが、届きませんでした。'],
+  ['来期につながる種まきに切り替える', 'plan.6 anal.4', 32, 'res2 cli4 xp.plan2', 'res-3', '今期は届きませんでしたが、来期の大きな話が見えてきました。', '今期も来期も、見通しが立ちませんでした。'],
+]);
+shEv('doukisaki', '同期が先に昇格した', 1, 3, 1.5, '同期の{rival}が、一足先に昇格しました。', [
+  ['素直に祝って、自分の課題を聞いてみる', 'trust.6 pol.4', 26, 'peers3 xp.trust1 do:allyRival', 'peers1', '{rival}は「お前なら、すぐ追いつく」と言い、助言をくれました。', '少しぎこちない会話になりました。'],
+  ['悔しさを仕事にぶつける', '', 0, 'res3 fat6', '', 'がむしゃらに働き、今期の数字を上積みしました。'],
+]);
+shEv('brainstorm', 'アイデア会議', 0, 3, 1.5, '新商品のアイデア会議で、思いついた案を出すよう言われました。', [
+  ['常識外れの案を出す', 'plan.7 pres.3', 36, 'rep4 top2 xp.plan3', 'rep-1 xp.plan1', '突飛な案が議論を呼び、試作することになりました。', '笑われて終わりました。'],
+  ['他社の成功例を調べて、手堅い案を出す', 'anal.6 plan.4', 30, 'res3 boss2 xp.anal2', 'res-1', '「すぐにできそうだ」と、採用の候補になりました。', '「よその真似だ」と言われました。'],
+]);
+shEv('kouhai', '後輩の失敗', 1, 3, 1.5, '後輩が、取引先への納品をまちがえました。後輩は真っ青になっています。', [
+  ['一緒に謝りに行き、立て直す', 'trust.4 nego.4 exec.2', 32, 'team4 cli2 peers3 xp.coach2', 'cli-3 fat4', '取引先は「いい先輩がいるね」と言ってくれました。後輩は涙ぐんでいました。', '取引先の怒りは収まらず、上司が出ていくことになりました。', 'cli'],
+  ['自分で何とかさせる', '', 0, 'team-1 xp.coach1', '', '後輩はなんとか一人で立て直しましたが、元気をなくしています。'],
+]);
+shEv('kibou', '異動の希望', 1, 4, 1.5, '人事の自己申告で、異動の希望を書けます。前から{newDept}の仕事に興味があります。', [
+  ['異動を希望すると書く', 'pol.5 plan.5', 36, 'do:transfer xp.plan1', 'boss-1', '希望がかない、{newDept}へ移ることになりました。', '希望は通りませんでした。上司は少し気にしているようです。'],
+  ['いまの部署で力をつける', '', 0, 'boss1 res1', '', 'いまの部署で、もう少しがんばることにしました。'],
+], { cond: G => G.m - G.deptM >= 24 });
+shEv('jitan', '同僚の時短勤務', 0, 4, 1.5, '同僚が、子育てのために短い時間で働くことになりました。その分の仕事をどう分けるかが課題です。', [
+  ['仕事の分け方を見直す案をまとめる', 'plan.5 lead.3 trust.2', 30, 'team4 peers4 rep2 xp.plan1', 'peers-1 fat4', '無理のない分担になり、課の雰囲気がよくなりました。', 'うまく回らず、自分に仕事が寄ってきました。'],
+  ['自分が引き受ける', '', 0, 'peers3 fat8', '', '同僚から何度も礼を言われましたが、毎日へとへとです。'],
+]);
+shEv('senbatsu', '選抜研修', 1, 3, 1.5, '将来の幹部候補を集めた選抜研修に呼ばれました。最後に役員の前で、会社への提言を発表します。', [
+  ['会社の弱点を、正面から提言する', 'plan.4 pres.3 guts.3', 40, 'top6 rep4 pts.5 xp.plan2 xp.pres2', 'top-1 xp.plan1', '役員の一人が「この提言は、実際にやってみよう」と言いました。', '「現場を知らない」と言われました。'],
+  ['無難な提言にまとめる', '', 0, 'top2 xp.pres1', '', '研修は無事に終わりました。'],
+], { once: true });
+shEv('chorei', '朝礼のスピーチ', 0, 2, 1.5, '明日の朝礼で、三分間のスピーチの当番が回ってきました。', [
+  ['最近の失敗談を、笑いを交えて話す', 'pres.7 trust.3', 30, 'peers4 rep2 xp.pres2', 'rep-1', '朝から職場に笑いが起き、上司も笑っていました。', '話が長くなり、時計を見る人が出ました。'],
+  ['業界のニュースを手短に紹介する', '', 0, 'rep1 xp.anal1', '', 'まじめな話に、何人かがうなずいていました。'],
+]);
+shEv('hatsunetsu', '大事な日の前日の熱', 0, 5, 1, '大事な発表の前日、熱が出てきました。', [
+  ['無理をして出る', 'stam.7 guts.3', 40, 'res3 fat12', 'res-3 fat18', '何とかやり切りました。翌日は寝込みました。', '発表の途中でふらつき、同僚に代わってもらいました。'],
+  ['同僚に代わってもらい、休む', '', 0, 'fat-10 peers2 res-2', '', 'しっかり休み、同僚には後でお礼をしました。'],
+], { cond: G => G.fatigue >= 45 });
+shEv('koubo', '社内公募', 1, 4, 1.5, '新しい事業のチームが、社内でメンバーを公募しています。', [
+  ['応募する', 'plan.5 pres.3 guts.2', 38, 'do:transfer rep3 top2 xp.plan2', 'boss-1', '選ばれて、新しいチームに移りました。', '面接で落ちました。上司には知られてしまいました。'],
+  ['いまの仕事を続ける', '', 0, 'boss1', '', 'いまの仕事を続けます。'],
+], { cond: G => G.m - G.deptM >= 18 });
+shEv('ikitougou', '取引先の担当者と意気投合', 0, 4, 1.5, '取引先の若手の担当者と、趣味の話で意気投合しました。', [
+  ['仕事の話も、腹を割ってする', 'trust.6 nego.4', 28, 'cli6 res2 xp.nego1', 'cli1', '「実はこういうことで困っていて」と、新しい注文の相談をもらいました。', '仕事の話になると、相手は口が重くなりました。', 'cli'],
+  ['個人の付き合いにとどめる', '', 0, 'cli2', '', '週末に一緒に出かける仲になりました。'],
+]);
+shEv('kitsui', '上司の言い方がきつい', 0, 4, 1.5, '上司の{boss}の叱り方が、日に日にきつくなっています。同僚の中には、体調を崩した人もいます。', [
+  ['人事の相談窓口に、記録をつけて相談する', 'guts.5 anal.5', 34, 'team3 rep2 do:newBoss', 'boss-4', '人事が動き、上司は別の部署に移りました。', '相談したことが上司に伝わり、風当たりが強くなりました。'],
+  ['上司と一対一で話す', 'guts.4 pres.3 trust.3', 38, 'boss4 team2 xp.guts2', 'boss-4 fat4', '上司は「そんなつもりはなかった」と、言い方を改めました。', '話は逆効果でした。'],
+  ['耐える', '', 0, 'fat6', '', 'じっと耐える日々が続いています。'],
+]);
+shEv('kaizentaikai', '改善事例の発表会', 0, 4, 1.5, '全社の改善事例の発表会に、職場の代表として出ることになりました。', [
+  ['数字と写真で、成果を分かりやすく見せる', 'pres.5 anal.5', 34, 'rep4 top2 team2 xp.pres2', 'rep-1', '優秀賞を取り、職場のみんなで喜びました。', '他の職場の発表に見劣りしました。'],
+  ['職場のみんなで登壇する', '', 0, 'team4 peers2', '', '発表は賞を逃しましたが、職場の団結が強まりました。'],
+]);
+shEv('jougae', '上司が替わる', 0, 5, 1.5, '人事異動で、上司の{boss}が替わることになりました。新しい上司は、厳しいと評判の人です。', [
+  ['前の上司に、新しい上司のことを聞いておく', 'pol.6 trust.4', 26, 'do:newBoss boss5 xp.pol1', 'do:newBoss', '新しい上司の好みを知り、最初から気に入られました。', '新しい上司とのやり取りは、手探りで始まりました。'],
+  ['仕事の結果で見てもらう', '', 0, 'do:newBoss res2', '', '新しい上司のもとで、黙々と結果を出しました。'],
+]);
+shEv('doukitenshoku', '同期の転職', 0, 4, 1.5, '仲のよい同期が、外資系の会社に転職すると打ち明けました。「お前も来ないか」と誘われています。', [
+  ['自分はこの会社で上を目指すと伝える', '', 0, 'peers2 xp.guts1', '', '同期は「お前らしいな」と笑いました。'],
+  ['話だけ聞いてみる', 'anal.5 pol.5', 34, 'xp.anal1 rep1', 'boss-3', '外の世界を知り、自分の会社のよさと弱さが見えてきました。', '面接に行ったことが、会社に知られてしまいました。'],
+]);
+shEv('kinyoubi', '金曜夕方の急ぎの仕事', 0, 3, 2, '金曜の午後五時、上司から「月曜の朝までに」と頼まれ事が来ました。', [
+  ['週末を使って、仕上げる', 'stam.6 exec.4', 28, 'res4 boss3 fat10', 'res1 fat12', '月曜の朝、上司は「助かった」と言いました。', '疲れて仕上がりが雑になり、手直しを頼まれました。'],
+  ['優先順位を確かめて、範囲をしぼる', 'pol.5 plan.5', 30, 'res3 boss2 fat3 xp.plan1', 'boss-2 fat3', '本当に必要なのは半分だけでした。', '「頼んだとおりにやってくれ」と言われました。', 'boss'],
+]);
+shEv('koubai', '工場見学の案内', 0, 3, 1, '大事な取引先が、工場や現場の見学に来ます。案内役を任されました。', [
+  ['説明の台本をつくって、何度も練習する', 'pres.5 tech.5', 30, 'cli5 rep2 xp.pres1 xp.tech1', 'cli-1', '取引先は「ここまで管理されているとは」と感心していました。', '質問に答えられず、現場の人に助けてもらいました。'],
+  ['現場の班長に説明を任せる', '', 0, 'team2 cli1', '', '班長の説明は、熱がこもっていました。'],
+]);
+shEv('nagare', '仕事の流れのムダ', 1, 3, 1.5, 'となりの課との間で、同じ書類を二度ずつ作っていることに気づきました。', [
+  ['両方の課長に、まとめる案を出す', 'pol.4 plan.4 pres.2', 34, 'res4 rep3 peers2 xp.pol1', 'peers-2', '書類が一本になり、両方の課から感謝されました。', '「うちのやり方に口を出すな」と言われました。'],
+  ['自分の課の分だけ、手順を変える', '', 0, 'res2', '', '自分の課の手間だけ、少し減りました。'],
+]);
+shEv('torishimari', '若手の代表で役員と話す', 1, 3, 1, '役員と若手の対話の会に、職場の代表として出ることになりました。', [
+  ['現場の本音を、言葉を選んで伝える', 'pres.4 pol.3 guts.3', 36, 'top6 rep3 peers2', 'top-1 boss-1', '役員が手帳に書き留め、翌月の会議で取り上げられました。', '本音が強すぎて、上司が肝を冷やしました。'],
+  ['当たりさわりのない話にする', '', 0, 'top1', '', '和やかに会は終わりました。'],
+], { org: 'parent' });
+
+/* ---- 35d_shusse_ev_mid.js ---- */
+/* =========================================================
+ *  35d_shusse_ev_mid.js : 出世モードの出来事（中堅・管理職：係長〜部長）
+ *   書き方は 35c_shusse_ev_young.js の先頭を参照
+ * ========================================================= */
+
+shEv('hatsumendan', '課長になって初めての部下面談', 3, 3, 3, '課長になって最初の面談の季節です。部下は八人。年上の部下もいます。', [
+  ['一人ずつ一時間取り、本人の希望を聞く', 'coach.5 trust.5', 30, 'team8 xp.coach2 xp.trust1 fat5', 'team2 fat5', '年上の部下が「話の分かる課長でよかった」と言っていたそうです。', '話を聞くだけで終わり、何も決まりませんでした。', 'team'],
+  ['課の方針を伝え、役割をはっきりさせる', 'lead.6 pres.4', 32, 'team5 res3 xp.lead2', 'team-3', '役割がはっきりして、課の動きが速くなりました。', '「上から目線だ」と受け取られました。', 'team'],
+], { once: true });
+shEv('bukagenki', '部下の元気がない', 2, 7, 2, '部下の一人が、最近休みがちで、顔色もよくありません。', [
+  ['声をかけて話を聞き、産業医につなぐ', 'trust.5 coach.5', 30, 'team5 rep2 xp.coach2', 'team1', '早めに手を打てたことで、部下は少し休んでから元気に戻ってきました。', '「大丈夫です」と言われ、それ以上は聞けませんでした。', 'team'],
+  ['仕事の量を減らして、様子を見る', '', 0, 'team2 res-2', '', '部下の負担は減りましたが、ほかの人に仕事が回りました。'],
+]);
+shEv('hyouka', '部下の評価をつける', 3, 7, 2, '部下の評価をつける時期です。全員を高くつけたいところですが、枠が決まっています。', [
+  ['成果と行動を記録から見て、はっきり差をつける', 'anal.5 guts.3 coach.2', 34, 'team3 boss2 xp.anal1', 'team-4', '理由を一人ずつ説明し、低い評価の部下も納得しました。', '低い評価をつけた部下が、すっかりやる気をなくしました。', 'team'],
+  ['なるべく差をつけずにつける', '', 0, 'team2 boss-2', '', '部下からの不満は出ませんでしたが、部長に「甘い」と言われました。'],
+]);
+shEv('bukakenka', '部下どうしの対立', 3, 7, 2, '課のベテランと若手が、仕事の進め方でぶつかっています。周りもぎすぎすしてきました。', [
+  ['二人を呼んで、それぞれの言い分を聞く', 'lead.5 trust.5', 34, 'team6 xp.lead2', 'team-4', '互いの強みを生かす分担に変え、課の雰囲気が戻りました。', 'どちらも納得せず、溝が深まりました。', 'team'],
+  ['ベテランのやり方に合わせさせる', '', 0, 'team-2 res2', '', '仕事は回りましたが、若手は口数が減りました。'],
+  ['若手の新しいやり方を試す', 'plan.6 lead.4', 36, 'team3 res4 xp.plan1', 'team-3 res-2', '新しいやり方で、仕事が速くなりました。', 'ベテランの協力が得られず、仕事が滞りました。'],
+]);
+shEv('haken', '派遣社員の契約更新', 3, 6, 1.5, '長く働いてくれている派遣社員の契約を、続けるか切るか決めるよう言われました。人件費を減らす指示が出ています。', [
+  ['正社員に登用できないか、人事にかけ合う', 'pol.5 nego.5', 40, 'team5 rep3 xp.pol2', 'boss-2', '登用が決まり、本人は涙を流して喜びました。課の士気も上がりました。', '「前例がない」と断られました。'],
+  ['契約を続ける理由を説明して、更新する', 'anal.5 pres.5', 32, 'team3', 'res-2 boss-1', '数字で必要性を示し、更新が認められました。', '更新は認められましたが、ほかの経費を削れと言われました。'],
+  ['指示どおり、契約を終える', '', 0, 'res2 team-4', '', '人件費は減りましたが、仕事が回らなくなる日もあります。'],
+]);
+shEv('mensetsu', '中途採用の面接官', 2, 7, 1.5, '中途採用の面接官を頼まれました。経歴は立派ですが、前の会社を短い期間で辞めている人がいます。', [
+  ['辞めた理由を、深く聞く', 'anal.5 trust.5', 30, 'team3 xp.anal1', 'team-2', '納得のいく理由でした。採用した人は、すぐ戦力になりました。', '聞き方がまずく、候補者は辞退しました。'],
+  ['経歴を重く見て、採る', '', 0, 'res2', '', '採用は決まりました。結果はこれからです。'],
+]);
+shEv('kaitaku', '新しい大口顧客の開拓', 2, 6, 2, '業界大手の会社に、一度も取引がないまま何年もたっています。', [
+  ['相手の課題を調べ上げ、提案を持ち込む', 'anal.4 nego.4 plan.2', 42, 'res8 cli5 rep4 pts.5 xp.nego2 ach:大口の新規顧客を開拓した', 'res-2 fat6', '半年かけて口説き、初めての注文を取りました。', '門前払いが続きました。'],
+  ['人脈をたどって、紹介してもらう', 'pol.6 trust.4', 36, 'res5 cli3 xp.pol2', 'res-1', '紹介のおかげで、話を聞いてもらえるようになりました。', '紹介者の顔をつぶす形になってしまいました。'],
+]);
+shEv('nesageyokyu', '取引先からの値下げ要求', 2, 7, 2, '大口の取引先から、来期の価格を五パーセント下げるよう求められました。', [
+  ['原価の資料を示して、値下げの幅を小さくする', 'nego.6 anal.4', 38, 'res4 cli2 xp.nego2', 'res-3 cli-2', '二パーセントで折り合い、利益を守りました。', '交渉はこじれ、注文の一部を他社に回されました。', 'cli'],
+  ['値下げの代わりに、量を増やしてもらう', 'nego.5 plan.5', 40, 'res5 cli4 xp.plan1', 'res-2', '量が増えて、かえって利益が増えました。', '値下げだけをのむ形になりました。'],
+  ['要求をのむ', '', 0, 'res-3 cli4', '', '取引先は満足しましたが、部の利益は減りました。'],
+]);
+shEv('kyouryokutousan', '協力会社の危機', 2, 7, 1.5, '長年の協力会社が、資金繰りに困っていると打ち明けてきました。ここが止まると、納品に影響します。', [
+  ['支払いを早めるよう、社内にかけ合う', 'pol.5 nego.5', 38, 'cli4 rep3 res2 xp.pol1', 'boss-2', '協力会社は持ち直し、「この恩は忘れない」と言いました。', '経理に断られ、協力会社には何もできませんでした。'],
+  ['ほかの協力会社を、急いで探す', 'exec.6 anal.4', 34, 'res3 xp.exec2', 'res-4', '別の会社を見つけ、納品は止まりませんでした。', '見つからず、納期が遅れました。'],
+]);
+shEv('sysokure', 'システムの入れ替えの遅れ', 3, 7, 1.5, '担当するシステムの入れ替えが、予定より二か月遅れています。', [
+  ['範囲を絞って、期限を守る', 'plan.5 lead.3 tech.2', 38, 'res5 rep3 xp.plan2', 'res-4 rep-2', '一部を後回しにする決断で、期限に間に合わせました。', '絞り方をまちがえ、肝心の機能が動きませんでした。'],
+  ['期限を延ばしてもらうよう、上に説明する', 'pres.5 pol.5', 34, 'boss1', 'boss-4 rep-2', '理由を正直に説明し、延長が認められました。', '「段取りが悪い」と厳しく言われました。', 'boss'],
+]);
+shEv('yosanshouka', '期末の予算消化', 3, 7, 1.5, '期末に予算が余りそうです。上から「来期の予算を減らされないよう、使い切れ」と言われました。', [
+  ['来期に役立つ使い道を考える', 'plan.6 anal.4', 30, 'res3 team2 xp.plan1', 'res1', '研修と道具に使い、来期の仕事が楽になりました。', 'あまり意味のない買い物になりました。'],
+  ['使わずに返す', 'guts.5 pres.5', 36, 'rep3 top2', 'boss-3', '経営企画から「珍しい部門だ」と評価されました。', '来期の予算を減らされ、上司に恨まれました。'],
+]);
+shEv('kpi', '目標の数字の見直し', 3, 7, 1.5, '部門の目標の数字が、現場の実態と合っていません。数字を追うほど、お客さまが離れていきます。', [
+  ['新しい目標の数字を提案する', 'anal.5 plan.3 pres.2', 38, 'res4 rep3 top2 xp.anal2', 'boss-2', '提案が採用され、全社の目標の立て方が変わりました。', '「数字から逃げている」と言われました。'],
+  ['いまの数字を、黙って追う', '', 0, 'res2 cli-3', '', '数字は達成しましたが、お客さまの声が気になります。'],
+]);
+shEv('futekisetsu', '採算の悪い取引先', 3, 7, 1.5, '手間ばかりかかって、利益の出ない取引先があります。古くからの付き合いです。', [
+  ['条件の見直しを申し入れる', 'nego.6 trust.4', 38, 'res5 xp.nego2', 'cli-4', '先方も事情を理解し、条件が改まりました。', '先方は怒り、取引をやめると言ってきました。', 'cli'],
+  ['取引をやめる', '', 0, 'res3 cli-3 rep-1', '', '利益は改善しましたが、「冷たい会社だ」と言われました。'],
+  ['付き合いを続ける', '', 0, 'cli2 res-1', '', 'これまでどおりの付き合いを続けます。'],
+]);
+shEv('kaigaishucchou', '海外出張での問題', 2, 7, 1.5, '海外の取引先で、届いた品物の検査に通らないと言われました。急いで現地に飛ぶことになりました。', [
+  ['現地で原因を突き止める', 'tech.5 anal.3 stam.2', 40, 'res5 cli5 rep3 fat8 xp.tech2', 'res-3 fat10', '原因は輸送中の扱いでした。対策をまとめ、取引は続くことになりました。', '原因が分からないまま、帰国することになりました。'],
+  ['相手の言い分を聞き、代わりの品を手配する', 'nego.6 exec.4', 36, 'cli4 res2 fat6', 'cli-3 fat6', '素早い対応に、相手の部長が感心していました。', '費用の負担でもめました。'],
+]);
+shEv('shachoclaim', '取引先の社長からの苦情', 3, 8, 1.5, '大事な取引先の社長が、うちの部署の対応に怒っているそうです。直接電話がかかってきました。', [
+  ['すぐに出向いて、顔を見て謝る', 'nego.4 trust.3 guts.3', 40, 'cli7 top2 xp.guts2', 'cli-5', '「部長が自ら来るとは」と、かえって信頼が深まりました。', '先方の社長の怒りは収まりませんでした。', 'cli'],
+  ['担当に任せて、報告を待つ', '', 0, 'cli-3', '', '担当がなんとか収めましたが、しこりが残りました。'],
+]);
+shEv('rouei', '情報漏えいの疑い', 3, 8, 1.5, '部下の持ち出したパソコンから、顧客の情報が漏れた疑いがあります。', [
+  ['すぐに会社に報告し、顧客に知らせる', 'guts.5 exec.3 pres.2', 36, 'rep3 top2 cli-2', 'rep-3 cli-4', '迅速な対応が評価され、被害は小さく済みました。', '連絡が遅れ、顧客からの信頼が落ちました。'],
+  ['まず自分の部で調べる', 'anal.6 tech.4', 42, 'rep1', 'rep-6 top-4 cli-5', '調べた結果、漏れてはいませんでした。', '報告の遅れが問題になり、責任を問われました。'],
+]);
+shEv('acenuke', 'エースの部下を手放すか', 3, 7, 1.5, '人事から、課のエースを新しいプロジェクトに出してほしいと言われました。抜けると、課の数字は落ちます。', [
+  ['本人の成長のために、送り出す', '', 0, 'team-4 rep3 top3 res-2', '', '部下は新しい場で活躍し、「育てる上司」と評判になりました。'],
+  ['課の事情を説明して、断る', 'pol.6 pres.4', 36, 'team2 res2', 'boss-3 top-2', '人事は別の人を探すことになりました。', '「部分最適だ」と人事部長ににらまれました。'],
+]);
+shEv('zouin', '人が足りない', 3, 7, 2, '仕事が増えて、課の全員が毎日遅くまで残っています。', [
+  ['増員の必要を、数字で示して求める', 'anal.5 pol.3 pres.2', 36, 'team5 res2 xp.anal1', 'team-2', '二人の増員が決まり、課に余裕ができました。', '「工夫が足りない」と言われました。'],
+  ['仕事の中身を見直して、やめる仕事を決める', 'plan.6 lead.4', 34, 'team4 res3 xp.plan2', 'res-2', '要らない会議と報告をやめ、時間が生まれました。', 'やめた仕事が、後で問題になりました。'],
+]);
+shEv('campaign', '販促キャンペーンの企画', 2, 6, 1.5, '来月の販促キャンペーンの企画を任されました。予算は少しです。', [
+  ['SNSを使って、口コミで広げる', 'plan.5 pres.5', 38, 'res6 rep3 xp.plan2', 'res-2', '投稿が広まり、予想の倍の反応がありました。', 'ほとんど反応がありませんでした。'],
+  ['得意先に絞って、確実に売る', 'nego.6 anal.4', 32, 'res4 cli3', 'res-1', '計画どおりの数字が出ました。', '得意先にも、あまり響きませんでした。'],
+]);
+shEv('hikinukikogeki', '競合の引き抜き', 3, 8, 1.5, '競合の会社が、うちの営業担当を次々に引き抜こうとしています。', [
+  ['一人ずつ面談して、不満を聞く', 'trust.5 coach.5', 36, 'team6 xp.trust2', 'team-4 res-2', '待遇と仕事の中身を見直し、だれも辞めませんでした。', '二人が辞めていきました。', 'team'],
+  ['会社に待遇の見直しを求める', 'pol.6 pres.4', 40, 'team4 rep2', 'boss-2 team-3', '手当が上がり、引き抜きが止まりました。', '会社は動かず、何人かが去りました。'],
+]);
+shEv('kengaku', '他社の現場の見学', 2, 7, 1, '業界で一番効率のよい会社の現場を、見学できることになりました。', [
+  ['学んだことを、すぐ自分の職場で試す', 'exec.5 plan.5', 32, 'res4 team3 xp.plan2', 'team-1', '見学で学んだ工夫で、作業が二割速くなりました。', 'うちの現場には合わず、元に戻しました。'],
+  ['報告書にまとめて、部長に出す', '', 0, 'boss2 xp.anal1', '', '部長が報告書を役員会に回しました。'],
+]);
+shEv('dxmakase', '部門のデジタル化', 3, 7, 1.5, '部門の仕事をデジタル化する責任者に指名されました。ベテランほど嫌がっています。', [
+  ['ベテランを巻き込み、使い方を一緒に考える', 'lead.4 trust.3 tech.3', 40, 'res6 team4 rep3 xp.lead2 xp.tech1 ach:部門のデジタル化をやり遂げた', 'team-3 res-2', 'ベテランが一番の使い手になり、部門全体が変わりました。', '反発が強く、導入は半年遅れました。'],
+  ['若手を中心に、一気に進める', 'exec.6 tech.4', 36, 'res4 team-2', 'res-3 team-4', '仕事は速くなりましたが、ベテランとの間に溝ができました。', '混乱が続き、元に戻せという声が出ました。'],
+]);
+shEv('morukaka', '数字を盛るか', 3, 7, 1.5, '部長への報告で、見込みの数字を少しよく見せるよう、上司に言われました。', [
+  ['正しい数字で報告する', 'guts.6 pres.4', 34, 'rep4 xp.guts2', 'boss-4', '部長は「正直でいい」と言い、一緒に対策を考えてくれました。', '上司の顔をつぶしたと、恨まれました。', 'boss'],
+  ['言われたとおりにする', '', 0, 'boss2 do:flagFraud', '', '報告は通りましたが、胸のつかえが残っています。'],
+]);
+shEv('miharai', '残業代の未払い', 3, 7, 1.5, '自分の課で、残業を少なく記録させる慣行があったことが分かりました。前の課長の時代からです。', [
+  ['会社に報告して、きちんと払わせる', 'guts.5 pol.3 pres.2', 36, 'team6 rep4 xp.guts2', 'boss-3 team2', '未払い分が支払われ、部下からの信頼が厚くなりました。', '上の人の機嫌を損ねましたが、部下には感謝されました。'],
+  ['これからは、正しく記録させる', '', 0, 'team2', '', '記録は正しくなりましたが、過去の分はそのままです。'],
+]);
+shEv('kumiaiyakuin', '組合の役員を頼まれる', 2, 4, 1, '労働組合の役員を一年やってくれないかと、組合から頼まれました。', [
+  ['引き受けて、職場の声をまとめる', 'trust.5 nego.5', 32, 'peers6 rep3 fat6 xp.nego2', 'fat6 peers1', '会社との交渉で、職場の休みの取りやすさが改善しました。', '職場の声がまとまらず、苦労しました。'],
+  ['断る', '', 0, '', '', '別の人が役員になりました。'],
+], { cond: G => G.rank <= 4 });
+shEv('shucchouhi', '出張費の削減', 3, 8, 1.5, '経費削減で、部の出張費を半分にするよう指示が出ました。', [
+  ['オンラインで済む打ち合わせを洗い出す', 'plan.6 exec.4', 30, 'res3 boss2 xp.plan1', 'cli-2', '費用を半分にしても、仕事の質は落ちませんでした。', '取引先から「最近顔を見せない」と言われました。'],
+  ['大事な客先の訪問だけは守るよう、かけ合う', 'nego.5 pol.5', 36, 'cli3 res1', 'boss-2', '大事な訪問の分は認められました。', '例外は認められませんでした。'],
+]);
+shEv('kaikaku', '大きな業務改革の提案', 3, 7, 1.5, '部門をまたぐ大きな業務改革の案を、役員会に出せる機会があります。', [
+  ['他部門の部長も巻き込んで、共同で出す', 'pol.4 plan.3 pres.3', 44, 'res6 top6 rep5 pts1 xp.pol2 ach:業務改革をやり遂げた', 'top-2 res-1', '改革案が通り、全社で進められることになりました。', '部長たちの足並みがそろわず、案は流れました。'],
+  ['自分の部門でできる範囲から始める', 'exec.6 lead.4', 34, 'res4 team3', 'res-1', '自分の部門で成果を出し、ほかの部門がまねを始めました。', '思うような成果は出ませんでした。'],
+]);
+shEv('shiharaiokure', '取引先の支払いの遅れ', 2, 7, 1.5, 'ある取引先の支払いが、三か月続けて遅れています。', [
+  ['先方の経理に足を運んで、事情を聞く', 'nego.5 anal.5', 34, 'res3 xp.anal1', 'res-2', '一時的な事情と分かり、分割で払ってもらう約束をしました。', '先方の経営が悪いと分かりましたが、回収はこれからです。'],
+  ['出荷を止める', 'guts.6 anal.4', 38, 'res2 cli-2', 'cli-6 res-3', '慌てた先方が、すぐに払ってくれました。', '先方は怒り、取引が止まりました。'],
+]);
+shEv('eigyosho', '営業所の統廃合', 4, 8, 1.5, '地方の営業所を三つ、一つにまとめる計画を任されました。', [
+  ['地元の顧客を一軒ずつ回って、説明する', 'trust.5 nego.5', 40, 'res4 cli4 rep2 fat8', 'cli-5 fat8', '顧客は離れず、費用は大きく減りました。', '顧客の一部が、地元の競合に移りました。'],
+  ['社員の行き先を先に決めて、混乱を防ぐ', 'lead.5 plan.5', 38, 'team5 res3 ach:営業所の統廃合をやり遂げた', 'team-5', 'だれも辞めずに、新しい営業所が動き出しました。', '転勤を嫌った社員が何人も辞めました。'],
+]);
+shEv('suisen', '部下の昇格の推薦', 3, 8, 1.5, '人事から、昇格させたい部下を一人推薦するよう言われました。候補は二人。実績の人と、伸びしろの人です。', [
+  ['実績のある部下を推す', '', 0, 'team2 boss1', '', '推した部下が昇格し、課はさらに安定しました。'],
+  ['伸びしろのある若手を推す', 'coach.5 pres.5', 38, 'team4 rep3 xp.coach2', 'team-3', '若手は大きく育ち、「人を見る目がある」と言われました。', '実績のある部下が、ふてくされてしまいました。'],
+]);
+shEv('igyoushu', '異業種交流会', 2, 8, 1, 'ほかの業界の管理職が集まる交流会に誘われました。', [
+  ['自分から名刺を配って、話を聞いて回る', 'pres.5 trust.5', 30, 'rep2 xp.plan2 xp.pres1 do:outUp', 'fat3', '思わぬところから、新しい取引の話が出てきました。', '名刺は集まりましたが、つながる話はありませんでした。'],
+  ['行かない', '', 0, '', '', '今回は見送りました。'],
+]);
+shEv('chousei', '人事考課の調整会議', 4, 8, 1.5, '部長たちが集まって、全体の評価の甘い辛いを調整する会議です。自分の部下の評価が下げられそうです。', [
+  ['部下の成果を、具体例で説明して守る', 'pres.5 pol.5', 38, 'team6 rep2 xp.pol2', 'team-3', '部下の評価は守られ、部下は「ちゃんと見てくれている」と感じました。', '押し切られ、部下の評価は下がりました。'],
+  ['全体のつり合いを優先する', '', 0, 'peers3 team-2', '', 'ほかの部長からは感謝されましたが、部下には説明が必要です。'],
+]);
+shEv('shuho', '週報をやめるか', 3, 7, 1, '部下が毎週書いている報告書に、だれも目を通していないことが分かりました。', [
+  ['週報をやめ、十五分の立ち話に変える', 'plan.5 lead.5', 30, 'team5 res2 xp.lead1', 'boss-2', '時間が浮き、課の会話も増えました。', '部長に「情報が上がってこない」と言われました。'],
+  ['書式を短くする', '', 0, 'team2', '', '週報は少し楽になりました。'],
+]);
+shEv('tanshin', '単身赴任の打診', 3, 6, 1.5, '地方の大きな拠点の責任者として、三年の単身赴任を打診されました。', [
+  ['引き受ける', 'lead.5 stam.3 guts.2', 38, 'res5 rep4 top3 xp.lead2 do:away', 'res-2 fat6 do:away', '拠点の業績を立て直し、「あいつに任せれば大丈夫」と言われるようになりました。', '慣れない土地で、苦労の多い日々になりました。'],
+  ['家庭の事情を伝えて、断る', '', 0, 'top-2', '', '別の人が赴任しました。'],
+], { cond: G => !G.away });
+shEv('fukkatsu', '昔の取引先からの連絡', 2, 8, 1, '何年も前に取引が途絶えた会社から、「もう一度話を聞きたい」と連絡がありました。', [
+  ['当時の問題を謝り、新しい提案を持っていく', 'nego.5 trust.5', 38, 'res6 cli5 xp.nego1', 'cli-1', '取引が復活し、昔以上の量の注文が入りました。', '話は聞いてもらえましたが、決め手に欠けました。'],
+  ['部下に任せる', '', 0, 'team2 res2', '', '部下が張り切って担当し、小さな取引が始まりました。'],
+]);
+shEv('nasuri', '責任のなすり合い', 3, 8, 1.5, '大きな納期遅れが起き、製造と営業が互いに相手のせいにしています。どちらにも言い分があります。', [
+  ['両部門を集めて、原因を一緒にたどる', 'lead.4 anal.4 trust.2', 40, 'res4 rep4 peers4 xp.lead2 ach:部門の対立を収めた', 'peers-3', '原因は仕組みの穴でした。再発防止の案がまとまりました。', '話し合いは物別れに終わりました。'],
+  ['自分の部門の正しさを、はっきり主張する', 'pres.6 pol.4', 36, 'team3 peers-2', 'peers-4 rep-2', '自分の部門の責任ではないと認められました。', '社内で「責任逃れ」と言われました。'],
+]);
+shEv('takaimokuhyo', '高すぎる来期の目標', 3, 8, 1.5, '来期の部門目標が、前年の二割増しで降りてきそうです。', [
+  ['根拠を示して、目標の修正を求める', 'anal.5 nego.3 pol.2', 38, 'res2 team3', 'boss-3', '一割増しに修正されました。部下はほっとしています。', '「やる前から弱気だ」と言われました。', 'boss'],
+  ['受けて、やり方から変える', 'plan.5 lead.5', 44, 'res7 rep4 pts.5 xp.plan2 ach:高い目標を新しい売り方で達成した', 'res-4 team-3', '新しい売り方を生み出し、高い目標を達成しました。', '目標は大きく未達になりました。'],
+]);
+shEv('mondaishain', '問題のある社員の受け入れ', 3, 7, 1.5, 'ほかの部署で問題を起こした社員を、引き取ってほしいと人事に頼まれました。', [
+  ['引き受けて、向いている仕事を探す', 'coach.6 trust.4', 38, 'team3 rep3 top2 xp.coach2', 'team-3 fat4', 'その社員は新しい仕事で見違えるように働き始めました。', '課の空気が悪くなりました。'],
+  ['断る', '', 0, 'boss-1', '', '人事は別の部署を探すことになりました。'],
+]);
+shEv('kanrishokenshu', '管理職研修の課題', 3, 5, 1.5, '管理職研修で、自分の部署の課題を一つ選んで、半年で解決する課題が出ました。', [
+  ['一番むずかしい課題に挑む', 'plan.4 lead.4 exec.2', 40, 'res5 rep3 top3 xp.lead2 xp.plan1', 'res-1 xp.plan1', '解決の報告が、研修の優秀事例に選ばれました。', '半年では解決しきれませんでした。'],
+  ['確実に解ける課題を選ぶ', '', 0, 'res2 xp.lead1', '', '課題は無事に解決しました。'],
+]);
+shEv('ikukyu', '部下の育休の申し出', 3, 8, 1.5, '男性の部下が、半年間の育児休業を取りたいと申し出てきました。繁忙期と重なります。', [
+  ['気持ちよく送り出し、仕事の分担を組み直す', 'lead.5 plan.5', 34, 'team6 rep3 xp.lead1', 'team2 fat6', '課のみんなで穴を埋め、「働きやすい職場」と評判になりました。', '送り出しましたが、残った課員の負担が大きくなりました。'],
+  ['時期をずらせないか相談する', '', 0, 'team-4', '', '部下はしぶしぶ時期をずらしましたが、元気がありません。'],
+]);
+shEv('gaikokujin', '外国人の社員の受け入れ', 3, 7, 1, '海外から来た社員が、課に配属されます。日本語はまだ十分ではありません。', [
+  ['仕事の手順を図と英語で整える', 'plan.5 pres.5', 32, 'team4 res2 xp.pres2', 'team-1', '手順書は日本人の新人にも好評で、課の仕事が分かりやすくなりました。', '手順書づくりに手間取りました。'],
+  ['面倒見のよい部下を、教育係につける', '', 0, 'team2', '', '教育係の部下が親身になって教えています。'],
+]);
+shEv('hisai', '拠点が地震で被災', 3, 8, 1, '担当する地域の拠点が、地震で被害を受けました。けが人はいませんが、設備が止まっています。', [
+  ['現地に入って、復旧の指揮をとる', 'lead.5 exec.3 guts.2', 40, 'res4 rep5 team5 top3 fat10 xp.lead2 ach:被災した拠点を立て直した', 'res-3 fat12', '二週間で再開し、取引先への出荷も守りました。', '復旧が遅れ、取引先に迷惑をかけました。'],
+  ['本社から、人と物資を手配する', 'plan.5 exec.5', 34, 'res3 team3 fat5', 'res-2 fat5', '必要な物が必要な時に届き、現地から感謝されました。', '手配が後手に回りました。'],
+]);
+shEv('kaishu', '商品の回収', 3, 8, 1.5, '自分の部門が出した商品に、不具合が見つかりました。回収すると、費用は大きくなります。', [
+  ['すぐに回収を決め、公表する', 'guts.5 exec.3 pres.2', 40, 'rep5 top3 res-3 cli2 ach:回収の決断で信頼を守った', 'rep-2 res-5', '素早い判断で、かえって信頼を高めました。', '対応に手間取り、批判を受けました。'],
+  ['原因を確かめてから決める', 'anal.6 tech.4', 44, 'res-1', 'rep-6 top-4 res-6', '原因は一部の部品だけと分かり、回収は小さく済みました。', '対応の遅れが報道され、厳しく批判されました。'],
+]);
+shEv('happyoukai', '新商品の発表会', 3, 8, 1.5, '自分の部門の新商品の発表会で、説明を担当します。記者も来ます。', [
+  ['開発の苦労話を交えて、熱く語る', 'pres.6 tech.4', 38, 'rep5 res4 top2 xp.pres2 ach:新商品の発表を成功させた', 'rep-1', '記事に大きく取り上げられ、問い合わせが相次ぎました。', '話がそれ、肝心の売りが伝わりませんでした。'],
+  ['資料に沿って、正確に説明する', '', 0, 'res2', '', '発表会は滞りなく終わりました。'],
+]);
+shEv('kaihatsukaigi', 'どの商品に賭けるか', 3, 8, 1.5, '開発の予算は一つ分しかありません。手堅い改良品か、新しい市場を狙う新製品かを決めます。', [
+  ['新製品に賭ける', 'plan.5 anal.3 guts.2', 46, 'res8 rep5 top4 pts1 xp.plan2 ach:新商品を当てた', 'res-5 rep-2', '新製品が当たり、部門の柱になりました。', '新製品は伸び悩みました。'],
+  ['改良品で確実に稼ぐ', 'tech.6 exec.4', 32, 'res4', 'res-1', '改良品は着実に売れました。', '改良の効果が、思ったほど出ませんでした。'],
+]);
+shEv('nebiki', '大口の見積もりの値引き', 3, 8, 1.5, '大口の入札で、どこまで値段を下げるか決めなければなりません。競合も本気です。', [
+  ['利益が出るぎりぎりを見極める', 'anal.6 nego.4', 40, 'res6 cli3 xp.anal2 ach:大型の入札を勝ち取った', 'res-3', '競合より少しだけ安く入れ、落札しました。', '競合にわずかの差で負けました。'],
+  ['赤字でも取りに行く', '', 0, 'res2 cli4 rep-1', '', '落札しましたが、利益はほとんど出ません。'],
+]);
+shEv('buchoarasoi', '部長どうしの争い', 3, 7, 1.5, '自分の上の二人の部長が、予算をめぐって争っています。どちらにつくか、それとなく聞かれました。', [
+  ['どちらにもつかず、仕事で応える', 'pol.6 guts.4', 38, 'rep3 peers2', 'boss-3', '両方の部長から「信頼できる」と思われました。', '「はっきりしない」と、両方からにらまれました。'],
+  ['直属の部長につく', '', 0, 'boss4 peers-2', '', '直属の部長は喜びましたが、もう一人の部長は冷たくなりました。'],
+]);
+shEv('tsuho', '内部通報するか', 2, 8, 1, '別の部署で、取引先との不適切なお金のやり取りがあると、うわさで聞きました。', [
+  ['事実を確かめ、通報の窓口に伝える', 'guts.5 anal.5', 40, 'rep4 top3 ach:不正を正した', 'peers-3', '調査で事実が分かり、問題が正されました。', '確かな証拠がつかめず、話はうやむやになりました。'],
+  ['関わらない', '', 0, '', '', '何もしませんでした。'],
+]);
+shEv('buchokaigi', '部長会での初めての発言', 5, 5, 3, '部長になって初めての部長会です。古参の部長たちが並んでいます。', [
+  ['自分の部の課題と方針を、はっきり話す', 'pres.5 guts.3 plan.2', 40, 'top4 rep4 xp.pres2', 'peers-2', '社長が「新しい部長は頼もしい」と言っていたそうです。', '古参の部長から「青いな」と言われました。'],
+  ['まずは聞く側に回る', '', 0, 'peers3', '', '古参の部長たちの話を、じっくり聞きました。'],
+], { once: true });
+shEv('soukitaishoku', '早期退職の人選', 5, 8, 1, '会社が早期退職を募ることになりました。部の中で、声をかける人を決めるよう言われました。', [
+  ['一人ひとりと話し、本人の希望を尊重する', 'trust.5 coach.3 guts.2', 42, 'team3 rep3', 'team-6 rep-2', '去る人も残る人も、納得のいく形になりました。', '職場に動揺が広がりました。'],
+  ['成績の低い人から、機械的に声をかける', '', 0, 'res3 team-6', '', '人件費は減りましたが、部の空気は重くなりました。'],
+]);
+shEv('haichitenkan', '配置転換の面談', 3, 8, 1.5, '成果の出ていない部下に、別の仕事への移動を伝えなければなりません。', [
+  ['本人の強みが生きる仕事を探して、伝える', 'coach.5 trust.5', 36, 'team4 xp.coach2', 'team-3', '部下は新しい仕事で生き生きと働き始めました。', '部下は「見捨てられた」と受け取りました。'],
+  ['会社の決定として、事務的に伝える', '', 0, 'team-2 res1', '', '部下は黙ってうなずきました。'],
+]);
+shEv('naiseika', '外に出すか、中でやるか', 3, 8, 1.5, '部門の仕事の一部を、外の会社に任せるかどうかを決めます。費用は下がりますが、ノウハウが社外に出ます。', [
+  ['外に任せて、社員は大事な仕事に集中させる', 'plan.6 anal.4', 36, 'res4 team2', 'res-2 cli-2', '社員が本業に集中でき、部門の数字が上がりました。', '外の会社の品質が悪く、手直しに追われました。'],
+  ['中に残して、技術を磨く', 'tech.6 lead.4', 36, 'team3 res2 xp.tech1', 'res-2', '社内に技術が残り、新しい仕事の種にもなりました。', '費用ばかりかさみました。'],
+]);
+shEv('pmi', '買収した会社との統合', 5, 8, 1.5, '会社が買収した会社と、自分の部門を一つにすることになりました。相手の社員は不安そうです。', [
+  ['相手のやり方のよいところを残す', 'trust.4 lead.4 pol.2', 42, 'team6 res4 rep4 xp.lead2 ach:買収した会社との統合を成功させた', 'team-4', '相手の社員が「ここで働けてよかった」と言うようになりました。', '両方の社員が、互いに不満を持ちました。'],
+  ['自社のやり方に、一気にそろえる', 'exec.6 lead.4', 40, 'res5 team-2', 'team-6 res-3', '仕事のやり方がそろい、効率が上がりました。', '相手の社員が何人も辞めました。'],
+]);
+shEv('yukyuchi', '使っていない土地', 4, 8, 1, '部門で持っている倉庫の跡地が、何年も空いたままです。', [
+  ['地域に貸す案をまとめる', 'plan.5 nego.5', 36, 'res4 rep3 xp.plan1', 'res-1', '地元の会社に貸し、毎年の収入になりました。', '借り手が見つかりませんでした。'],
+  ['自分の部門の新しい拠点に使う', 'plan.5 exec.5', 38, 'res5 team2', 'res-3', '新しい拠点が動き出し、配送が速くなりました。', '工事の費用がかさみました。'],
+]);
+shEv('kankyokisei', '環境の規制への対応', 4, 8, 1, '新しい環境の規制で、部門の設備を入れ替える必要が出てきました。', [
+  ['規制より一歩先の設備を入れる', 'tech.5 plan.5', 40, 'rep5 top3 res-2 xp.tech2', 'res-4', '取引先から「環境に強い会社」と評価され、注文が増えました。', '費用がかさみ、部の利益が落ちました。'],
+  ['規制ぎりぎりの設備にする', '', 0, 'res-1', '', '規制には間に合いました。'],
+]);
+shEv('kaigaikojo', '海外工場の立ち上げ', 3, 7, 1, '海外に新しい工場を建てることになり、立ち上げの責任者を打診されました。', [
+  ['引き受けて、現地に赴く', 'lead.4 tech.3 guts.3', 44, 'res6 rep6 top5 pts1 xp.lead3 do:away ach:海外の拠点を立て直した', 'res-3 fat8 do:away', '工場は予定どおり動き出し、現地の社員からも慕われました。', '立ち上げは難航し、何度も本社に呼ばれました。'],
+  ['本社から支援する役に回る', '', 0, 'peers2 res1', '', '本社の窓口として、現地を支えました。'],
+], { cond: G => !G.away });
+shEv('baishusareta', '取引先が他社に買われた', 3, 8, 1.5, '大口の取引先が、大手の会社に買われました。新しい親会社は、取引先を見直すと言っています。', [
+  ['新しい親会社に、すぐ提案を持っていく', 'nego.5 pres.3 anal.2', 42, 'res6 cli5 rep3 ach:買われた取引先との取引を守った', 'res-5 cli-5', '取引は続くことになり、親会社の工場からも注文が来ました。', '取引は半分に減りました。'],
+  ['ほかの取引先で埋め合わせる', 'exec.6 nego.4', 38, 'res3', 'res-4', '別の取引先を増やし、穴を埋めました。', '穴は埋まりませんでした。'],
+]);
+shEv('ianryoko', '部の旅行', 3, 7, 1, '部長として、部の一泊旅行を企画するかどうか迷っています。若手は乗り気ではないようです。', [
+  ['若手の意見を聞いて、行き先と中身を決めさせる', 'trust.5 lead.5', 30, 'team6 peers2', 'team1', '若手が企画した旅行は、思った以上に盛り上がりました。', '参加者は半分でした。'],
+  ['旅行はやめて、その分を食事会にする', '', 0, 'team3', '', '気軽な食事会に、ほぼ全員が来ました。'],
+]);
+shEv('gyokaiiin', '業界団体の委員', 4, 8, 1, '業界団体の委員会の委員を頼まれました。月に一度、会議があります。', [
+  ['引き受けて、業界の規格づくりに関わる', 'tech.4 pres.3 nego.3', 36, 'rep4 xp.tech1 do:outUp', 'fat4', '業界の規格に会社の技術が取り入れられ、評価されました。', '会議では、他社の意見に押されました。'],
+  ['部下に行かせる', '', 0, 'team2', '', '部下にとって、いい経験になりました。'],
+]);
+shEv('kujoutantou', '大口のクレームの責任者', 3, 7, 1.5, '大口の取引先との大きなトラブルの、社内の責任者を任されました。', [
+  ['取引先に何度も通い、関係を立て直す', 'nego.4 trust.4 guts.2', 42, 'cli8 rep4 top2 ach:大口の取引先を取り戻した', 'cli-5 rep-2', '一年かけて、取引は元の量に戻りました。', '取引先の不信は消えませんでした。', 'cli'],
+  ['再発防止の仕組みを、社内で作る', 'plan.5 exec.5', 36, 'rep3 res2', 'res-2', '仕組みが評価され、取引先も様子を見ることにしました。', '仕組みは形だけになりました。'],
+]);
+shEv('dairi', '部長の代理で役員会', 4, 6, 1.5, '部長が急に休み、代わりに役員会で部の報告をすることになりました。', [
+  ['自分の言葉で、課題まで正直に話す', 'pres.5 guts.3 anal.2', 40, 'top6 rep4 xp.pres2', 'top-2', '役員の一人が「次の部長はあいつだな」と言ったそうです。', '鋭い質問に答えきれませんでした。'],
+  ['部長の資料を読み上げる', '', 0, 'top1', '', '無難に報告を終えました。'],
+]);
+shEv('kogaisha_shien', '子会社の支援', 4, 8, 1, '業績の悪い子会社を、本社の立場から助けるよう言われました。', [
+  ['子会社に足を運び、現場の話を聞く', 'trust.5 anal.5', 38, 'rep3 top2 xp.anal1', 'res-1', '本当の問題が分かり、子会社の社長と一緒に手を打てました。', '本社から来た人として、警戒されました。'],
+  ['本社の数字の管理のやり方を持ち込む', '', 0, 'res1', '', '数字は見えるようになりましたが、子会社の現場は息苦しそうです。'],
+], { org: 'parent' });
+shEv('sanchi', '産地との直接の取引', 3, 8, 1, '問屋を通さず、産地や作り手と直接取引する話が来ました。古い問屋との付き合いがあります。', [
+  ['問屋に筋を通して、直接の取引を始める', 'nego.5 trust.3 pol.2', 40, 'res6 cli2 xp.nego2', 'cli-4 res-2', '問屋も納得し、仕入れの値段が下がりました。', '問屋が怒り、ほかの品の仕入れに支障が出ました。'],
+  ['いまのままにする', '', 0, 'cli1', '', '問屋との付き合いを守りました。'],
+]);
+shEv('ojt', '若手の育て方', 3, 7, 1.5, '若手の育ちが遅いと、部長に言われました。忙しくて、教える時間が取れていません。', [
+  ['毎週、若手と仕事の振り返りの時間をつくる', 'coach.6 trust.4', 32, 'team6 xp.coach2', 'team1 fat4', '若手が目に見えて育ち、課の数字も上がりました。', '時間をつくっても、うまくいきませんでした。'],
+  ['ベテランに教育係を任せる', '', 0, 'team3', '', 'ベテランが若手の面倒を見るようになりました。'],
+]);
+shEv('youin', '大きな案件の要員', 3, 7, 1.5, '会社の大型案件に、課から二人出すよう言われました。抜けると、課の仕事が回りません。', [
+  ['出す二人を選び、残りの仕事を組み直す', 'lead.5 plan.5', 36, 'top3 rep2 team2', 'team-3 res-2', '案件は成功し、課の二人も大きく成長しました。', '残った課員が疲れ果てました。'],
+  ['一人だけにしてもらうよう交渉する', 'pol.6 nego.4', 34, 'team2', 'top-2', '一人で済むことになりました。', '「協力しない課長だ」と言われました。'],
+]);
+shEv('newproject', '社長の肝いりの企画', 4, 8, 1.5, '{pres}社長の肝いりの企画に、部から人を出すよう求められました。中身には疑問があります。', [
+  ['疑問点を整理して、企画の担当役員に伝える', 'pol.5 pres.3 anal.2', 44, 'top5 rep3', 'top-4', '指摘が取り入れられ、企画はよい形に直りました。', '「社長の企画にけちをつける部長」と見られました。', 'top'],
+  ['黙って人を出す', '', 0, 'top2 team-2', '', '社長の覚えはよくなりましたが、部下は気乗りしていません。'],
+], { org: 'parent' });
+
+/* ---- 35e_shusse_ev_top.js ---- */
+/* =========================================================
+ *  35e_shusse_ev_top.js : 出世モードの出来事（部長〜役員・グループ会社・暮らし）
+ *   書き方は 35c_shusse_ev_young.js の先頭を参照
+ * ========================================================= */
+
+/* ----- 部長〜本部長 ----- */
+shEv('chukei', '中期経営計画づくり', 5, 9, 1.5, '三年の中期経営計画をつくるチームに、部門の代表として入りました。', [
+  ['大胆な成長の目標を掲げ、道筋を描く', 'plan.5 anal.3 pres.2', 46, 'top6 rep5 pts1 xp.plan2 ach:中期経営計画をまとめた', 'top-2', '計画の柱に自分の案が入り、社長が「これでいこう」と言いました。', '「絵に描いた餅だ」と言われました。'],
+  ['部門の足元の課題を、確実に盛り込む', 'anal.6 plan.4', 38, 'top3 res3', 'res-1', '現実的な計画として、役員会を通りました。', '他の部門の案に埋もれました。'],
+]);
+shEv('monoiu', '物言う株主との面談', 6, 10, 1, '会社の株を買い増している投資ファンドが、事業の説明を求めてきました。担当として面談に出ます。', [
+  ['事業の数字と戦略を、正直に説明する', 'anal.4 pres.4 guts.2', 46, 'top5 rep4 do:outUp ach:物言う株主を納得させた', 'top-3', 'ファンドの担当者は「経営陣に話の分かる人がいる」と評価しました。', '突っ込まれて、言葉に詰まりました。'],
+  ['当たりさわりのない説明にとどめる', '', 0, 'top-1', '', 'ファンドは不満そうに帰りました。'],
+], { org: 'parent' });
+shEv('setsumeikai', '投資家向けの説明会', 6, 10, 1, '投資家向けの決算説明会で、自分の部門の説明を任されました。', [
+  ['成長の物語を、数字で裏づけて語る', 'pres.5 anal.5', 44, 'top5 rep5 do:outUp xp.pres2', 'rep-2', 'アナリストの報告書で、部門の説明が好意的に取り上げられました。', '質問への答えがあいまいだと書かれました。'],
+  ['用意された原稿どおりに話す', '', 0, 'top1', '', '説明会は無事に終わりました。'],
+], { org: 'parent' });
+shEv('tokumei', '社長からの特命', 5, 9, 1.5, '{pres}社長から呼ばれ、「三か月で、この問題の答えを出してくれ」と特命を受けました。', [
+  ['社内をまたいで人を集め、答えを出す', 'lead.4 plan.4 pol.2', 46, 'top8 rep5 pts1 fat8 xp.lead2 ach:社長の特命をやり遂げた', 'top-4 fat8', '期限どおりに答えを出し、社長の信頼を得ました。', '答えが出せず、社長をがっかりさせました。', 'top'],
+  ['自分の部門の人だけで、手堅く進める', 'anal.6 exec.4', 40, 'top4 fat5', 'top-2 fat5', '堅実な答えを出しました。', '物足りないと言われました。'],
+], { org: 'parent' });
+shEv('bunsha', '事業の分社化', 6, 9, 1, '自分の担当する事業を、子会社として独立させる案が出ています。', [
+  ['分社化を進め、身軽な会社にする', 'plan.5 lead.3 guts.2', 46, 'res6 rep5 top4 xp.plan2 ach:事業を分社化して伸ばした', 'res-4 team-3', '新しい会社は意思決定が速くなり、業績が伸びました。', '分社化の混乱で、業績が落ちました。'],
+  ['いまの形のまま、てこ入れする', 'exec.6 lead.4', 40, 'res4', 'res-2', '事業は持ち直しました。', 'てこ入れの効果は小さく終わりました。'],
+]);
+shEv('hdkento', '持株会社への移行の検討', 7, 10, 1, '会社を持株会社（ホールディングス）の形に変える検討を任されました。', [
+  ['各事業の独立性を高める案をつくる', 'plan.5 anal.3 pol.2', 48, 'top6 rep4 pts1 xp.plan2 ach:持株会社への移行をまとめた', 'top-3', '案は取締役会で承認され、グループの形が変わることになりました。', '事業部門の反発で、案は棚上げになりました。'],
+  ['時期尚早と報告する', 'anal.6 guts.4', 42, 'top3', 'top-2', '冷静な分析だと評価されました。', '「やる気がない」と受け取られました。'],
+], { org: 'parent' });
+shEv('kaigaibaishu', '海外企業の買収', 6, 10, 1, '海外の同業の会社を買う話が持ち上がり、調査の責任者になりました。', [
+  ['現地に乗り込み、相手の実態を見極める', 'anal.4 nego.3 guts.3', 50, 'top6 rep6 pts1 fat10 ach:買収をまとめた', 'top-4 fat10', '妥当な値段で買収がまとまりました。', '調べるうちに大きな問題が見つかり、話は流れました。'],
+  ['外部の専門家の意見を中心にまとめる', '', 0, 'top2', '', '専門家の報告をもとに、慎重な結論を出しました。'],
+], { org: 'parent' });
+shEv('kogaishabaikyaku', '赤字の子会社を売るか', 6, 10, 1, '長く赤字の続く子会社を売る話が出ています。子会社の社員は不安そうです。', [
+  ['社員の雇用を条件に、売り先を探す', 'nego.5 trust.3 plan.2', 46, 'top5 rep5 ach:赤字の事業を整理した', 'top-3 rep-2', '雇用を守る形で売却がまとまり、感謝の手紙が届きました。', '条件の合う売り先が見つかりませんでした。'],
+  ['自分が乗り込んで、立て直す', 'lead.5 exec.3 guts.2', 50, 'top6 rep6 pts1 fat10 ach:子会社を立て直した', 'top-4 fat10', '二年で黒字にし、売却の話は消えました。', '立て直しは進まず、結局売ることになりました。'],
+], { org: 'parent' });
+shEv('heisa', '工場の閉鎖', 6, 10, 1, '古い工場を閉め、生産を一か所にまとめることになりました。地元の町は反対しています。', [
+  ['町に出向いて説明し、跡地の活用を約束する', 'trust.4 nego.4 guts.2', 48, 'rep5 top4 res3 ach:工場の閉鎖を地元と合意した', 'rep-4 res-2', '町と合意し、跡地には地元の企業が入ることになりました。', '町との関係がこじれ、報道されました。'],
+  ['会社の決定として、粛々と進める', '', 0, 'res4 rep-3', '', '閉鎖は予定どおり進みましたが、町の評判は下がりました。'],
+]);
+shEv('hoshugen', '役員の報酬を下げる', 8, 10, 1, '業績が悪化し、役員報酬を下げる話が出ています。役員の中には反対の人もいます。', [
+  ['自分から率先して下げると言う', 'guts.5 trust.5', 40, 'rep5 top3 team4', 'peers-3', '社員の間で「上が身を切った」と評判になりました。', 'ほかの役員から「抜け駆けだ」とにらまれました。'],
+  ['ほかの役員と足並みをそろえる', '', 0, 'peers2', '', '役員報酬は少しだけ下がりました。'],
+], { cond: G => G.co.perf < 0 });
+shEv('dairiten', '代理店の再編', 5, 9, 1, '全国の代理店の数を半分にまとめる計画を任されました。古い付き合いの代理店も含まれます。', [
+  ['代理店の社長たちに、一軒ずつ会って説明する', 'trust.4 nego.4 stam.2', 46, 'res5 cli4 rep3 fat10 ach:代理店網を再編した', 'cli-5 fat10', '大きな反発もなく、再編が終わりました。', '代理店の一部が競合に寝返りました。'],
+  ['条件のよい代理店から、契約を結び直す', 'nego.6 anal.4', 42, 'res5 cli-2', 'res-2 cli-4', '費用が下がり、販売も落ちませんでした。', '切られた代理店の反発が強く出ました。'],
+]);
+shEv('ginkoujoken', '銀行との条件の交渉', 6, 10, 1, '大きな借り入れの条件を、メインバンクと交渉することになりました。', [
+  ['事業の見通しを示し、金利を下げてもらう', 'anal.5 nego.5', 44, 'top4 rep3 do:outUp xp.nego2', 'top-2', '金利が下がり、財務部長からも感謝されました。', '銀行は首を縦に振りませんでした。'],
+  ['いまの条件を受け入れる', '', 0, '', '', '条件はそのままで借り入れました。'],
+], { org: 'parent' });
+shEv('kansahojin', '監査法人との意見の対立', 7, 10, 1, '決算の数字の扱いをめぐって、監査法人と意見が分かれています。', [
+  ['監査法人の意見に沿って、保守的に処理する', 'anal.5 guts.5', 40, 'rep4 top3', 'top-3', '株主総会でも問題にならず、透明な会社と評価されました。', '利益が減り、社長の機嫌を損ねました。'],
+  ['会社の考えを、根拠を示して押し通す', 'anal.5 nego.5', 48, 'top4', 'rep-5 top-5', '監査法人が会社の考えを認めました。', '監査法人は意見を変えず、決算の発表が遅れました。'],
+], { org: 'parent' });
+shEv('kouen', '国際会議での講演', 7, 10, 1, '業界の国際会議で、会社の取り組みを英語で講演することになりました。', [
+  ['自分で原稿を書き、自分の言葉で話す', 'pres.6 plan.4', 46, 'rep6 top4 do:outUp xp.pres2 ach:国際会議で講演した', 'rep-2', '講演のあと、海外の会社から何件も問い合わせがありました。', '質疑で言葉に詰まりました。'],
+  ['通訳を立て、原稿どおりに読む', '', 0, 'rep2', '', '講演は無事に終わりました。'],
+]);
+shEv('shingikai', '官庁の審議会の委員', 8, 10, 1, '国の審議会の委員に選ばれました。業界の規制のあり方を話し合います。', [
+  ['業界全体のための意見を述べる', 'pres.4 pol.3 anal.3', 44, 'rep6 top4 do:outUp', 'rep-1', '意見が報告書に取り入れられ、業界で名が知られました。', '自社に都合のいい意見だと受け取られました。'],
+  ['自社の立場を、はっきり主張する', '', 0, 'top3 rep-2', '', '社長は喜びましたが、他社からは冷ややかに見られました。'],
+]);
+shEv('kenkin', '政治家からの寄付の頼み', 8, 10, 1, '地元の政治家の事務所から、後援会への寄付を頼まれました。会社としての寄付は、決まりが厳しくなっています。', [
+  ['法律の決まりを確かめ、会社として断る', 'guts.5 pol.5', 38, 'rep3 top2', 'top-2', '筋を通したと、社外取締役から評価されました。', '政治家の事務所から、嫌みを言われました。'],
+  ['個人として、少しだけ応じる', '', 0, '', '', '個人として、決まりの範囲で寄付をしました。'],
+]);
+shEv('honshaiten', '本社の移転', 6, 10, 1, '本社を移す計画を任されました。郊外に移れば費用は下がりますが、人が集まりにくくなります。', [
+  ['都心の小さな事務所と、郊外の拠点に分ける', 'plan.5 anal.5', 44, 'res4 top4 team3', 'res-2 team-3', '費用も人集めも両立する形になりました。', '二か所に分かれて、仕事がやりにくくなりました。'],
+  ['費用を優先して、郊外に移す', '', 0, 'res4 team-4', '', '費用は下がりましたが、通勤が遠くなった社員から不満が出ています。'],
+], { org: 'parent' });
+shEv('brand', 'ブランドの刷新', 6, 10, 1, '会社のロゴと広告を、全面的に新しくする計画を任されました。', [
+  ['若手の意見を大胆に取り入れる', 'plan.5 pres.3 lead.2', 44, 'rep6 res4 xp.plan1 ach:ブランドを刷新した', 'rep-3', '新しいブランドが話題になり、若い客層が増えました。', '古くからのお客さまに不評でした。'],
+  ['いまのイメージを大事にして、少しずつ変える', '', 0, 'rep2', '', '無難な刷新になりました。'],
+]);
+shEv('jinjiseido', '人事制度の改革', 6, 10, 1, '年功を重んじる人事制度を、成果を見る制度に変える計画の責任者になりました。', [
+  ['社員の声を聞きながら、段階的に変える', 'trust.4 plan.4 pol.2', 46, 'team5 rep5 top4 ach:人事制度を改革した', 'team-4', '大きな混乱なく新しい制度に移り、若手のやる気が上がりました。', '古参の社員の反発が強く、制度は骨抜きにされました。'],
+  ['一気に新しい制度に切り替える', 'lead.5 guts.5', 48, 'res5 top4 team-2', 'team-6 rep-3', '会社の空気が変わり、業績が伸びました。', '社員の不安が広がり、辞める人が相次ぎました。'],
+]);
+shEv('yakuingasshuku', '役員の合宿', 8, 10, 1.5, '役員が集まる合宿で、会社の十年後の姿を話し合います。', [
+  ['会社の弱みを、正面から問題にする', 'guts.4 plan.4 pres.2', 46, 'top6 rep3 pts1', 'top-4 peers-2', '社長が「それが本当の課題だ」と言い、計画の柱になりました。', '場の空気を悪くしたと思われました。', 'top'],
+  ['他の役員の意見をまとめる役に回る', 'pol.5 lead.5', 40, 'top4 peers3', 'top-1', 'まとめ役として頼られました。', '自分の意見が見えないと言われました。'],
+]);
+shEv('keizaidantai', '経済団体の会合', 8, 10, 1, '地元の経済団体の会合に、会社の代表として出ることになりました。', [
+  ['ほかの会社の経営者と、積極的に話す', 'pres.4 trust.3 pol.3', 40, 'rep4 do:outUp', 'fat3', '大手の会社の会長と知り合い、新しい取引の糸口ができました。', '名刺を交わしただけで終わりました。'],
+  ['顔を出す程度にとどめる', '', 0, '', '', '会合に出席しました。'],
+]);
+shEv('shogai', '大規模なシステム障害', 6, 10, 1, '基幹システムが止まり、全国の拠点で仕事ができなくなりました。', [
+  ['自ら対策本部に入り、復旧を指揮する', 'lead.5 exec.3 guts.2', 46, 'rep6 top5 team4 fat10 ach:大規模な障害から会社を立て直した', 'rep-4 top-3 fat10', '半日で復旧させ、取引先への影響を最小限にしました。', '復旧に三日かかり、厳しい批判を受けました。'],
+  ['担当部門に任せ、取引先への説明に回る', 'nego.5 pres.5', 40, 'cli4 rep2 fat5', 'cli-4 fat5', '取引先は事情を理解してくれました。', '説明に回るのが遅れ、取引先が怒りました。'],
+]);
+shEv('gyokaifushoji', '業界全体の不祥事', 7, 10, 1, '同じ業界の大手で、検査の不正が見つかりました。うちにも同じことがないか、と問われています。', [
+  ['自社を徹底的に調べ、結果を公表する', 'guts.5 anal.5', 44, 'rep6 top4 ach:不正を正した', 'rep-4', '問題がないことを示し、かえって信頼が高まりました。', '小さな不備が見つかり、報道されました。'],
+  ['問題はないと、声明を出す', '', 0, 'rep1', '', '声明を出しましたが、念のため調べておくべきだったかもしれません。'],
+]);
+shEv('saihen', '業界再編の誘い', 7, 10, 1, '同業の大手から、事業の統合を持ちかけられました。', [
+  ['対等な統合の条件を引き出す', 'nego.5 pol.3 guts.2', 50, 'top6 rep5 pts1 do:coUp ach:業界再編をまとめた', 'top-3', '対等な条件で統合がまとまり、業界二位の会社になりました。', '条件が折り合わず、話は流れました。'],
+  ['単独で生きる道を選ぶ', '', 0, 'top1', '', '統合の話を断りました。'],
+], { org: 'parent' });
+shEv('kousou', '役員の派閥争い', 8, 10, 1.5, '次の社長の座をめぐって、役員の間で派閥の争いが激しくなっています。', [
+  ['どちらにも与せず、業績で勝負する', 'exec.4 guts.4 pol.2', 44, 'rep4 top3', 'top-3', '業績を上げ、両派から一目置かれる存在になりました。', '両派から孤立しました。'],
+  ['{facName}の側につく', '', 0, 'do:facUp top2', '', '派閥の長から頼りにされるようになりました。'],
+], { cond: G => !!G.fac.mine });
+shEv('shimei', '指名委員会の面談', 9, 10, 1.5, '社外取締役が中心の指名委員会から、次の経営者候補として面談を受けることになりました。', [
+  ['会社の課題と、自分の打ち手を語る', 'plan.4 pres.3 guts.3', 48, 'top8 rep4 do:outUp ach:指名委員会に推された', 'top-3', '委員の一人が「この人の話には中身がある」と言ったそうです。', '話が抽象的すぎると思われました。'],
+  ['いまの社長の路線を引き継ぐと話す', '', 0, 'top3', '', '堅実な候補として受け止められました。'],
+], { org: 'parent' });
+shEv('kahoushusei', '業績予想の下方修正', 7, 10, 1, '自分の担当する事業の不振で、会社の業績予想を下げることになりました。', [
+  ['自分の口から、原因と対策を説明する', 'guts.5 pres.3 anal.2', 44, 'rep3 top3', 'rep-4 top-3', '責任を取る姿勢が評価され、株価の下げも小さく済みました。', '説明に説得力がなく、株価が大きく下がりました。'],
+  ['市場の環境のせいだと説明する', '', 0, 'rep-3 top-2', '', '「言い訳だ」と書かれました。'],
+], { cond: G => G.co.perf < 10 });
+shEv('shachobyoki', '社長の入院', 8, 10, 1, '{pres}社長が急に入院しました。しばらく会社に来られません。', [
+  ['ほかの役員と相談し、会社が止まらないよう支える', 'lead.4 pol.4 trust.2', 44, 'top6 rep4 peers3 ach:社長の留守を守った', 'top-2', '社長の留守を守り、退院した社長から深く感謝されました。', '役員の足並みがそろいませんでした。'],
+  ['自分の担当の仕事を、しっかりこなす', '', 0, 'res3', '', '自分の担当で、着実に数字を出しました。'],
+], { org: 'parent' });
+shEv('kibotaishoku', '希望退職の実施', 7, 10, 1, '会社の立て直しのため、希望退職を募ることが決まりました。自分の担当の部門が、一番人数が多い部門です。', [
+  ['残る社員の将来像を示し、ていねいに説明する', 'trust.4 pres.3 lead.3', 46, 'team3 rep3 res4', 'team-6 rep-3', '辞める人にも残る人にも、納得のいく形で終えました。', '優秀な人から辞めていきました。'],
+  ['会社の方針として、淡々と進める', '', 0, 'res5 team-6', '', '費用は減りましたが、職場の空気は重くなりました。'],
+], { cond: G => G.co.perf < -10 });
+shEv('hitorihantai', '取締役会でただ一人反対する', 8, 10, 1, '取締役会で、大型の投資案が通りそうです。自分だけが、危うさを感じています。', [
+  ['反対の意見を述べ、議事録に残す', 'guts.5 anal.3 pres.2', 46, 'rep4 top2 ach:取締役会で会社の損を防いだ', 'top-5 peers-3', '案は見直され、のちに投資先の不正が分かりました。', '一人浮いてしまい、社長の機嫌を損ねました。'],
+  ['賛成する', '', 0, 'peers2', '', '投資案は全員一致で通りました。'],
+]);
+shEv('oshoku', '海外拠点の不正', 8, 10, 1, '海外の拠点で、現地の役人への不正な支払いの疑いが出ました。', [
+  ['外部の弁護士に調べさせ、当局にも報告する', 'guts.5 anal.3 pol.2', 46, 'rep5 top4 ach:不正を正した', 'rep-3 top-2', '早めの報告が認められ、処分は軽く済みました。', '調査に時間がかかり、報道が先に出ました。'],
+  ['現地の責任者に、内々で処理させる', '', 0, 'do:flagFraud', '', '表向きは何も起きていません。'],
+]);
+shEv('jigyoshoten', '事業の撤退の決断', 6, 10, 1, '長年続けてきた事業が、もう利益を生まなくなっています。創業のころからの事業です。', [
+  ['撤退を決め、社員の行き先を用意する', 'guts.5 lead.3 trust.2', 46, 'res6 rep3 top4 ach:赤字の事業を整理した', 'team-4 rep-2', '撤退は滞りなく進み、会社の利益が大きく改善しました。', '社内の反発が強く、撤退は途中で止まりました。'],
+  ['事業の形を変えて、もう一度挑む', 'plan.6 tech.4', 48, 'res7 rep5 ach:赤字の事業を立て直した', 'res-4', '新しい形の事業が当たり、再び黒字になりました。', '挑戦は実らず、損が膨らみました。'],
+]);
+shEv('kumiaikoushou', '組合との春の交渉', 6, 10, 1, '経営側の代表として、労働組合との賃上げの交渉に臨みます。', [
+  ['会社の数字を開き、率直に話し合う', 'nego.4 trust.4 anal.2', 44, 'team5 rep4 top3 ach:組合との交渉をまとめた', 'team-3', '双方が納得する形で妥結し、職場の空気が明るくなりました。', '交渉が長引き、組合との関係がぎくしゃくしました。'],
+  ['経営の方針を伝え、譲らない', 'guts.6 pres.4', 46, 'res4 top3 team-2', 'team-6 rep-2', '組合も最後は受け入れました。', '職場の不満が噴き出しました。'],
+], { org: 'parent' });
+
+/* ----- 役員になってから ----- */
+shEv('kabunushisoukai2', '株主総会での厳しい質問', 8, 10, 1.5, '株主総会で、担当の事業の不振について厳しい質問が出ました。', [
+  ['数字で現状を認め、立て直しの道筋を示す', 'pres.4 anal.4 guts.2', 44, 'rep5 top4 do:outUp', 'rep-3 top-2', '会場から拍手が起き、総会は穏やかに終わりました。', '答えがかみ合わず、会場がざわつきました。'],
+  ['社長に答えてもらう', '', 0, 'top-2', '', '社長が引き取って答えました。'],
+], { org: 'parent' });
+shEv('kokaigai', '海外の経営者との会談', 8, 10, 1, '海外の大手の経営者が来日し、会談の相手を任されました。', [
+  ['自分の言葉で、提携の可能性を話す', 'pres.4 nego.4 guts.2', 46, 'top5 rep4 do:outUp do:coUp ach:海外企業との提携の糸口を開いた', 'top-1', '会談の後、提携の検討が始まりました。', '話は弾みましたが、具体的な話にはなりませんでした。'],
+  ['礼儀正しく、もてなしに徹する', '', 0, 'top2', '', '相手は満足して帰国しました。'],
+], { org: 'parent' });
+shEv('shashi', '社史の編纂', 8, 10, 0.8, '創業百年の社史づくりを任されました。会社の歩みを振り返ります。', [
+  ['昔の社員にも話を聞き、生きた社史にする', 'trust.5 plan.5', 34, 'rep4 peers3 top2', 'fat4', '社員が「自分の会社が好きになった」と言う社史になりました。', '話を聞いて回るうちに、時間が足りなくなりました。'],
+  ['事実を年表にまとめる', '', 0, 'top1', '', '正確な社史ができました。'],
+]);
+shEv('torishimariyaku', '社外取締役の厳しい指摘', 8, 10, 1.5, '社外取締役から、担当の事業の進め方について厳しい指摘を受けました。', [
+  ['指摘を受け止め、対策を次の会議で示す', 'anal.5 plan.5', 42, 'rep4 do:outUp', 'top-2', '社外取締役が「この人は話が分かる」と評価しました。', '対策が物足りないと言われました。'],
+  ['現場の事情を説明して、理解を求める', 'pres.6 pol.4', 44, 'top2', 'rep-3', '社外取締役も事情を理解してくれました。', '言い訳と受け取られました。'],
+]);
+shEv('kogaishashacho', '子会社の社長を兼ねる', 8, 10, 1, '本社の役員のまま、業績の悪い子会社の社長を兼ねるよう言われました。', [
+  ['自ら乗り込んで、立て直す', 'lead.5 exec.3 guts.2', 50, 'res6 rep6 top5 fat10 ach:子会社を立て直した', 'top-4 fat10', '一年で黒字に戻し、グループの中で名が上がりました。', '本社の仕事との両立ができませんでした。'],
+  ['子会社の幹部に任せ、後ろから支える', 'coach.6 trust.4', 42, 'rep3 top2', 'top-2', '幹部が力を発揮し、子会社は少しずつよくなりました。', '子会社の業績は変わりませんでした。'],
+], { org: 'parent' });
+shEv('jizoku', '会社の持続可能性の報告', 8, 10, 1, '環境と社会への取り組みの報告書をつくる責任者になりました。投資家が注目しています。', [
+  ['数値の目標を掲げ、本気で取り組む', 'plan.5 anal.3 pres.2', 44, 'rep6 top4 do:outUp ach:持続可能性の目標を掲げた', 'rep-2', '投資家の評価が上がり、株価にも追い風になりました。', '目標が高すぎると、社内から反発されました。'],
+  ['他社並みの報告書にする', '', 0, 'rep1', '', '無難な報告書ができました。'],
+], { org: 'parent' });
+
+/* ----- グループ会社 ----- */
+shEv('oyamuri', '親会社の無理な要求', 1, 7, 2, '親会社の担当者から、来週までに見積もりの値段を一割下げるよう言われました。', [
+  ['原価の資料を持って、親会社に説明に行く', 'nego.5 anal.5', 36, 'res3 rep2 top2 xp.nego2', 'top-2', '親会社の担当者も納得し、値下げは小さく済みました。', '「子会社のくせに」と言われました。'],
+  ['言われたとおりに下げる', '', 0, 'res-3 top2', '', '親会社は満足しましたが、利益が減りました。'],
+], { org: 'sub' });
+shEv('oyakakaku', '親会社への納入の値段', 3, 7, 1.5, '親会社に納める品の値段を、毎年下げ続けています。そろそろ限界です。', [
+  ['親会社の外にも売り先を開拓する', 'nego.4 plan.4 guts.2', 42, 'res6 rep4 pts.5 ach:子会社で新しい取引先を開いた', 'res-2', '親会社以外の売上が二割を超え、交渉の立場が強くなりました。', '開拓はうまくいきませんでした。'],
+  ['親会社と、値段の決め方を話し合う', 'nego.6 pol.4', 40, 'res4 top3', 'top-3', '原価に応じて値段を決める仕組みになりました。', '話し合いは平行線でした。'],
+], { org: 'sub' });
+shEv('shukkosha', '親会社から来た部下', 3, 7, 1.5, '親会社から出向してきた人が、自分の部下になりました。年上で、親会社のやり方を押し付けてきます。', [
+  ['相手の経験を生かせる仕事を任せる', 'coach.4 trust.4 pol.2', 38, 'team5 top3', 'team-3', '出向者は子会社の仕事にもなじみ、頼れる存在になりました。', 'ぎくしゃくした関係が続きました。'],
+  ['子会社のやり方に合わせてもらう', 'lead.6 guts.4', 40, 'team3', 'top-3 team-2', '出向者も子会社のやり方を認めました。', '出向者は親会社に不満を伝えたようです。'],
+], { org: 'sub' });
+shEv('kogaishatougou', '子会社どうしの統合', 3, 7, 1, '親会社が、同じような子会社を二つ一つにすると決めました。相手の会社のほうが大きい会社です。', [
+  ['統合の準備の中心になる', 'lead.4 plan.4 pol.2', 44, 'rep5 top4 pts.5', 'rep-2', '統合はうまくいき、新しい会社でも重要な役を任されました。', '相手の会社のやり方に押し切られました。'],
+  ['自分の部署の仕事を守る', '', 0, 'team3', '', '部署の仕事は守られました。'],
+], { org: 'sub' });
+shEv('oyakessan', '親会社の決算に合わせる', 3, 7, 1.5, '親会社の決算に合わせて、数字を早く締めるよう求められました。現場は大変です。', [
+  ['締めの手順を見直して、早くする', 'plan.5 exec.5', 34, 'res3 top3 xp.plan1', 'fat6', '締めが三日早くなり、親会社から褒められました。', '手順を変えた月に、まちがいが出ました。'],
+  ['現場に残業を頼んで、間に合わせる', '', 0, 'top2 team-3 fat4', '', '間に合いましたが、現場は疲れています。'],
+], { org: 'sub' });
+shEv('buka_toreru', '優秀な部下を親会社に取られる', 3, 7, 1.5, '自分の部の一番優秀な部下を、親会社が引き抜きたいと言ってきました。', [
+  ['部下の将来を考えて送り出す', '', 0, 'team-4 top4 rep2', '', '部下は親会社で活躍し、のちに子会社の力になってくれました。'],
+  ['いま抜けると困ると、親会社にかけ合う', 'nego.5 pol.5', 40, 'team2', 'top-3', '一年後の異動ということで、話がまとまりました。', '親会社に押し切られました。'],
+], { org: 'sub' });
+shEv('kogaishashachokoutai', '子会社の社長の交代', 2, 7, 1, '子会社の社長が交代し、親会社から新しい社長が来ました。', [
+  ['新しい社長に、現場の実情を伝える', 'trust.5 pres.5', 34, 'top4 rep2', 'top-1', '新しい社長は「現場が分かる人がいて助かる」と言いました。', '新しい社長は、話半分に聞いていました。'],
+  ['様子を見る', '', 0, '', '', '新しい社長のお手並みを見ることにしました。'],
+], { org: 'sub' });
+shEv('baikyakuuwasa', '会社が売られるうわさ', 2, 7, 1, '親会社が、自分の会社を他社に売るといううわさが流れています。社員は動揺しています。', [
+  ['部下を集め、目の前の仕事に集中しようと話す', 'lead.6 trust.4', 36, 'team6 rep3', 'team-3', '部下は落ち着きを取り戻しました。結局、うわさは立ち消えになりました。', '動揺は収まらず、辞める人も出ました。'],
+  ['親会社の知り合いに、本当のところを聞く', 'pol.6 trust.4', 38, 'top3', 'top-2', '売る予定はないと分かり、部下にも伝えられました。', '詮索していると、親会社に思われました。'],
+], { org: 'sub' });
+shEv('gyakuteian', '親会社への逆提案', 2, 7, 1.5, '親会社の進め方に、現場から見て無駄が多いことに気づきました。', [
+  ['改善の案をまとめて、親会社に提案する', 'plan.4 pres.4 guts.2', 40, 'top5 rep4 pts.5', 'top-2', '提案が採用され、グループ全体のやり方が変わりました。', '「子会社が口を出すな」と言われました。'],
+  ['自分の会社の中で工夫する', '', 0, 'res2', '', '自分の会社の中で、無駄を少し減らしました。'],
+], { org: 'sub' });
+shEv('kogaishadokuji', '子会社独自の商品', 3, 7, 1, '親会社の商品だけでなく、自分たちで考えた商品を出したいという声が、社内から上がっています。', [
+  ['親会社の了解を取り、小さく始める', 'pol.4 plan.4 nego.2', 42, 'res5 rep5 top3 ach:新規事業を立ち上げた', 'top-2', '独自の商品が当たり、親会社も驚きました。', '親会社の了解が取れませんでした。'],
+  ['いまは親会社の仕事に集中する', '', 0, 'top1', '', '親会社の仕事に専念しました。'],
+], { org: 'sub' });
+
+/* ----- 暮らしと人のつながり（どの職位でも） ----- */
+shEv('wedding', '同僚の結婚式のスピーチ', 0, 8, 1.5, '仲のよい同僚から、結婚式のスピーチを頼まれました。', [
+  ['思い出話を交えて、心に残るスピーチをする', 'pres.6 trust.4', 30, 'peers5 rep2 xp.pres1', 'peers1', '会場が笑いと涙に包まれ、新郎新婦の両親にも感謝されました。', '緊張して、用意した話を半分忘れました。'],
+  ['短く、型どおりにまとめる', '', 0, 'peers2', '', '無難なスピーチで、式は和やかに進みました。'],
+]);
+shEv('dousoukai', '同窓会', 0, 10, 1, '学生時代の同窓会に出ました。ほかの会社で働く昔の仲間たちと、久しぶりに会いました。', [
+  ['仕事の悩みも、率直に話してみる', 'trust.6 pres.4', 28, 'fat-6 xp.plan1 do:outUp', 'fat-3', '別の業界の視点から、思わぬ助言をもらいました。', '昔話で終わりましたが、いい気分転換になりました。'],
+  ['昔話を楽しむ', '', 0, 'fat-6', '', '学生のころに戻ったような夜でした。'],
+]);
+shEv('saikensa', '健康診断で再検査', 2, 10, 1, '健康診断で、再検査が必要だと言われました。忙しい時期です。', [
+  ['すぐに再検査を受けて、生活を見直す', '', 0, 'fat-10', '', '大事には至らず、生活を見直すきっかけになりました。'],
+  ['忙しいので、あとに回す', 'stam.7 guts.3', 40, 'res2', 'fat14 do:sick', '結果的に、何事もありませんでした。', '無理がたたって、体調を崩しました。'],
+], { cond: G => G.fatigue >= 35 });
+shEv('undokai', '社内運動会', 0, 7, 1, '久しぶりに社内運動会が開かれます。部署対抗のリレーの選手に選ばれました。', [
+  ['本気で走る', 'stam.7 guts.3', 30, 'peers5 team3 rep2', 'peers2 fat4', '部署を優勝に導き、ほかの部署の人からも声をかけられるようになりました。', '途中で転びましたが、みんなに笑って励まされました。'],
+  ['応援に回る', '', 0, 'peers2', '', '大きな声で応援し、部署の一体感が高まりました。'],
+]);
+shEv('volunteer', '地域のボランティア', 0, 10, 1, '会社が地域の清掃活動に参加することになりました。休日の朝です。', [
+  ['参加して、地域の人と話す', '', 0, 'peers3 rep2 fat2', '', '地域の人に感謝され、会社の評判も上がりました。'],
+  ['休日は休む', '', 0, 'fat-4', '', 'ゆっくり休みました。'],
+]);
+shEv('kazokutenkin', '家族と転勤', 2, 7, 1, '家族の事情で、しばらく遠くへの転勤は避けたいと考えています。そんな時に、転勤の話が来そうです。', [
+  ['事情を正直に上司に伝え、相談する', 'trust.6 pol.4', 32, 'boss3', 'boss-2', '上司が事情をくんで、人事に話してくれました。', '「みんな事情はある」と言われました。', 'boss'],
+  ['家族を説得して、転勤も受け入れる覚悟をする', '', 0, 'top2 fat4', '', '覚悟を決めると、気持ちが少し楽になりました。'],
+], { cond: G => !G.away });
+shEv('shuppan', '本を書かないかという話', 6, 10, 0.8, '出版社から、仕事の経験を本にしないかと声がかかりました。', [
+  ['週末を使って書き上げる', 'pres.5 plan.5', 40, 'rep6 fat8 do:outUp', 'fat8', '本が評判になり、講演の依頼も来るようになりました。', '書き上げましたが、ほとんど売れませんでした。'],
+  ['仕事に専念する', '', 0, '', '', '丁重にお断りしました。'],
+]);
+shEv('marathon', '社内のマラソン部', 0, 10, 1, '社内のマラソン部から、大会に出ないかと誘われました。', [
+  ['練習を重ねて、完走を目指す', 'stam.6 guts.4', 34, 'peers4 fat-4 xp.stam3', 'fat6 xp.stam1', '初めてのフルマラソンを完走し、体も心も軽くなりました。', '途中で棄権しましたが、来年こそと誓いました。'],
+  ['今回は見送る', '', 0, '', '', '応援に回りました。'],
+]);
+shEv('juniorhelp', '昔の部下からの相談', 4, 10, 1, '以前の部下から、「会社を辞めようか迷っている」と相談の電話がありました。', [
+  ['時間を取って、じっくり話を聞く', 'trust.5 coach.5', 30, 'team3 rep3 xp.coach1', 'fat2', '元の部下は「もう少しがんばってみます」と言い、のちに大きく伸びました。', '話を聞くことしかできませんでした。'],
+  ['本人の決めたことを応援する', '', 0, 'rep1', '', '元の部下は新しい道を選びました。'],
+]);
+shEv('kyujitsushukkin', '休日の呼び出し', 0, 8, 1.5, '休日の朝、取引先のトラブルで会社から呼び出しの電話が来ました。', [
+  ['すぐに駆けつける', 'stam.5 exec.5', 30, 'cli4 boss3 fat8', 'fat10', '素早い対応で、取引先からの信頼が深まりました。', '駆けつけたものの、空回りしました。'],
+  ['電話で指示を出し、部下に任せる', 'lead.6 trust.4', 34, 'team3 fat2', 'cli-3', '部下がしっかり対応してくれました。', '部下だけでは収まらず、取引先が怒りました。'],
+]);
+
+/* 出来事が増えても、出世の筋道を左右する出来事（派閥の誘い・目をかけてくれる人・役員との会食・社外取締役との付き合い・
+ * 次の社長をめぐる動き・親会社への公募など）が起きる頻度は、増やす前と同じくらいに保つ */
+for (const [id, f] of Object.entries({ faction: 4, mentor: 3, dinner: 3, facask: 3, race: 3, outside: 3, toparent: 3, present: 2.5, successor: 2, oppose: 2, agm: 2, invest: 2, slump: 2, rumor: 2 })) {
+  const e = SH_EVENTS.find(x => x.id === id);
+  if (e) e.w = (e.w || 1) * f;
 }
 
 /* ---- 36_shusse_ui.js ---- */
@@ -52688,7 +54246,7 @@ MODALS.sRace = a => {
   const R = a.race;
   const cmp = R.can ? `<div class="sh-race"><div><span class="small muted">あなた</span><b class="num">${shF1(R.mine)}</b></div><div class="sh-race-vs">対</div><div><span class="small muted">${esc(R.rivalName)}</span><b class="num">${shF1(R.rival)}</b></div></div><p class="small muted" style="margin:8px 0 0">実績・推薦の強さ・統率／胆力／企画／政治・評判を合わせた力の比べ合いでした。</p>` : '';
   const body = `<p style="margin:0 0 10px">社長が交代しました。新しい社長は<b>${esc(R.rivalName)}</b>（${esc(G.fac[G.pres.fac].n)}）。任期は${G.pres.term / 12}年ほどです。</p>
-    ${R.can ? `<div class="callout bad">あなたも候補に挙がりましたが、選ばれませんでした。</div>${cmp}` : G.rank >= 8 ? '<p class="small">取締役では、候補に挙がるには実績（4件以上）と強い推薦（68以上）が要ります。常務・専務なら、いつも候補です。</p>' : ''}
+    ${R.can ? `<div class="callout bad">あなたも候補に挙がりましたが、選ばれませんでした。</div>${cmp}` : G.rank >= 8 ? '<p class="small">取締役では、候補に挙がるには実績（9件以上）と強い推薦（72以上）が要ります。常務・専務なら、いつも候補です。</p>' : ''}
     ${G.fac.mine ? (R.cold ? `<div class="callout bad" style="margin-top:10px">${esc(G.fac[G.fac.mine].n)}は負けた側です。役員の覚えが下がり、3年のあいだ、昇格に要るポイントが2割増えます。</div>` : `<div class="callout ok" style="margin-top:10px">${esc(G.fac[G.fac.mine].n)}から社長が出ました。役員の覚えがよくなりました。</div>`) : ''}`;
   return modalFrame('社長の交代', body, btn('次へ', 'closeModal', { force: 1 }, 'primary'), { size: 'narrow' });
 };
