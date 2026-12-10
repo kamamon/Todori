@@ -20,6 +20,7 @@ function ksBoardSayBy(it, html, mood, who) {
 /* 議案の説明の文 */
 function ksBoardExplain(it) {
   const K = KS_DEAL[it.kind], e = it.est || {};
+  if (it.kind === 'capex' && typeof ksCapexExplain === 'function') return ksCapexExplain(it);
   if (it.kind === 'subaid') { const s = ksSubById(it.sub, G); return `子会社の<b>${esc(s ? s.name : '')}</b>は、${esc(e.why || '資金が足りなくなっています')}。このままでは事業を続けられません。<b>${fmtYen(it.amt)}</b>の増資を引き受け、立て直しの時間をつくりたいと考えます。増資したお金は関係会社株式（資産）になります。`; }
   if (it.kind === 'nbd') return `新規事業開発室で${it.back ? '練り直した' : '調べてきた'}「<b>${esc(it.type)}</b>」を、${it.form === 'sub' ? '<b>100%子会社を設立</b>して' : '<b>社内の事業</b>として'}始めたいと考えます。立ち上げに<b>${fmtYen(it.amt)}</b>${it.form === 'sub' ? '（設備と運転資金を合わせた出資）' : '（設備の投資。運転資金は別に要ります）'}。軌道に乗れば、年商は${fmtYen(e.annual)}ほどの見込みです。`;
   const u = it.uid ? ksUnit(it.uid) : null;
@@ -49,7 +50,7 @@ KS_SCREENS.k_board = () => {
   };
   const hist = B.hist.length ? `<div class="tbl-wrap"><table class="t compact"><thead><tr><th>月</th><th>議案</th><th>決裁</th><th class="n">金額</th><th class="n">出来</th></tr></thead><tbody>${B.hist.slice(0, 20).map(h => `<tr><td class="small">${ymLabel(h.m)}</td><td>${esc(h.t)}</td><td>${tag(KS_BOARD_DEC[h.dec][0], KS_BOARD_DEC[h.dec][1])}</td><td class="n">${h.dec === 'no' || h.dec === 'lapse' ? '―' : fmtYen(h.amt)}</td><td class="n">${h.res !== undefined ? `<span class="${h.res >= 75 ? 'pos' : 'neg'}">${h.res}%</span>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">まだ決裁した議案はありません</div>';
   const say = typeof ksSay === 'function' ? ksSay('banto', open.length ? `社長、議案が<b>${open.length}件</b>上がっています。担当の説明を聞いて、質問は2つまで。前提の堅さと最悪の場合を確かめてから、決裁をお願いします。` : '社長、いまは議案がありません。大きな話が持ち上がれば、担当から取締役会に上げます。', { mood: open.length ? 'neutral' : 'smile', cls: 'sm' }) : '';
-  return `<h1 class="h1">取締役会</h1><p class="lead">大口の契約・提携・大型の販促・子会社への増資・新規事業の事業化などの大型の案件は、取締役会にかけて決めます。説明を聞き、質問をして、承認・半分の規模・差し戻し・否決を決裁します。</p>
+  return `<h1 class="h1">取締役会</h1><p class="lead">大口の契約・提携・大型の販促・事業の責任者が立てた設備投資計画・子会社への増資・新規事業の事業化などの大型の案件は、取締役会にかけて決めます。説明を聞き、質問をして、承認・半分の規模・差し戻し・否決を決裁します。</p>
     ${say}
     <div class="grid g-side"><div class="stack">
       ${panel('議案', open.length ? `<ul class="plain bd-list">${open.map(ksBoardCard).join('')}</ul>` : '<div class="empty">決裁を待つ議案はありません</div>', { aside: open.length ? `<span class="badge alert">${open.length}</span>` : '' })}
@@ -68,9 +69,11 @@ MODALS.kBoard = a => {
   const after = ksB('cash') - it.amt;
   const rows = [
     ['出るお金', `<b>${fmtYen(it.amt)}</b>（${esc(K.payN)}）`],
-    it.f ? [e.build ? '受注のしやすさ' : '需要の増え方（見込み）', e.build ? `利益率にして +${fmtNum(it.f * 20, 1)}ポイント` : `+${fmtNum(it.f * 100, 0)}%`] : null,
+    it.kind === 'capex' && it.plan ? ['計画', `${esc(it.plan.title)}${it.plan.capUp ? `（能力 +${Math.round(it.plan.capUp * 100)}%）` : ''}・${it.plan.lead ? `完成まで${it.plan.lead}か月` : 'すぐに使える'}${it.who ? `・立てた人 ${esc(it.who)}` : ''}`] : null,
+    it.kind === 'capex' && it.est ? ['いまの稼働', `${it.est.util}%`] : null,
+    it.f ? [e.build ? '受注のしやすさ' : it.kind === 'capex' ? (it.plan && it.plan.mode === 'sys' ? '需要の増え方（見込み）' : '新しい能力を埋める営業（見込み）') : '需要の増え方（見込み）', e.build ? `利益率にして +${fmtNum(it.f * 20, 1)}ポイント` : `+${fmtNum(it.f * 100, 0)}%`] : null,
     it.dur ? ['期間', `${it.dur}か月${it.ramp ? `（初めの${it.ramp}か月は立ち上がり）` : it.kind === 'campaign' ? '（だんだん薄れる）' : ''}`] : null,
-    e.gp ? ['増える利益の見込み', `${fmtYen(e.gp)}（期間の合計）`] : null,
+    e.gp ? ['増える利益の見込み', `${fmtYen(e.gp)}（${it.kind === 'capex' ? '5年の合計' : '期間の合計'}）`] : null,
     e.annual ? ['年商の見込み', fmtYen(e.annual)] : null,
     e.pay !== undefined && it.kind !== 'subaid' ? ['回収の目安', e.pay >= 99 ? '―' : `${e.pay}か月`] : null,
     ['払ったあとの現預金', `<span class="${after < 0 ? 'neg' : ''}">${fmtYen(after)}</span>（いま ${fmtYen(ksB('cash'))}）`],
@@ -88,7 +91,7 @@ MODALS.kBoard = a => {
     <h3 class="fsh">質問する</h3>${asked}${qs}
     <h3 class="fsh">取締役の意見<span class="small muted">　賛成 ${cnt('yes')}・慎重 ${cnt('care')}・反対 ${cnt('no')}</span></h3>${opH}
     ${lead}`;
-  const half = !['subaid', 'nbd'].includes(it.kind);
+  const half = !['subaid', 'nbd'].includes(it.kind) && !(it.kind === 'capex' && it.plan && it.plan.mode !== 'eq');
   const foot = `${btn('否決', 'kBoardDec', { v: it.id, d: 'no' }, 'ghost')}${it.back < 1 ? btn('差し戻す（練り直し）', 'kBoardDec', { v: it.id, d: 'back' }, 'ghost') : ''}${half ? btn('半分の規模で承認', 'kBoardDec', { v: it.id, d: 'half' }) : ''}${btn('承認する', 'kBoardDec', { v: it.id, d: 'ok' }, 'primary')}`;
   return modalFrame(esc(it.t), body, foot, { size: 'wide', sub: `取締役会の議案・${K.n}・${ymLabel(it.due)}の月末までに決裁` });
 };

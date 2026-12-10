@@ -192,6 +192,18 @@ function careerPack(seed) {
     c_hokoku: () => { api.G.ceoP.succ.rel = 40; },
     c_kaicho_kenko: () => { api.G.ceoP.fat = 60; },
   };
+  // 設備投資の出来事：稼働の高い事業・完成した設備・埋まらない設備
+  const cxU = () => { const u = E.ksActiveUnits()[0]; if (u.kpi) { u.kpi.util = 0.95; u.kpi.capF = 0.9; } else u.kpi = { util: 0.95, capF: 0.9 }; if (!E.ksCapexHead(u)) { const p = E.ksKanbuList().find(x => !x.loan); E.ksKanbuAssign(p.id, `unit:${u.id}`); } return u; };
+  SETUP.cx_soudan = () => { cxU(); };
+  SETUP.cx_kansei = () => { const u = cxU(); E.ksBoardBook().deals.push({ id: 'BX1', kind: 'capex', uid: u.id, t: 'テストの設備', m0: api.G.m, dur: 36, ramp: 6, f: 0.03, q: 1, st: 'run', told: false, amt: 1e7, mode: 'eq' }); };
+  SETUP.cx_teitai = () => { const u = cxU(); E.ksBoardBook().deals.push({ id: 'BX2', kind: 'capex', uid: u.id, t: 'テストの設備', m0: api.G.m - 7, dur: 36, ramp: 6, f: 0.03, q: 0.6, st: 'run', told: true, amt: 1e7, mode: 'eq' }); };
+  // 特殊能力の S の出来事：条件をそろえる
+  for (const t of E.TK_LIST.filter(x => x.r === 3)) SETUP[`tkS_${t.id}`] = () => {
+    const P = api.G.ceoP, T = E.ksCeoTk();
+    if (t.line) { E.tkGive(T, `${t.line}3`, api.G.m, ''); P.ab[t.line] = 90; T.cnt[t.line] = 50; }
+    else if (t.id === 'tenun') { E.tkGive(T, 'kyoun', api.G.m, ''); T.low = 20; }
+    else { for (const id of ['nego3', 'pres3', 'lead3']) E.tkGive(T, id, api.G.m, ''); P.m0 = api.G.m - 12 * 8; P.rep = 80; E.ksCeoTkState(T); }
+  };
   let tried = 0, skipped = [];
   const used = { pres: 0, presC: 0, chair: 0, hd: 0, hdChair: 0 };
   for (const [id, ev] of Object.entries(E.KS_CEO_EV)) {
@@ -347,6 +359,56 @@ function careerPack(seed) {
     checks('持株会社で能力が子会社に届く');
   }
   console.log(`能力の効き目：需要 ×${lo.adj.toFixed(3)}（能力25）→ ×${hi.adj.toFixed(3)}（85）・離職 ×${(lo.quit / mid.quit).toFixed(2)} → ×${(hi.quit / mid.quit).toFixed(2)}・金利 ${lo.rate}% → ${hi.rate}%・満足度 ${lo.es} → +${hi.es}`);
+}
+
+/* 6c. 特殊能力（社長・会長） */
+{
+  start('whl', 91);
+  const P = E.ksCeoEnsure(), T = E.ksCeoTk();
+  for (const k of AB) P.ab[k] = 55;
+  // 判定・経営への効き目・疲れ・痛手・費用
+  const ev = Object.values(E.KS_CEO_EV).find(e => e.ch.some(c => c.ck && c.ck.nego >= 0.5));
+  const ch = ev.ch.find(c => c.ck && c.ck.nego >= 0.5);
+  const p0 = E.ksCeoCheckOf(ch).p, b0 = E.ksCeoTraitCalc(P.ab, 'b2b', 'pres', T), r0 = E.ksCeoTraitCalc(P.ab, 'rate', 'pres', T);
+  E.tkGive(T, 'nego4', api.G.m, '');
+  const p1 = E.ksCeoCheckOf(ch).p, b1 = E.ksCeoTraitCalc(P.ab, 'b2b', 'pres', T), r1 = E.ksCeoTraitCalc(P.ab, 'rate', 'pres', T);
+  if (!(p1 > p0 + 0.2)) ng(`神の交渉術なのに、交渉の判定があまり上がらない（${p0} → ${p1}）`);
+  if (!(b1 > b0 + 0.05)) ng(`神の交渉術なのに、取引先相手の需要がとんでもなく上がらない（${b0} → ${b1}）`);
+  if (!(r1 < r0 - 0.2)) ng(`神の交渉術なのに、金利が下がらない（${r0} → ${r1}）`);
+  P.plan = ['sales', 'genba']; P.fat = 30;
+  const f0 = E.ksCeoFatNext();
+  E.tkGive(T, 'stam4', api.G.m, '');
+  const f1 = E.ksCeoFatNext();
+  if (!(f1 < f0 - 3)) ng(`不死身なのに、疲れがたまる（${f0} → ${f1}）`);
+  const tr0 = E.ksBoardBook().trust;
+  E.ksCeoFx({ trust: -10 }, {});
+  const d0 = tr0 - E.ksBoardBook().trust;
+  E.tkGive(T, 'guts4', api.G.m, '');
+  const tr1 = E.ksBoardBook().trust;
+  E.ksCeoFx({ trust: -10 }, {});
+  const d1 = tr1 - E.ksBoardBook().trust;
+  if (!(d1 < d0 * 0.6)) ng(`不沈艦なのに、悪い結果の痛手が小さくならない（${d0} → ${d1}）`);
+  // 経験で身につく（社長の時間）・お祝いの画面
+  start('whl', 92);
+  const P2 = E.ksCeoEnsure(), T2 = E.ksCeoTk();
+  P2.ab.coach = 70; T2.cnt.coach = 20.9; P2.plan = ['kanbu', 'kanbu'];
+  for (let i = 0; i < 3; i++) step();
+  if (!T2.have.includes('coach2')) ng(`幹部と語る時間を続けても、育て上手（B）が身につかない（経験 ${T2.cnt.coach}・${T2.have.join()}）`);
+  // 引き継ぎとカスタム
+  const pk = careerPack(40);
+  if (pk) {
+    start('whl', 93); pk.toku = { have: ['pres4', 'kyoun'], cnt: { pres: 50 }, low: 7, fail: 3, act: {}, ban: [], log: [] };
+    E.ksCeoAdopt(JSON.parse(JSON.stringify(pk)));
+    if (!E.ksCeoTk().have.includes('pres4')) ng('出世モードの特殊能力が、社長に引き継がれない');
+  }
+  start('whl', 94);
+  E.ksCeoSetup({ ab: Object.fromEntries(AB.map(k => [k, 60])), toku: ['kami', 'trust2'] });
+  if (E.ksCeoTk().have.sort().join() !== 'kami,trust2') ng('就任のときに選んだ特殊能力が入らない');
+  E.ksCeoTkEdit(null, ['trust2']);
+  if (E.ksCeoTk().have.includes('kami') || !E.ksCeoTk().ban.includes('kami')) ng('外した特殊能力が外れない');
+  for (let i = 0; i < 12; i++) step();
+  checks('特殊能力');
+  console.log(`特殊能力：神の交渉術で 交渉の判定 ${Math.round(p0 * 100)}% → ${Math.round(p1 * 100)}%・取引先相手の需要 ×${b0.toFixed(3)} → ×${b1.toFixed(3)}・金利 ${r0.toFixed(2)} → ${r1.toFixed(2)}・不死身で疲れ ${f0.toFixed(0)} → ${f1.toFixed(0)}・不沈艦で痛手 ${d0} → ${d1.toFixed(1)}`);
 }
 
 /* 6. 何年進めても崩れない（ふつうの遊び方：動き方を替え、一手を打ち、出来事に答える） */

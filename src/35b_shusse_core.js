@@ -270,8 +270,10 @@ function shResolve(idx) {
 /* いまの動き方で進めたときの、次の四半期の疲れ */
 function shFatNext() {
   const fat = sum(G.slots, s => (SH_ACT[String(s).split(':')[0]] || SH_ACT.work).fat);
-  return clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) : fat) - 9, 0, 100);
+  return clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) * shTkFat() : fat) - 9, 0, 100);
 }
+/* 特殊能力（体力の系統）による疲れのたまり方 */
+function shTkFat() { return typeof tkMul === 'function' && G.toku ? tkMul(G.toku, 'fat') : 1; }
 function shActsAvail() { return Object.keys(SH_ACT).filter(k => (!SH_ACT[k].min || G.rank >= SH_ACT[k].min) && (!SH_ACT[k].fac || G.fac.mine)); }
 function shSlotOk(s) { const [a, k] = String(s).split(':'); return shActsAvail().includes(a) && (a !== 'study' || !!SH_AB[k]); }
 function shAdvance() {
@@ -311,7 +313,7 @@ function shAdvance() {
   const age = shAge();
   if (age >= 45) G.ab.stam = Math.max(10, G.ab.stam - (age >= 55 ? 0.4 : 0.25));
   // 疲れ・関係の自然な動き
-  G.fatigue = clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) : fat) - 9, 0, 100);
+  G.fatigue = clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) * shTkFat() : fat) - 9, 0, 100);
   if (G.rel.cli > 40) G.rel.cli -= 1; // 取引先は、顔を出さないと少しずつ遠のく
   // 役員の覚え：手入れをしないと薄れる。職位が上がるほど、名前は知られている（下限）
   { const floor = (G.org === 'sub' ? 6 : 10) + G.rank * (G.org === 'sub' ? 2.5 : 3.5); G.rel.top = clamp(G.rel.top > floor ? G.rel.top - (G.away ? 1.6 : 0.8) : G.rel.top + 0.5, 0, 100); }
@@ -440,7 +442,7 @@ function shSuccession(rep) {
   if (G.org !== 'parent' || G.m < G.pres.m0 + G.pres.term) return;
   const can = G.rank >= 9 || (G.rank === 8 && G.ach.length >= 9 && shSupport() >= 72);
   const rv = shTopRival();
-  const rivalScore = rv.rank >= 9 ? 57 + rv.rank * 1.5 + rand() * 16 - (rv.ally ? 4 : 0) : 64 + rand() * 14;
+  const rivalScore = rv.rank >= 9 ? 59.8 + rv.rank * 1.5 + rand() * 16 - (rv.ally ? 4 : 0) : 66.8 + rand() * 14; // 特殊能力のぶん、相手も手ごわい
   let mine = null;
   if (can) {
     const abil = (G.ab.lead + G.ab.guts + G.ab.plan + G.ab.pol) / 4;

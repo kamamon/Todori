@@ -226,7 +226,7 @@ SH_SCREENS.s_abil = () => {
   const avg = sum(Object.values(G.ab), x => x) / 12;
   return `<h1 class="h1">能力</h1><p class="lead">12の能力が、仕事の成果・出来事の成り行き・社内政治・取引先との関係を決めます。能力は、仕事と自己研鑽、出来事の経験で少しずつ伸びます（高くなるほど伸びにくい）。</p>
     <div class="kb-sum sh-sum">${[['能力の平均', fmtNum(avg, 0)], ['いちばん高い', (() => { const k = Object.keys(G.ab).sort((a, b) => G.ab[b] - G.ab[a])[0]; return `${SH_AB[k].n} ${Math.floor(G.ab[k])}`; })()], ['いまの部門', `${SH_DEPT[G.dept].n}`], ['経験した部門', `${G.depts.length}`], ['入社からの伸び', `+${fmtNum(sum(Object.keys(G.ab), k => G.ab[k] - (G.ab0 || G.ab)[k]), 0)}`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-    <div class="stack">${groups}</div>
+    <div class="stack">${groups}${panel('特殊能力', tkOwnHtml(shTk(), G.ab), { aside: btn('能力と特殊能力を編集', 'tkEdOpen', {}, 'sm ghost') })}</div>
     <p class="note">${G.rank >= 8 ? '役員の成果には、統率・胆力・企画・政治・分析が効きます。' : `${SH_DEPT[G.dept].n}部門の成果に効く能力に、濃い色の印がついています。異動すると、効く能力が変わります。`}出来事では、選択肢ごとに決まった能力で判定します（選ぶ前に、うまくいく見込みが分かります）。細い線は入社のときの値、赤い線はこの先の職位に要る値です。</p>`;
 };
 

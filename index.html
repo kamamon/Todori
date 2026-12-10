@@ -2100,6 +2100,33 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
   .ceo-fx li b { text-align: left; }
 }
 
+/* ---------- 特殊能力（会社員・社長の共通） ---------- */
+.tk { --tk: var(--ink-3); --tk-soft: var(--sheet-3); display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border: 1px solid var(--tk); border-radius: 999px; background: var(--tk-soft); font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.tk i, .tk-pick i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--tk); color: var(--sheet); font-style: normal; font-size: 12px; font-family: var(--f-num); flex: none; }
+.tk-S { --tk: var(--brass); --tk-soft: var(--brass-soft); }
+.tk-A { --tk: var(--shu); --tk-soft: var(--shu-soft); }
+.tk-B { --tk: var(--s2); --tk-soft: var(--sheet-2); }
+.tk-C { --tk: var(--ink-3); --tk-soft: var(--sheet-3); }
+.tk.off { background: transparent; border-style: dashed; opacity: .8; }
+.tk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tk-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: center; }
+.tk-list.next li { padding-top: 0; }
+.tk-picker { display: grid; gap: 6px; margin-top: 4px; }
+.tk-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tk-ab { width: 4em; font-size: 12px; color: var(--ink-2); flex: none; }
+.tk-pick { --tk: var(--ink-3); display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 8px 2px 3px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--sheet); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.tk-pick i { width: 18px; height: 18px; font-size: 11px; opacity: .55; }
+.tk-pick.on { border-color: var(--tk); background: var(--tk-soft); font-weight: 700; }
+.tk-pick.on i { opacity: 1; }
+.tk-pick:focus-visible { outline: 2px solid var(--vault); outline-offset: 2px; }
+.tk-get { display: flex; gap: 14px; align-items: center; padding: 12px 14px; margin: 0 0 8px; border: 1px solid var(--tk); border-left-width: 5px; border-radius: var(--r-l); background: var(--tk-soft); }
+.tk-get-r { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--tk); color: var(--sheet); font: 700 24px var(--f-num); flex: none; }
+.tk-get-n { font-family: var(--f-doc); font-size: 20px; font-weight: 700; letter-spacing: .06em; }
+@media (prefers-reduced-motion: no-preference) { .tk-get.tk-S .tk-get-r { animation: tkShine 1.6s ease-in-out 2; } }
+@keyframes tkShine { 50% { box-shadow: 0 0 0 8px var(--brass-soft); } }
+@media (max-width: 640px) { .tk-list li { grid-template-columns: minmax(0, 1fr); } .tk-ab { width: 100%; } }
+.tk-list li > .tk { justify-self: start; }
+
 </style>
 </head>
 <body>
@@ -49500,6 +49527,23 @@ function ksDeptNewHeadQuiet(n) {
   const h = ksRvHash(`acting|${G.seed}|${n.id}|${G.m}`);
   return { name: `${KS_KANBU_SURN[Math.floor(h * KS_KANBU_SURN.length)]} ${KS_KANBU_GIVEN_M[Math.floor(h * 997) % KS_KANBU_GIVEN_M.length]}`, skill: 2.5, style: 'solid', mot: 55, since: G.m };
 }
+/* カスタム：幹部の名前・力・伸びしろ・やる気・年齢を書き換える。o：{ name, ab, pot, mot, age } */
+const KS_KANBU_POT = [0.5, 0.75, 1, 1.25, 1.6]; // 伸びしろの★1〜5
+function ksKanbuEdit(pid, o = {}) {
+  const p = ksKanbuById(pid);
+  if (!p) return { ok: false, why: 'この人は、もう名簿にいません' };
+  const nm = String(o.name ?? p.name).replace(/\s+/g, ' ').trim().slice(0, 12);
+  if (!nm) return { ok: false, why: '名前を入れてください' };
+  if (nm !== p.name && G.kanbu.list.some(x => x !== p && !x.gone && x.name === nm)) return { ok: false, why: '同じ名前の人が、名簿にいます' };
+  p.name = nm;
+  if (o.ab) for (const k of Object.keys(KS_KANBU_AB)) if (isFinite(o.ab[k])) p.ab[k] = clamp(Math.round(+o.ab[k]), 1, 99);
+  if (isFinite(o.pot)) p.pot = clamp(+o.pot, 0.3, 1.8);
+  if (isFinite(o.mot)) p.mot = clamp(Math.round(+o.mot), 5, 95);
+  if (isFinite(o.age)) { const age = clamp(Math.round(+o.age), 28, 59); p.bm = G.m - age * 12 - ((G.m - p.bm) % 12 + 12) % 12; }
+  p.edited = true;
+  p.log.push([G.m, '力をカスタムで書き換え']);
+  return { ok: true };
+}
 function ksKanbuUnassign(pid) {
   const p = ksKanbuById(pid);
   if (!p || !p.post) return { ok: false, why: 'ポストに就いていません' };
@@ -49691,6 +49735,7 @@ function ksKbTags(p) {
   else if (p.mot < 40) out.push(tag('やる気が低い', 'warn'));
   if (I.can && !I.fast) out.push(tag('昇格の時期', 'ok'));
   if (ksKanbuAge(p) >= 58) out.push(tag('定年が近い', ''));
+  if (p.edited) out.push(tag('カスタム', 'info'));
   return out.join('');
 }
 function ksKbCard(p) {
@@ -49747,7 +49792,8 @@ MODALS.kKanbu = a => {
   const promo = I.can ? `<div class="field"><span>${I.fast ? '抜擢（在級年数を待たずに昇格）' : '昇格'}</span><div class="row"><span class="small" style="flex:1">${KS_KANBU_RANK[p.rk].n} → <b>${KS_KANBU_RANK[p.rk + 1].n}</b>。${I.fast ? `ふつうは在級${I.need}年（いま${fmtNum(I.ten, 1)}年）。本人はよく伸びてやる気も上がりますが、追い越された人のやる気が下がります。` : `在級${fmtNum(I.ten, 1)}年。昇格の時期です。`}</span>${btn(I.fast ? '抜擢する' : '昇格させる', 'kKbPromo', { v: p.id }, 'sm')}</div></div>` : `<p class="small muted" style="margin:0">昇格：${esc(I.why)}</p>`;
   const loan = p.loan ? `<div class="field"><span>出向</span><div class="row"><span class="small" style="flex:1">${ymLabel(p.loan.m1)}まで${p.loan.to === 'out' ? '社外へ出向中' : 'グループ会社へ出向中'}。途中で呼び戻すと、やる気が少し下がります。</span>${btn('呼び戻す', 'kKbRecall', { v: p.id }, 'sm ghost')}</div></div>`
     : `<div class="field"><span>社外へ出向（取引先・関係会社で経験を積ませる）</span><div class="row"><span class="small" style="flex:1">そのあいだ社内のポストには就けませんが、5つの力がまんべんなく早く伸びます。</span><select id="kbLoanY">${[1, 2, 3].map(y => `<option value="${y}"${y === 2 ? ' selected' : ''}>${y}年</option>`).join('')}</select>${btn('出向させる', 'kKbLoan', { v: p.id }, 'sm ghost')}</div></div>`;
-  const off = p.post && !p.loan ? `<div class="row">${btn('ポストを外す（人事部付に）', 'kKbOff', { v: p.id }, 'sm ghost')}</div>` : '';
+  const cx = p.post && String(p.post.key).startsWith('unit:') && typeof ksCapexOrder === 'function' ? (() => { const uid = p.post.key.slice(5); const ord = G.board && ((G.board.capexOrd || []).some(x => x.uid === uid) || ksCapexBusy(uid)); return `<div class="field"><span>設備投資の計画</span><div class="row"><span class="small" style="flex:1">${ord ? 'この事業の計画は、取締役会に上がっているか、立てているところか、工事中です。' : `事業の責任者として、事業を大きくする設備投資の計画を立てさせます（翌月の取締役会に上がります）。計画の出来は、この人の力で決まります（いまの稼働 ${Math.round(ksCapexUtil(ksUnit(uid)) * 100)}%）。`}</span>${ord ? '' : btn('計画を立てさせる', 'kKbCapex', { v: p.id }, 'sm primary')}</div></div>`; })() : '';
+  const off = `${cx}<div class="row">${p.post && !p.loan ? btn('ポストを外す（人事部付に）', 'kKbOff', { v: p.id }, 'sm ghost') : ''}${btn('力を編集する（カスタム）', 'kKbEdit', { v: p.id }, 'sm ghost')}</div>`;
   const log = p.log.length ? `<h3 class="fsh">経歴</h3><ul class="plain small kb-log">${p.log.slice(-8).reverse().map(([m, t]) => `<li><span class="muted">${ymLabel(m)}</span> ${esc(t)}</li>`).join('')}</ul>` : '';
   const body = `<div class="kb-head"><span class="kb-face lg">${ksFaceOfPerson(p)}</span><div><div class="kb-nm"><b>${esc(p.name)}</b><span>${ksKanbuAge(p)}歳・${KS_KANBU_RANK[p.rk].n}（在級${fmtNum(ksKanbuTenure(p), 1)}年）${p.fast ? `・抜擢${p.fast}回` : ''}</span></div>
       <div class="small">${esc(ksKbPostName(p))}${P ? `　<span class="muted">${esc(ksKbEffect(p, P))}</span>` : ''}</div><div class="kb-tags">${ksKbTags(p)}</div></div></div>
@@ -49769,6 +49815,42 @@ MODALS.kKanbuPost = a => {
     ${cands.length ? `<ul class="plain kb-cands">${cands.map(row).join('')}</ul>` : '<div class="empty">就けられる人がいません（職位が足りないか、出向中です）</div>'}`;
   return modalFrame(esc(P.n), body, btn('閉じる', 'closeModal'), { sub: '出来の数字は50がふつう。高いほど数字に効きます' });
 };
+/* カスタム：幹部の力を書き換える */
+MODALS.kKanbuEdit = a => {
+  const p = ksKanbuById(a.id);
+  if (!p) return modalFrame('幹部の編集', '<div class="empty">この人は、もう名簿にいません</div>', btn('閉じる', 'closeModal', {}, 'primary'));
+  const E = UI.kbEd && UI.kbEd.id === p.id ? UI.kbEd : (UI.kbEd = { id: p.id, name: p.name, ab: Object.fromEntries(Object.keys(KS_KANBU_AB).map(k => [k, Math.round(p.ab[k])])), pot: KS_KANBU_POT.reduce((b, v, i) => (Math.abs(v - p.pot) < Math.abs(KS_KANBU_POT[b] - p.pot) ? i : b), 0), mot: Math.round(p.mot), age: ksKanbuAge(p) });
+  const row = (n, k, val, act, lo, hi, dv) => `<tr><th scope="row">${n}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${(val - lo) / (hi - lo) * 100}%"></i></span></td><td class="sh-al-v num">${val}</td>
+    <td class="sh-al-btn">${btn(`−${dv}`, act, { k, d: -dv }, 'sm', { disabled: val <= lo, 'aria-label': `${n}を${dv}下げる` })}${btn(`＋${dv}`, act, { k, d: dv }, 'sm', { disabled: val >= hi, 'aria-label': `${n}を${dv}上げる` })}</td></tr>`;
+  const abRows = Object.entries(KS_KANBU_AB).map(([k, n]) => row(n, k, E.ab[k], 'kKbEdAb', 1, 99, 5)).join('');
+  const stars = `<div class="seg" role="radiogroup" aria-label="伸びしろ">${KS_KANBU_POT.map((v, i) => `<button type="button" data-act="kKbEdPot" data-v="${i}" aria-pressed="${E.pot === i}">${'★'.repeat(i + 1)}</button>`).join('')}</div>`;
+  const body = `<label class="field"><span>名前</span><input type="text" id="kbEdName" value="${esc(E.name)}" maxlength="12"></label>
+    <h3 class="sh-h3">力（0〜100）</h3><table class="sh-al">${abRows}</table>
+    <h3 class="sh-h3">伸びしろ・やる気・年齢</h3><div class="field"><span>伸びしろ</span>${stars}</div>
+    <table class="sh-al">${row('やる気', 'mot', E.mot, 'kKbEdV', 5, 95, 10)}${row('年齢', 'age', E.age, 'kKbEdV', 28, 59, 1)}</table>
+    <p class="small muted" style="margin:8px 0 0">書き換えた人の経歴に「カスタム」と残ります。力はポストでの出来に、伸びしろは育つ速さに、やる気は出来と退職のおそれに効きます（60歳で定年）。</p>`;
+  return modalFrame(`${esc(p.name)}の力を編集`, body, btn('やめる', 'kKbEdCancel') + btn('この内容にする', 'kKbEdSave', {}, 'primary'), { sub: `${KS_KANBU_RANK[p.rk].n}・カスタム` });
+};
+function ksKbEdName() { const el = $('#kbEdName'); if (el && UI.kbEd) UI.kbEd.name = el.value; }
+Object.assign(ACTIONS, {
+  kKbCapex: d => { const r = ksCapexOrder(d.v); if (ksKbDone(r, '計画を頼みました。翌月の取締役会に上がります')) { render(); showModal('kKanbu', { id: d.v }); } },
+  kKbEdit: d => { UI.kbEd = null; showModal('kKanbuEdit', { id: d.v }); },
+  kKbEdAb: d => { ksKbEdName(); const E = UI.kbEd; if (!E) return; E.ab[d.k] = clamp(E.ab[d.k] + +d.d, 1, 99); drawModal(); },
+  kKbEdV: d => { ksKbEdName(); const E = UI.kbEd; if (!E) return; E[d.k] = d.k === 'mot' ? clamp(E.mot + +d.d, 5, 95) : clamp(E.age + +d.d, 28, 59); drawModal(); },
+  kKbEdPot: d => { ksKbEdName(); const E = UI.kbEd; if (!E) return; E.pot = +d.v; drawModal(); },
+  kKbEdCancel: () => { const id = UI.kbEd && UI.kbEd.id; UI.kbEd = null; if (id) showModal('kKanbu', { id }); else closeModal(true); },
+  kKbEdSave: () => {
+    ksKbEdName();
+    const E = UI.kbEd;
+    if (!E) return;
+    const r = ksKanbuEdit(E.id, { name: E.name, ab: E.ab, pot: KS_KANBU_POT[E.pot], mot: E.mot, age: E.age });
+    if (!r.ok) { toast(r.why, 'bad'); return; }
+    UI.kbEd = null;
+    toast('幹部の力を書き換えました');
+    render(); autosave();
+    showModal('kKanbu', { id: E.id });
+  },
+});
 function ksKbDone(r, okMsg) { if (!r.ok) { toast(r.why, 'bad'); return false; } toast(okMsg); autosave(); return true; }
 Object.assign(ACTIONS, {
   kKbF: d => { UI.kKbF = d.v; render(); },
@@ -50213,11 +50295,16 @@ function ksBoardDecide(id, dec, lead) {
     return { ok: true };
   }
   const half = dec === 'half';
-  if (half && (it.kind === 'subaid' || it.kind === 'nbd')) return { ok: false, why: 'この議案は、半分の規模にはできません' };
+  if (half && (it.kind === 'subaid' || it.kind === 'nbd' || (it.kind === 'capex' && it.plan && it.plan.mode !== 'eq'))) return { ok: false, why: 'この議案は、半分の規模にはできません' };
   const amt = half ? niceAmount(it.amt * 0.5) : it.amt;
   if (ksB('cash') < amt) return { ok: false, why: `現預金が足りません（要る額 ${fmtYen(amt)}）。借入を先にするか、差し戻してください` };
   let res = { ok: true };
-  if (it.kind === 'subaid') {
+  let paid = amt;
+  if (it.kind === 'capex' && typeof ksCapexExec === 'function') {
+    const r = ksCapexExec(it, half, lead); // 設備投資計画（34c_kaisha_capex.js）：設備は固定資産になる
+    if (!r.ok) return r;
+    paid = r.amt;
+  } else if (it.kind === 'subaid') {
     const r = ksGroupInject(it.sub, amt);
     if (!r.ok) return r;
   } else if (it.kind === 'nbd') {
@@ -50232,13 +50319,13 @@ function ksBoardDecide(id, dec, lead) {
     if (p) { q += 0.12 * clamp((ksKanbuScore(p, 'deal') - 50) / 35, -1, 1); p.boostM = Math.max(p.boostM || 0, G.m + 9); p.log.push([G.m, `案件の責任者（${it.t}）`]); }
     B.deals.push({ id: it.id, kind: it.kind, uid: it.uid, t: it.t, m0: G.m + 1, dur: it.dur, ramp: it.ramp, f: it.f * (half ? 0.55 : 1), q: clamp(q, 0.2, 1.6), trap: it.trap, lead: p ? p.id : null, amt, st: 'run', told: false });
   }
-  it.status = half ? 'half' : 'ok'; it.doneM = G.m; it.paid = amt;
+  it.status = half ? 'half' : 'ok'; it.doneM = G.m; it.paid = paid;
   // 多数の意見に逆らった決裁は、信任が下がる
   if (no >= 3) B.trust = clamp(B.trust - 5, 0, 100); else if (no >= 2 && !half) B.trust = clamp(B.trust - 2, 0, 100);
-  B.hist.unshift({ id: it.id, m: G.m, t: it.t, dec: it.status, amt });
+  B.hist.unshift({ id: it.id, m: G.m, t: it.t, dec: it.status, amt: paid });
   if (B.hist.length > 60) B.hist.length = 60;
-  ksNews(`取締役会：「${it.t}」を${half ? '半分の規模で' : ''}承認しました（${fmtYen(amt)}）`, 'info');
-  if (amt >= ksAnnualSales() * 0.05 && typeof ksHistAdd === 'function') ksHistAdd('note', `取締役会で「${it.t}」を決裁`, `${fmtYen(amt)}の案件を${half ? '半分の規模で' : ''}承認`);
+  ksNews(`取締役会：「${it.t}」を${half ? '半分の規模で' : ''}承認しました（${fmtYen(paid)}）`, 'info');
+  if (paid >= ksAnnualSales() * 0.05 && typeof ksHistAdd === 'function') ksHistAdd('note', `取締役会で「${it.t}」を決裁`, `${fmtYen(paid)}の案件を${half ? '半分の規模で' : ''}承認`);
   return res;
 }
 /* 売掛金の貸倒れ（事業 uid の売掛金から want まで）。売掛金の明細（G.ar）と帳簿の両方を減らす */
@@ -50386,6 +50473,7 @@ function ksBoardSayBy(it, html, mood, who) {
 /* 議案の説明の文 */
 function ksBoardExplain(it) {
   const K = KS_DEAL[it.kind], e = it.est || {};
+  if (it.kind === 'capex' && typeof ksCapexExplain === 'function') return ksCapexExplain(it);
   if (it.kind === 'subaid') { const s = ksSubById(it.sub, G); return `子会社の<b>${esc(s ? s.name : '')}</b>は、${esc(e.why || '資金が足りなくなっています')}。このままでは事業を続けられません。<b>${fmtYen(it.amt)}</b>の増資を引き受け、立て直しの時間をつくりたいと考えます。増資したお金は関係会社株式（資産）になります。`; }
   if (it.kind === 'nbd') return `新規事業開発室で${it.back ? '練り直した' : '調べてきた'}「<b>${esc(it.type)}</b>」を、${it.form === 'sub' ? '<b>100%子会社を設立</b>して' : '<b>社内の事業</b>として'}始めたいと考えます。立ち上げに<b>${fmtYen(it.amt)}</b>${it.form === 'sub' ? '（設備と運転資金を合わせた出資）' : '（設備の投資。運転資金は別に要ります）'}。軌道に乗れば、年商は${fmtYen(e.annual)}ほどの見込みです。`;
   const u = it.uid ? ksUnit(it.uid) : null;
@@ -50415,7 +50503,7 @@ KS_SCREENS.k_board = () => {
   };
   const hist = B.hist.length ? `<div class="tbl-wrap"><table class="t compact"><thead><tr><th>月</th><th>議案</th><th>決裁</th><th class="n">金額</th><th class="n">出来</th></tr></thead><tbody>${B.hist.slice(0, 20).map(h => `<tr><td class="small">${ymLabel(h.m)}</td><td>${esc(h.t)}</td><td>${tag(KS_BOARD_DEC[h.dec][0], KS_BOARD_DEC[h.dec][1])}</td><td class="n">${h.dec === 'no' || h.dec === 'lapse' ? '―' : fmtYen(h.amt)}</td><td class="n">${h.res !== undefined ? `<span class="${h.res >= 75 ? 'pos' : 'neg'}">${h.res}%</span>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">まだ決裁した議案はありません</div>';
   const say = typeof ksSay === 'function' ? ksSay('banto', open.length ? `社長、議案が<b>${open.length}件</b>上がっています。担当の説明を聞いて、質問は2つまで。前提の堅さと最悪の場合を確かめてから、決裁をお願いします。` : '社長、いまは議案がありません。大きな話が持ち上がれば、担当から取締役会に上げます。', { mood: open.length ? 'neutral' : 'smile', cls: 'sm' }) : '';
-  return `<h1 class="h1">取締役会</h1><p class="lead">大口の契約・提携・大型の販促・子会社への増資・新規事業の事業化などの大型の案件は、取締役会にかけて決めます。説明を聞き、質問をして、承認・半分の規模・差し戻し・否決を決裁します。</p>
+  return `<h1 class="h1">取締役会</h1><p class="lead">大口の契約・提携・大型の販促・事業の責任者が立てた設備投資計画・子会社への増資・新規事業の事業化などの大型の案件は、取締役会にかけて決めます。説明を聞き、質問をして、承認・半分の規模・差し戻し・否決を決裁します。</p>
     ${say}
     <div class="grid g-side"><div class="stack">
       ${panel('議案', open.length ? `<ul class="plain bd-list">${open.map(ksBoardCard).join('')}</ul>` : '<div class="empty">決裁を待つ議案はありません</div>', { aside: open.length ? `<span class="badge alert">${open.length}</span>` : '' })}
@@ -50434,9 +50522,11 @@ MODALS.kBoard = a => {
   const after = ksB('cash') - it.amt;
   const rows = [
     ['出るお金', `<b>${fmtYen(it.amt)}</b>（${esc(K.payN)}）`],
-    it.f ? [e.build ? '受注のしやすさ' : '需要の増え方（見込み）', e.build ? `利益率にして +${fmtNum(it.f * 20, 1)}ポイント` : `+${fmtNum(it.f * 100, 0)}%`] : null,
+    it.kind === 'capex' && it.plan ? ['計画', `${esc(it.plan.title)}${it.plan.capUp ? `（能力 +${Math.round(it.plan.capUp * 100)}%）` : ''}・${it.plan.lead ? `完成まで${it.plan.lead}か月` : 'すぐに使える'}${it.who ? `・立てた人 ${esc(it.who)}` : ''}`] : null,
+    it.kind === 'capex' && it.est ? ['いまの稼働', `${it.est.util}%`] : null,
+    it.f ? [e.build ? '受注のしやすさ' : it.kind === 'capex' ? (it.plan && it.plan.mode === 'sys' ? '需要の増え方（見込み）' : '新しい能力を埋める営業（見込み）') : '需要の増え方（見込み）', e.build ? `利益率にして +${fmtNum(it.f * 20, 1)}ポイント` : `+${fmtNum(it.f * 100, 0)}%`] : null,
     it.dur ? ['期間', `${it.dur}か月${it.ramp ? `（初めの${it.ramp}か月は立ち上がり）` : it.kind === 'campaign' ? '（だんだん薄れる）' : ''}`] : null,
-    e.gp ? ['増える利益の見込み', `${fmtYen(e.gp)}（期間の合計）`] : null,
+    e.gp ? ['増える利益の見込み', `${fmtYen(e.gp)}（${it.kind === 'capex' ? '5年の合計' : '期間の合計'}）`] : null,
     e.annual ? ['年商の見込み', fmtYen(e.annual)] : null,
     e.pay !== undefined && it.kind !== 'subaid' ? ['回収の目安', e.pay >= 99 ? '―' : `${e.pay}か月`] : null,
     ['払ったあとの現預金', `<span class="${after < 0 ? 'neg' : ''}">${fmtYen(after)}</span>（いま ${fmtYen(ksB('cash'))}）`],
@@ -50454,7 +50544,7 @@ MODALS.kBoard = a => {
     <h3 class="fsh">質問する</h3>${asked}${qs}
     <h3 class="fsh">取締役の意見<span class="small muted">　賛成 ${cnt('yes')}・慎重 ${cnt('care')}・反対 ${cnt('no')}</span></h3>${opH}
     ${lead}`;
-  const half = !['subaid', 'nbd'].includes(it.kind);
+  const half = !['subaid', 'nbd'].includes(it.kind) && !(it.kind === 'capex' && it.plan && it.plan.mode !== 'eq');
   const foot = `${btn('否決', 'kBoardDec', { v: it.id, d: 'no' }, 'ghost')}${it.back < 1 ? btn('差し戻す（練り直し）', 'kBoardDec', { v: it.id, d: 'back' }, 'ghost') : ''}${half ? btn('半分の規模で承認', 'kBoardDec', { v: it.id, d: 'half' }) : ''}${btn('承認する', 'kBoardDec', { v: it.id, d: 'ok' }, 'primary')}`;
   return modalFrame(esc(it.t), body, foot, { size: 'wide', sub: `取締役会の議案・${K.n}・${ymLabel(it.due)}の月末までに決裁` });
 };
@@ -50485,6 +50575,521 @@ if (typeof HELP_K !== 'undefined') HELP_K.push(['幹部・取締役会・新規�
   <ul><li><b>幹部人事</b>（人と組織）：課長から本部長までの一人ひとりを見て、ポスト・昇格・出向を決めます。力のある人を事業の責任者や課長に就けると、その事業の需要が上がります。職位より一つ上の「背伸びのポスト」、年数の足りないうちの「抜擢」、社外やグループ会社への「出向」は、人を早く育てます。業績の悪いグループ会社に力のある人を社長として送ると、立て直しが進みます。やる気の低いままの優秀な人は、会社を去ることがあります。</li>
   <li><b>取締役会</b>（経営）：数か月に一度、大型の案件（長期契約・業務提携・販促・子会社への増資・新規事業の事業化）が議案として上がります。担当の説明を聞き、質問を2つまでして、承認・半分の規模で承認・差し戻し・否決を決裁します。説明には少し上ぶれがあり、隠れた難点は質問で見抜けます。結果は半年後に報告されます。</li>
   <li><b>新規事業</b>（成長と学び）：新規事業開発室をつくると、新しい事業の種が見つかります。調べる → 試す → 取締役会に提案、と進めるほど見込みが確かになり、承認されると社内の事業か子会社として始まります。開発室の費用は毎月の研究開発費です。会社の体力に合った大きさにしましょう。</li></ul>`]);
+
+/* ---- 34c_kaisha_capex.js ---- */
+/* =========================================================
+ *  34c_kaisha_capex.js : 設備投資計画（会社経営モード。取締役会の議案 'capex'。画面は 34b_kaisha_board_ui.js と 32b）
+ *   ・事業の責任者（事業部長・部長などの幹部）が、自分の事業の設備投資の計画を立てて、取締役会に上げる
+ *     店の事業は新しい店、設備で能力が決まる事業（工場・施設・サブスク・運輸）は設備の増設、ほかの事業は仕組みの刷新（ソフトウェア）
+ *   ・計画の出来（見込みに対する本当の出来）と隠れた難点は、立てた人の力（企画・営業・実務・統率）で変わる
+ *     難点：需要の見込みが甘い（増やした能力が埋まらない）／工事の段取りに無理がある（完成が遅れる）
+ *   ・承認すると、設備は固定資産（工事のあいだは建設仮勘定）になり、完成すると能力が増える。新しい能力を埋める営業の効き目は、需要への掛け算（ksDealAdj）
+ *   ・社長が幹部に計画を立てさせることもできる（翌月の取締役会に上がる）。数か月に一度、稼働の高い事業から、ひとりでに上がってくる
+ *  乱数は拡張の並び（rand2）
+ * ========================================================= */
+
+KS_DEAL.capex = { n: '設備投資計画', eng: [], /* ふつうの議案の抽選には入れない */ acct: null, by: 'genba', payN: '設備の取得（固定資産になり、何年かで償却）' };
+KS_DEAL_TRAP.capex = ['需要の見込みが甘い', '増やした能力が埋まらず、効果が見込みの半分以下にとどまるおそれ'];
+const KS_CAPEX_TRAP = {
+  demand: ['需要の見込みが甘い', '増やした能力が埋まらず、効果が見込みの半分以下にとどまるおそれ'],
+  delay: ['工事の段取りに無理がある', '完成が5か月ほど遅れ、そのあいだ能力が増えないおそれ'],
+};
+const KS_CAPEX_EQ = ['mfg', 'cap', 'subs', 'trans'];
+
+/* 稼働の高さ（0〜1.2）。店の事業は客足、ほかは能力に対する使われ方 */
+function ksCapexUtil(u) {
+  const k = ksUKpi(u), eng = ksS(u).eng;
+  if (eng === 'shop' || eng === 'rest') { try { return clamp(KS_ENGINE[eng].traffic(u) * 0.8, 0, 1.2); } catch (e) { return 0.8; } }
+  if (eng === 'trade') return typeof k.capF === 'number' ? (k.capF < 0.97 ? 1 : 0.75) : 0.75;
+  const v = k.util ?? k.occ ?? k.lf;
+  return typeof v === 'number' && isFinite(v) ? clamp(v, 0, 1.2) : 0.75;
+}
+function ksCapexHead(u) { return typeof ksKanbuHolder === 'function' && G.kanbu ? ksKanbuHolder(`unit:${u.id}`) : null; }
+/* その事業で、取締役会にかかっているか、工事中の設備投資があるか */
+function ksCapexBusy(uid) { return !!ksCapexItemOf(uid) || !!(G.board && G.board.deals.some(d => d.kind === 'capex' && d.uid === uid && d.st === 'run' && G.m < d.m0)); }
+function ksCapexItemOf(uid) { return G.board ? G.board.items.find(x => x.kind === 'capex' && x.uid === uid && x.status === 'open') || null : null; }
+/* 計画の中身をつくる。p：立てる幹部（null なら事業の担当）。o.q：出来の上乗せ */
+function ksCapexDraft(u, p, o = {}) {
+  const S = ksS(u), eng = S.eng;
+  const A = Math.max(ksUnitSales12(u), 1e7);
+  const util = ksCapexUtil(u);
+  let plan = null;
+  if (eng === 'shop' || eng === 'rest') {
+    const n = ksStoresN(eng === 'shop' ? u.op.stores.filter(s => !s.closed) : u.op.shops.filter(s => !s.closed));
+    const pl = KS_ENGINE[eng].plan(u, 1);
+    plan = { mode: 'store', title: pl.title, items: pl.items, deposit: pl.deposit || 0, s: pl.arg.s, lead: 3, capUp: 1 / Math.max(1, n), what: '新しい店を出す' };
+  } else if (KS_CAPEX_EQ.includes(eng) && S.eq && S.eq.length) {
+    const pct = util >= 0.92 ? pick2([0.25, 0.35]) : util >= 0.8 ? pick2([0.15, 0.25]) : pick2([0.1, 0.15]);
+    const mult = pct * (u.sc || 1);
+    const items = ksEqItems(u, S.eq, { mult, priceF: ksPrice(), numbered: true, start: ksEqN(ksUA(u).filter(a => a.eq === S.eq[0].k)) });
+    const cost = sum(items, x => x.cost);
+    if (items.length && cost > 0) {
+      const lead = cost >= 30e8 ? 12 : cost >= 5e8 ? 8 : cost >= 1e8 ? 5 : 3;
+      plan = { mode: 'eq', title: `設備の増設（${items[0].n.replace(/ \d+(〜\d+)?号$/, '')}ほか）`, items, deposit: 0, mult, lead, capUp: pct, what: `設備を${Math.round(pct * 100)}%ほど増やす` };
+    }
+  }
+  if (!plan) {
+    const cost = niceAmount(A * uni2(0.035, 0.07));
+    plan = { mode: 'sys', title: '業務の仕組みの刷新（システムと設備）', items: [{ n: `${ksUName(u)}の業務システム`, acct: 'sw', cost, life: 5, part: 'C', u: u.id }], deposit: 0, lead: 0, capUp: 0, what: '仕組みを新しくして、受けられる仕事を増やす' };
+  }
+  const amt = sum(plan.items, x => x.cost) + (plan.deposit || 0);
+  // 出来と難点：立てた人の力で変わる
+  const sc = p && typeof ksKanbuScore === 'function' ? ksKanbuScore(p, 'deal') : 48;
+  const q = clamp(0.8 + (sc - 50) / 90 + uni2(-0.15, 0.15) + (o.q || 0), 0.35, 1.4);
+  const trap = chance2(clamp(0.32 - (sc - 50) / 150 - (o.q || 0), 0.06, 0.45));
+  const trapK = trap ? (util < 0.82 && plan.mode !== 'sys' ? 'demand' : plan.mode === 'sys' ? 'demand' : 'delay') : null;
+  // 新しい能力を埋める営業の効き目（需要への掛け算）。仕組みの刷新は、これが本体
+  const f = plan.mode === 'sys' ? uni2(0.04, 0.08) : uni2(0.02, 0.05) * (util >= 0.85 ? 1 : 0.6);
+  const dur = plan.mode === 'sys' ? 60 : 36;
+  const ramp = plan.mode === 'sys' ? 6 : 6;
+  // 見込み：増える売上（5年）と利益、回収の月数
+  const fill = plan.mode === 'sys' ? 0 : clamp((util - 0.65) / 0.3, 0.2, 1);
+  const extra = A * plan.capUp * fill * 5 + A * f * dur / 12;
+  const c = KS_DEAL_C[eng] || 0.13;
+  const gp = extra * c * 1.6; // 設備で増えた売上は、固定費が増えないぶん利益が残りやすい（償却は別）
+  return Object.assign(plan, { amt, q, trap, trapK, f, dur, ramp, util: Math.round(util * 100), est: { extra: Math.round(extra), gp: Math.round(gp), pay: gp > 0 ? Math.min(99, Math.round(amt / (gp / 60))) : 99, util: Math.round(util * 100), build: eng === 'build' } });
+}
+/* 議案として取締役会に上げる */
+function ksCapexPropose(u, p, o = {}) {
+  if (ksCapexBusy(u.id)) return null;
+  const B = ksBoardBook();
+  const d = ksCapexDraft(u, p, o);
+  const it = {
+    id: 'B' + (++B.seq), kind: 'capex', m: G.m, due: G.m + 2, status: 'open', asked: [], back: 0, uid: u.id, by: 'genba',
+    t: `${ksUName(u)}：設備投資計画（${d.title}）`, f: d.f, dur: d.dur, ramp: d.ramp, amt: d.amt, q: d.q, trap: d.trap, trapK: d.trapK, who: p ? p.name : '', pid: p ? p.id : null,
+    plan: { mode: d.mode, title: d.title, items: d.items, deposit: d.deposit, s: d.s || null, lead: d.lead, capUp: d.capUp, mult: d.mult || 0, what: d.what },
+    est: d.est,
+  };
+  B.items.push(it);
+  B.capexM = G.m;
+  if (p) p.log.push([G.m, `設備投資計画を立てる（${ksUName(u)}）`]);
+  return it;
+}
+/* 社長が幹部に計画を立てさせる（翌月の取締役会に上がる） */
+function ksCapexOrder(pid) {
+  const p = typeof ksKanbuById === 'function' ? ksKanbuById(pid) : null;
+  if (!p || !p.post || !String(p.post.key).startsWith('unit:')) return { ok: false, why: '事業の責任者（事業部長など）だけが、設備投資の計画を立てられます' };
+  const uid = p.post.key.slice(5), u = ksUnit(uid);
+  if (!u || u.closedM) return { ok: false, why: '事業がありません' };
+  const B = ksBoardBook();
+  B.capexOrd = B.capexOrd || [];
+  if (ksCapexBusy(uid) || B.capexOrd.some(x => x.uid === uid)) return { ok: false, why: 'この事業の計画は、もう取締役会にかかっているか、工事中です' };
+  B.capexOrd.push({ pid, uid, m: G.m });
+  p.mot = clamp(p.mot + 3, 5, 95);
+  return { ok: true };
+}
+/* 承認：設備を買い、店を出し、営業の効き目を案件にする。返り値：{ ok, amt } */
+function ksCapexExec(it, half, lead) {
+  const u = ksUnit(it.uid);
+  if (!u || u.closedM) return { ok: false, why: '事業がありません' };
+  const Pl = it.plan;
+  let items = Pl.items.map(x => Object.assign({}, x));
+  if (half && Pl.mode === 'eq') items = ksEqItems(u, ksS(u).eq, { mult: Pl.mult / 2, priceF: ksPrice(), numbered: true, start: ksEqN(ksUA(u).filter(a => a.eq === ksS(u).eq[0].k)) });
+  const delay = it.trap && it.trapK === 'delay' ? 5 : 0;
+  const open = G.m + (Pl.lead || 0) + delay;
+  const amt = sum(items, x => x.cost) + (Pl.deposit || 0);
+  if (ksB('cash') < amt) return { ok: false, why: `現預金が足りません（要る額 ${fmtYen(amt)}）。借入を先にするか、差し戻してください` };
+  if (Pl.mode === 'store') {
+    const s = Object.assign({}, Pl.s, { openM: open, renovM: open });
+    if ('eqM' in s) s.eqM = open;
+    if ('kitM' in s) s.kitM = open;
+    items.forEach((x, i) => ksBuyAsset(Object.assign({}, x, { openM: open }, i === 0 && Pl.deposit ? { deposit: Pl.deposit } : {})));
+    (ksS(u).eng === 'shop' ? u.op.stores : u.op.shops).push(s);
+  } else {
+    for (const x of items) ksBuyAsset(Object.assign({}, x, Pl.lead + delay > 0 ? { openM: open } : {}));
+  }
+  const B = ksBoardBook();
+  let q = it.q;
+  const p = lead && typeof ksKanbuById === 'function' ? ksKanbuById(lead) : it.pid && typeof ksKanbuById === 'function' ? ksKanbuById(it.pid) : null;
+  if (p) { q += 0.1 * clamp((ksKanbuScore(p, 'deal') - 50) / 35, -1, 1); p.boostM = Math.max(p.boostM || 0, G.m + 9); p.log.push([G.m, `設備投資の責任者（${it.t}）`]); }
+  B.deals.push({ id: it.id, kind: 'capex', uid: it.uid, t: it.t, m0: open, dur: it.dur, ramp: it.ramp, f: it.f * (half ? 0.55 : 1), q: clamp(q, 0.2, 1.6), trap: it.trap, trapK: it.trapK, delayM: delay ? open - delay : null, lead: p ? p.id : null, amt, st: 'run', told: false, mode: Pl.mode });
+  const by = it.pid && typeof ksKanbuById === 'function' ? ksKanbuById(it.pid) : null;
+  if (by) by.mot = clamp(by.mot + (half ? 3 : 7), 5, 95);
+  return { ok: true, amt };
+}
+/* 承認しなかった・期限切れ：立てた人のやる気が下がる */
+function ksCapexDenied(it, why) {
+  const by = it.pid && typeof ksKanbuById === 'function' ? ksKanbuById(it.pid) : null;
+  if (by) { by.mot = clamp(by.mot - (why === 'back' ? 2 : 6), 5, 95); by.log.push([G.m, `設備投資計画が${why === 'back' ? '差し戻された' : why === 'lapse' ? '取り下げになった' : '否決された'}`]); }
+}
+/* 稼働の高い事業を選ぶ（責任者がいて、まだ計画のないもの） */
+function ksCapexCand() {
+  const us = ksActiveUnits().filter(u => ksCapexHead(u) && !ksCapexBusy(u.id) && ksUnitSales12(u) > 0);
+  return us.map(u => ({ u, p: ksCapexHead(u), util: ksCapexUtil(u) })).sort((a, b) => b.util - a.util);
+}
+/* 毎月：頼んだ計画を上げる・ひとりでに上がる計画・案件の難点 */
+function ksCapexMonth() {
+  if (G.hist || G.isSub) return;
+  const B = ksBoardBook();
+  // 頼んだ計画（翌月）
+  for (const o of (B.capexOrd || []).slice()) {
+    if (G.m < o.m) continue; // 頼んだ月の月末に立てて、翌月の取締役会に上がる
+    B.capexOrd = B.capexOrd.filter(x => x !== o);
+    const u = ksUnit(o.uid), p = typeof ksKanbuById === 'function' ? ksKanbuById(o.pid) : null;
+    if (!u || u.closedM || !p) continue;
+    const it = ksCapexPropose(u, p, { q: 0.03 });
+    if (it) ksNews(`取締役会：${p.name}さんが「${it.t}」の議案を上げました（${fmtYen(it.amt)}）。${ymLabel(it.due)}までに決裁します`, 'info');
+  }
+  // ひとりでに上がる計画（稼働の高い事業から。数か月に一度）
+  if (ksBoardOpen().length < 3 && G.m - (B.capexM ?? -99) >= 8 && chance2(0.15)) {
+    const c = ksCapexCand().find(x => x.util >= 0.8);
+    if (c) { const it = ksCapexPropose(c.u, c.p); if (it) ksNews(`取締役会：${c.p.name}さんから「${it.t}」の議案が上がりました（${fmtYen(it.amt)}）`, 'info'); }
+  }
+  // 進行中の設備投資：完成・難点
+  for (const d of B.deals) {
+    if (d.kind !== 'capex' || d.st !== 'run') continue;
+    if (d.delayM !== null && d.delayM !== undefined && !d.trapDone && G.m >= d.delayM) {
+      d.trapDone = true;
+      B.trust = clamp(B.trust - 3, 0, 100);
+      ksNews(`「${d.t}」は工事の段取りが遅れ、完成が${ymLabel(d.m0)}にずれ込みました`, 'bad');
+    }
+    if (d.trap && d.trapK === 'demand' && !d.trapDone && G.m >= d.m0 + 2) {
+      d.trapDone = true; d.q *= 0.45;
+      ksNews(`「${d.t}」：増やした能力が思うように埋まりません。需要の見込みが甘かったようです`, 'bad');
+    }
+    if (!d.opened && G.m >= d.m0) { d.opened = true; ksNews(`「${d.t}」が完成し、動き始めました`, 'good'); }
+  }
+}
+if (typeof ksBoardMonth === 'function') {
+  const ksBoardMonthCx0 = ksBoardMonth;
+  ksBoardMonth = function () {
+    const open = G.board ? G.board.items.filter(x => x.kind === 'capex' && x.status === 'open') : [];
+    ksBoardMonthCx0();
+    for (const it of open) if (it.status === 'lapse') ksCapexDenied(it, 'lapse');
+    ksCapexMonth();
+  };
+}
+if (typeof ksBoardDecide === 'function') {
+  const ksBoardDecideCx0 = ksBoardDecide;
+  ksBoardDecide = function (id, dec, lead) {
+    const it = ksBoardItem(id);
+    const r = ksBoardDecideCx0(id, dec, lead);
+    if (r && r.ok && it && it.kind === 'capex' && (dec === 'no' || dec === 'back')) ksCapexDenied(it, dec);
+    return r;
+  };
+}
+if (typeof ksBoardAsk === 'function') {
+  const ksBoardAskCx0 = ksBoardAsk;
+  ksBoardAsk = function (id, q) {
+    const it = ksBoardItem(id);
+    if (it && it.kind === 'capex') KS_DEAL_TRAP.capex = KS_CAPEX_TRAP[it.trapK || 'demand'];
+    return ksBoardAskCx0(id, q);
+  };
+}
+/* 議案の説明（34b の画面から） */
+function ksCapexExplain(it) {
+  const Pl = it.plan, e = it.est || {};
+  const u = ksUnit(it.uid);
+  const util = e.util >= 88 ? `いまの稼働は<b>${e.util}%</b>。このままでは、注文を取りこぼします。` : e.util >= 75 ? `いまの稼働は${e.util}%。先を見て、手を打っておきたいと考えます。` : `いまの稼働は${e.util}%ですが、これから伸ばしていきたいと考えます。`;
+  const what = Pl.mode === 'store' ? `${esc(u ? ksUName(u) : '')}で<b>${esc(Pl.title)}</b>計画です（${Pl.lead}か月で開店）。` : Pl.mode === 'eq' ? `${esc(u ? ksUName(u) : '')}の${esc(Pl.what)}計画です（完成まで${Pl.lead}か月。能力は約<b>${Math.round(Pl.capUp * 100)}%</b>増えます）。人の手当て（採用）も合わせて進めます。` : `${esc(u ? ksUName(u) : '')}の業務の仕組みを新しくして、受けられる仕事を増やします（需要 +${fmtNum(it.f * 100, 0)}%、5年）。`;
+  return `${it.back ? '（練り直した案です）' : ''}${util}${what}設備に<b>${fmtYen(it.amt)}</b>かかり、${term('固定資産', 'fa')}になって何年かで償却します。見込みどおりなら、5年で売上が${fmtYen(e.extra)}ほど増え、回収の目安は${e.pay >= 99 ? '―' : `${e.pay}か月`}です。`;
+}
+
+/* ---- 34t_tokuno.js ---- */
+/* =========================================================
+ *  34t_tokuno.js : 特殊能力（特能）。会社員（出世モード）・社長・会長（会社経営モード）のどれにも効く。画面に依存しない
+ *   ・ランクは C・B・A・S。S はとんでもない効き目がある
+ *   ・12の能力ごとに「系統」があり、C → B → A と上がっていく（同じ系統は、いちばん高いランクだけを持つ）。
+ *     その能力を使う場面でうまくいった回数（経験）と、能力の値で身につく。S は、A を持って能力84・経験40を超えたときに起きる
+ *     特別な出来事で、勝負に勝つと身につく
+ *   ・系統のない特能（強運・勉強家・大器晩成・ムードメーカー・宴会部長・打たれ強い・国際派・天運・経営の神様）は、それぞれの条件で身につく
+ *   ・カスタム（就任・入社のときと、遊んでいる途中の編集）で、つけ外しできる。外した特能は、ひとりでには戻らない
+ *  持ち主の状態 T：{ have: [id], cnt: {能力: 経験}, low: 見込みの低い勝負に勝った回数, fail: 失敗の回数, act: {study, team, net, intl}, ban: [外した id], log: [[月, id]], age }
+ *  効き目のキー：
+ *   ck {能力: 点}：その能力を使う判定に、能力の点で上乗せ（判定の重みに応じて） ckAll：すべての判定に上乗せ
+ *   tr {効き目: 段}：社長の能力の経営への効き目（34x_kaisha_ceo_trait.js）に、能力40点を1段として上乗せ  trAll：すべての効き目に上乗せ
+ *   xp：能力の伸び（倍）  fat：疲れのたまり方（倍）  relUp：人との関係の伸び（倍）  relK {相手: 倍}：会社員の、相手ごとの関係の伸び
+ *   pen：悪い結果の痛手（倍）  res：会社員の四半期の成果に足す  sup：会社員の推薦に足す  costF：社長の出来事でかかる費用（倍）  old：50歳から効く
+ * ========================================================= */
+
+const TK_AB = { plan: '企画', anal: '分析', exec: '実行', tech: '専門', nego: '交渉', pres: '発信', trust: '人望', coach: '育成', lead: '統率', pol: '政治', guts: '胆力', stam: '体力' };
+const TK_RANK = ['C', 'B', 'A', 'S'];
+/* 系統の特能が身につく条件（経験・能力）。S は特別な出来事 */
+const TK_NEED = [{ cnt: 9, ab: 56 }, { cnt: 20, ab: 67 }, { cnt: 36, ab: 79 }, { cnt: 40, ab: 84 }];
+const TK_CK = [1, 3, 6, 12];
+const TK_TR = [0.25, 0.5, 0.9, 2.2];
+/* 系統。n：C〜S の名前、tr：経営への効き目、x：ランクごとの上乗せ、s：S の特別な出来事 */
+const TK_LINES = [
+  { ab: 'nego', n: ['口が立つ', '交渉上手', '交渉の達人', '神の交渉術'], tr: ['b2b', 'rate'], x: [{}, { relK: { cli: 1.15 } }, { relK: { cli: 1.3 } }, { relK: { cli: 2 }, costF: 0.5 }],
+    s: { t: '伝説の商談', d: 'だれもが無理だと言った大口の取引。相手の会長と一対一で話す機会が、ついに回ってきました。', l: '一世一代の交渉に臨む', ok: '相手の会長は、最後に笑って手を差し出しました。「君には負けた」。この日から、あなたは「神の交渉術」と呼ばれるようになりました。', ng: '話はまとまりませんでした。それでも、相手の会長はあなたの名前を覚えました。' } },
+  { ab: 'pres', n: ['話し上手', 'プレゼン上手', '名スピーチ', 'カリスマ'], tr: ['b2c', 'hire', 'ipo', 'rep'], x: [{}, {}, { sup: 1 }, { sup: 5, relUp: 1.4, tr: { es: 1.2 } }],
+    s: { t: '千人の前で語る', d: '業界の大会で、千人を前に話すことになりました。会場には、業界の重鎮もずらりと並んでいます。', l: '原稿を置いて、自分の言葉で語る', ok: '話が終わると、会場は総立ちになりました。その日から、あなたの言葉を聞きたいという人が後を絶ちません。', ng: '話は空回りし、拍手もまばらでした。それでも、何人かは深くうなずいていました。' } },
+  { ab: 'trust', n: ['聞き上手', '面倒見がいい', '人格者', '人たらし'], tr: ['es', 'quit', 'kmot', 'viol'], x: [{}, { relUp: 1.05 }, { relUp: 1.15 }, { relUp: 1.8 }],
+    s: { t: '敵だった人が味方に', d: 'かつてあなたを陥れようとした人が、苦境に立って相談に来ました。周りは「放っておけ」と言います。', l: '過去は水に流し、力を貸す', ok: 'その人は涙を流して頭を下げました。話は広まり、敵だった人たちまで、あなたの味方になっていきました。', ng: '力を貸しましたが、相手はまた離れていきました。それでも、周りはあなたの度量を見ていました。' } },
+  { ab: 'anal', n: ['数字に強い', '計数の鬼', '慧眼', '千里眼'], tr: ['shrink', 'rate', 'viol', 'nbd'], x: [{}, {}, { res: 0.5 }, { res: 2, tr: { nbd: 1.5, shock: 1.5 } }],
+    s: { t: 'だれも気づかない兆し', d: '数字のわずかな動きから、業界を揺るがす変化の兆しに気づきました。周りは、だれも信じません。', l: '数字を積み上げて、正面から訴える', ok: '半年後、あなたの読みどおりに業界が動きました。「あの人には先が見えている」と、だれもが言うようになりました。', ng: '訴えは届きませんでした。それでも、あなたの分析は記録に残りました。' } },
+  { ab: 'exec', n: ['段取り上手', '仕事が速い', '実行の鬼', '鉄の実行力'], tr: ['acc', 'shrink', 'qual', 'ot'], x: [{}, {}, { res: 1 }, { res: 3 }],
+    s: { t: '不可能と言われた納期', d: '取引先から、だれもが不可能だと言う納期の注文が来ました。受ければ、会社の名が上がります。', l: '自ら先頭に立ち、やり遂げる', ok: '最後の一日、すべてがそろいました。取引先は「本当にやってのけた」と驚き、あなたの名は業界に知れ渡りました。', ng: '一日だけ間に合いませんでした。それでも取引先は、その執念に感謝しました。' } },
+  { ab: 'tech', n: ['物知り', '専門家', '第一人者', '業界の至宝'], tr: ['b2b', 'b2c', 'qual'], x: [{}, {}, { res: 0.5 }, { res: 1.5, tr: { qual: 1 } }],
+    s: { t: '業界の難問', d: '業界全体が何年も解けずにいる技術の難問。あなたなら答えを出せるかもしれないと、声がかかりました。', l: '寝食を忘れて取り組む', ok: 'あなたの出した答えは、業界の常識を変えました。学会からも表彰の知らせが届きました。', ng: '答えにはたどり着けませんでした。それでも、その過程は多くの人の道しるべになりました。' } },
+  { ab: 'plan', n: ['アイデアマン', '企画の鬼', '構想力', '時代を読む'], tr: ['b2c', 'bcp', 'nbd'], x: [{}, {}, { res: 1 }, { res: 2.5, tr: { nbd: 1.5 } }],
+    s: { t: '十年先の絵', d: '十年先の業界の姿を描いた構想を、会社の幹部の前で発表することになりました。', l: '大胆な構想を、そのままぶつける', ok: '会議室は静まり返り、やがて拍手が起きました。あなたの構想は、会社の進む道になりました。', ng: '「夢物語だ」と言われました。それでも、何人かの若手は目を輝かせていました。' } },
+  { ab: 'coach', n: ['教え上手', '育て上手', '名伯楽', '人材の宝庫'], tr: ['quit', 'kgrow'], x: [{}, { relK: { team: 1.15 } }, { relK: { team: 1.3 } }, { relK: { team: 2 }, tr: { kgrow: 1.5 } }],
+    s: { t: '教え子たちの恩返し', d: 'あなたが育てた部下たちが、それぞれの場所で頭角を現しています。その一人から、大事な相談が来ました。', l: '自分の手は出さず、背中を押す', ok: '教え子は見事にやり遂げ、「あの人に育てられた」と語りました。あなたのもとには、育ててほしいという若手が集まってきます。', ng: '教え子はつまずきました。それでも、立ち上がり方は、あなたが教えたとおりでした。' } },
+  { ab: 'lead', n: ['まとめ役', '統率力', '将の器', '王の器'], tr: ['es', 'quit', 'acc', 'kmot', 'grp'], x: [{}, {}, { res: 0.5 }, { res: 1.5 }],
+    s: { t: '崩れかけた組織', d: '大きな失敗で、組織が崩れかけています。みんなの目が、あなたに注がれています。', l: '全員を集め、自分が責任を負うと宣言する', ok: '組織は前よりも強く一つになりました。「この人についていく」と、だれもが言いました。', ng: '組織はすぐには立ち直りませんでした。それでも、あなたの覚悟は伝わりました。' } },
+  { ab: 'pol', n: ['根回し', '社内政治の達人', '策士', '影の実力者'], tr: ['trust', 'grp'], x: [{}, {}, { sup: 2, relK: { top: 1.15 } }, { sup: 8, relK: { top: 1.6 } }],
+    s: { t: '黒幕と呼ばれて', d: '会社の大きな人事が動く夜、あなたのもとに各派閥の重鎮が集まってきました。', l: 'すべての派閥の顔を立てる案を出す', ok: 'あなたの案で、すべてが丸く収まりました。それ以来、大事なことは、まずあなたに相談が来るようになりました。', ng: '一つの派閥が席を立ちました。それでも、あなたの手腕に一目置く人は増えました。' } },
+  { ab: 'guts', n: ['度胸', '修羅場に強い', '危機管理の鬼', '不沈艦'], tr: ['shock', 'bcp', 'viol'], x: [{}, { pen: 0.92 }, { pen: 0.8 }, { pen: 0.4 }],
+    s: { t: '絶体絶命', d: '会社の存続に関わる事態が起きました。逃げ出す人も出ています。', l: '一歩も引かず、矢面に立つ', ok: 'あなたが矢面に立ち続けたことで、会社は危機を乗り越えました。「あの人がいれば沈まない」と言われるようになりました。', ng: '傷は残りました。それでも、あなたが最後まで逃げなかったことを、みんなが覚えています。' } },
+  { ab: 'stam', n: ['タフ', '鉄人', '疲れ知らず', '不死身'], tr: [], x: [{ fat: 0.85 }, { fat: 0.7 }, { fat: 0.5 }, { fat: 0.15 }],
+    s: { t: '百日の大仕事', d: '会社の命運をかけた、百日間の大仕事が始まります。だれかが先頭に立ち続けなければなりません。', l: '一日も休まず、先頭に立つ', ok: '百日目、あなたは誰よりも元気でした。「あの人は疲れを知らない」と、伝説になりました。', ng: '最後の数日で倒れかけました。それでも、仕事はやり遂げました。' } },
+];
+/* 系統のない特能。get：身につく条件（T と、いまの能力 ab）。ev：特別な出来事で身につく */
+const TK_MISC = [
+  { id: 'kyoun', n: '強運', r: 2, d: '見込みの低い勝負に、なぜか勝つ', ckAll: 3, get: T => T.low >= 7 },
+  { id: 'tenun', n: '天運', r: 3, d: '天が味方する。どんな勝負も、たいていうまくいく', ckAll: 10, pen: 0.8, ev: T => tkHas(T, 'kyoun') && T.low >= 14,
+    s: { t: '九死に一生', d: '乗っていた飛行機が嵐に巻き込まれ、緊急着陸しました。命拾いしたその足で、大事な商談に向かいます。', l: 'そのまま商談の席に着く', ok: '「嵐を越えて来た人を断れるか」と、相手は即決しました。「あの人には天がついている」と、うわさになりました。', ng: 'さすがに疲れがたたり、商談はまとまりませんでした。それでも、生きていることに感謝しました。' } },
+  { id: 'benkyo', n: '勉強家', r: 1, d: '学ぶことを苦にしない。能力がよく伸びる', xp: 1.2, get: T => (T.act.study || 0) >= 66 },
+  { id: 'banko', n: '大器晩成', r: 1, d: '50歳を過ぎてから、能力がぐんぐん伸び、勝負にも強くなる', old: true, xp: 1.4, ckAll: 1, get: T => (T.age || 0) >= 50 && T.fail >= 40 && T.low >= 4 },
+  { id: 'mood', n: 'ムードメーカー', r: 0, d: '周りを明るくする。チームと同僚との関係が伸び、社員の満足度も少し上がる', relK: { team: 1.15, peers: 1.15 }, tr: { es: 0.4 }, get: T => (T.act.team || 0) >= 10 },
+  { id: 'enkai', n: '宴会部長', r: 0, d: '酒の席を仕切らせたら右に出る者なし。同僚・上司との関係と、幹部のやる気に効く', relK: { peers: 1.3, boss: 1.1 }, tr: { kmot: 0.4 }, get: T => (T.act.net || 0) >= 30 },
+  { id: 'utare', n: '打たれ強い', r: 1, d: '失敗してもへこたれない。悪い結果の痛手が小さい', pen: 0.85, get: T => T.fail >= 44 },
+  { id: 'kokusai', n: '国際派', r: 1, d: '海外の経験が長い。交渉と発信の判定と、取引先相手の需要に効く', ck: { nego: 3, pres: 3 }, tr: { b2b: 0.3 }, get: (T, ab) => (T.act.intl || 0) >= 1 && Math.max(ab.nego || 0, ab.pres || 0) >= 62 },
+  { id: 'kami', n: '経営の神様', r: 3, d: '経営のすべてに通じた、伝説の経営者。経営への効き目がすべて大きく上がり、どの判定にも強い', trAll: 1, ckAll: 8, sup: 10,
+    ev: T => !!T.ceo && T.ceo.years >= 6 && T.ceo.rep >= 72 && tkHave(T).filter(t => t.r >= 2).length >= 3,
+    s: { t: '経営の神様と呼ばれて', d: '経済誌の特集で、あなたの経営が「戦後の名経営者に並ぶ」と書かれました。若い経営者たちが、話を聞きたいと列をなしています。', l: '自分の経営の考えを、すべて語る', ok: 'あなたの言葉は本になり、多くの経営者の座右の書になりました。いつしか、あなたは「経営の神様」と呼ばれるようになりました。', ng: '言葉にすると、どこか物足りないものになりました。それでも、あなたの経営は数字が語っています。' } },
+];
+/* 一覧（系統の特能は id = 能力のキー + 1〜4） */
+const TK_LIST = [];
+for (const L of TK_LINES) L.n.forEach((n, i) => {
+  const x = L.x[i] || {};
+  const tr = {};
+  for (const k of L.tr) tr[k] = TK_TR[i];
+  for (const [k, v] of Object.entries(x.tr || {})) tr[k] = (tr[k] || 0) + v;
+  TK_LIST.push(Object.assign({}, x, { id: `${L.ab}${i + 1}`, n, r: i, line: L.ab, ck: { [L.ab]: TK_CK[i] }, tr }));
+});
+for (const M of TK_MISC) TK_LIST.push(Object.assign({}, M));
+const TK_BY = Object.fromEntries(TK_LIST.map(t => [t.id, t]));
+const TK_LINE_BY = Object.fromEntries(TK_LINES.map(L => [L.ab, L]));
+
+/* ---------- 持ち主の状態 ---------- */
+function tkNew() { return { have: [], cnt: {}, low: 0, fail: 0, act: {}, ban: [], log: [] }; }
+function tkFix(T) {
+  if (!T) return tkNew();
+  T.have = (T.have || []).filter(id => TK_BY[id]); T.cnt = T.cnt || {}; T.low = T.low || 0; T.fail = T.fail || 0; T.act = T.act || {}; T.ban = T.ban || []; T.log = T.log || [];
+  return T;
+}
+function tkHas(T, id) { return !!T && T.have.includes(id); }
+/* 持っている特能（ランクの高い順） */
+function tkHave(T) { return T ? T.have.map(id => TK_BY[id]).filter(Boolean).sort((a, b) => b.r - a.r || TK_LIST.indexOf(a) - TK_LIST.indexOf(b)) : []; }
+/* 系統のいまのランク（−1：持っていない） */
+function tkLineRank(T, ab) { let r = -1; for (const id of T ? T.have : []) { const t = TK_BY[id]; if (t && t.line === ab) r = Math.max(r, t.r); } return r; }
+/* 身につける（同じ系統の低いランクは外れる）。m：月、why：いきさつ */
+function tkGive(T, id, m, why) {
+  const t = TK_BY[id];
+  if (!t || tkHas(T, id)) return false;
+  if (t.line) T.have = T.have.filter(x => !TK_BY[x] || TK_BY[x].line !== t.line);
+  T.have.push(id);
+  T.ban = T.ban.filter(x => x !== id);
+  T.log.push([m, id, why || '']);
+  if (T.log.length > 60) T.log.shift();
+  return true;
+}
+/* カスタム：持つ特能をまとめて決める（同じ系統は高いランクだけ）。外したものは、ひとりでには戻らない */
+function tkSet(T, ids, m) {
+  const want = [];
+  for (const id of ids) {
+    const t = TK_BY[id];
+    if (!t) continue;
+    if (t.line) { const j = want.findIndex(x => TK_BY[x].line === t.line); if (j >= 0) { if (TK_BY[want[j]].r >= t.r) continue; want.splice(j, 1); } }
+    if (!want.includes(id)) want.push(id);
+  }
+  for (const id of T.have) if (!want.includes(id) && !T.ban.includes(id)) T.ban.push(id);
+  for (const id of want) if (!T.have.includes(id)) T.log.push([m, id, 'カスタム']);
+  T.have = want;
+  T.ban = T.ban.filter(id => !want.includes(id));
+  T.custom = true;
+  return T;
+}
+function tkActive(T, t) { return !t.old || (T.age || 0) >= 50; }
+/* 判定の上乗せ（能力の点）。w：判定の重み。low：S より下のランクの効き目の倍率（会社員は控えめ） */
+function tkCkBonus(T, w, low = 1) {
+  if (!T || !T.have.length || !w) return 0;
+  const tot = sum(Object.keys(w), k => w[k]) || 1;
+  let b = 0;
+  for (const t of tkHave(T)) {
+    if (!tkActive(T, t)) continue;
+    const f = t.r >= 3 ? 1 : low;
+    if (t.ckAll) b += t.ckAll * f;
+    if (t.ck) for (const [k, v] of Object.entries(t.ck)) if (w[k]) b += v * w[k] / tot * f;
+  }
+  return b;
+}
+/* 倍率の効き目（xp・fat・relUp・pen・costF）を掛け合わせる */
+function tkMul(T, key) { let f = 1; if (T) for (const t of tkHave(T)) if (t[key] && tkActive(T, t)) f *= t[key]; return f; }
+/* 足し算の効き目（res・sup）を足し合わせる */
+function tkSum(T, key) { let s = 0; if (T) for (const t of tkHave(T)) if (t[key] && tkActive(T, t)) s += t[key]; return s; }
+/* 会社員の、相手ごとの関係の伸び（relUp と relK を掛け合わせる） */
+function tkRelF(T, who) { let f = tkMul(T, 'relUp'); if (T) for (const t of tkHave(T)) if (t.relK && t.relK[who] && tkActive(T, t)) f *= t.relK[who]; return f; }
+/* 社長の経営への効き目の上乗せ（段） */
+function tkTr(T, k) { let s = 0; if (T) for (const t of tkHave(T)) { if (!tkActive(T, t)) continue; if (t.tr && t.tr[k]) s += t.tr[k]; if (t.trAll) s += t.trAll; } return s; }
+
+/* ---------- 経験と、身につくこと ---------- */
+/* 判定のあと：うまくいけば、いちばん重い能力に1、二番目に0.5の経験。p：うまくいく見込み */
+function tkAfterCheck(T, w, ok, p) {
+  if (!T || !w) return;
+  const ks = Object.keys(w).sort((a, b) => w[b] - w[a]);
+  if (ok) { tkCnt(T, ks[0], 1); if (ks[1]) tkCnt(T, ks[1], 0.4); if (p !== undefined && p < 0.35) T.low++; }
+  else T.fail++;
+}
+function tkCnt(T, ab, v) { if (T && ab) T.cnt[ab] = Math.round(((T.cnt[ab] || 0) + v) * 100) / 100; }
+/* ひとりでに身につくもの（系統の C〜A と、系統のない特能）を調べて、身につける。ab：いまの能力。返り値：新しく身につけた id */
+function tkCheck(T, ab, m) {
+  if (!T || !ab) return [];
+  const got = [];
+  for (const L of TK_LINES) {
+    const cur = tkLineRank(T, L.ab);
+    for (let r = 2; r > cur; r--) {
+      const N = TK_NEED[r], id = `${L.ab}${r + 1}`;
+      if ((T.cnt[L.ab] || 0) >= N.cnt && (ab[L.ab] || 0) >= N.ab && !T.ban.includes(id)) { if (tkGive(T, id, m, '経験を積んで')) got.push(id); break; }
+    }
+  }
+  for (const M of TK_MISC) if (M.get && !tkHas(T, M.id) && !T.ban.includes(M.id) && M.get(T, ab)) { if (tkGive(T, M.id, m, '')) got.push(M.id); }
+  return got;
+}
+/* S の特別な出来事が起きる条件。返り値：起こせる特能の id の一覧 */
+function tkSReady(T, ab) {
+  if (!T || !ab) return [];
+  const out = [];
+  for (const L of TK_LINES) { const id = `${L.ab}4`; if (tkLineRank(T, L.ab) === 2 && (ab[L.ab] || 0) >= TK_NEED[3].ab && (T.cnt[L.ab] || 0) >= TK_NEED[3].cnt && !T.ban.includes(id)) out.push(id); }
+  for (const M of TK_MISC) if (M.ev && !tkHas(T, M.id) && !T.ban.includes(M.id) && M.ev(T, ab)) out.push(M.id);
+  return out;
+}
+/* S の特別な出来事の文（系統か、系統のない特能か） */
+function tkSText(id) { const t = TK_BY[id]; return t ? (t.line ? TK_LINE_BY[t.line].s : t.s) : null; }
+/* 次に身につきそうなもの（画面で、進み具合を見せる）。[{ id, need: [[名前, いま, 要る]] }] */
+function tkNext(T, ab) {
+  const out = [];
+  for (const L of TK_LINES) {
+    const r = tkLineRank(T, L.ab) + 1;
+    if (r > 3) continue;
+    const id = `${L.ab}${r + 1}`;
+    if (T.ban.includes(id)) continue;
+    const N = TK_NEED[r];
+    const c = T.cnt[L.ab] || 0, a = ab[L.ab] || 0;
+    const prog = Math.min(1, c / N.cnt) * 0.6 + Math.min(1, a / N.ab) * 0.4 - (r === 3 ? 0.05 : 0);
+    out.push({ id, prog, need: [[`${TK_AB[L.ab]}の経験`, c, N.cnt], [TK_AB[L.ab], a, N.ab]].concat(r === 3 ? [['特別な出来事', null, null]] : []) });
+  }
+  return out.sort((a, b) => b.prog - a.prog);
+}
+/* 効き目の説明（画面用）。[文] */
+function tkFxText(t) {
+  const out = [];
+  if (t.old) out.push('50歳から効く');
+  if (t.ckAll) out.push(`すべての判定 +${t.ckAll}`);
+  if (t.ck) for (const [k, v] of Object.entries(t.ck)) out.push(`${TK_AB[k]}の判定 +${v}`);
+  if (t.res) out.push(`仕事の成果 +${t.res}（会社員）`);
+  if (t.sup) out.push(`推薦 +${t.sup}（会社員）`);
+  if (t.xp) out.push(`能力の伸び ×${t.xp}`);
+  if (t.fat) out.push(`疲れのたまり方 ×${t.fat}`);
+  if (t.relUp) out.push(`人との関係の伸び ×${t.relUp}`);
+  if (t.relK) out.push(...Object.entries(t.relK).map(([k, v]) => `${{ cli: '取引先', team: 'チーム', peers: '同僚', boss: '上司', top: '役員' }[k]}との関係の伸び ×${v}（会社員）`));
+  if (t.pen) out.push(`悪い結果の痛手 ×${t.pen}`);
+  if (t.costF) out.push(`出来事でかかる費用 ×${t.costF}（社長）`);
+  if (t.trAll) out.push(`経営への効き目すべて +${Math.round(t.trAll * 40)}点ぶん（社長）`);
+  const trs = Object.entries(t.tr || {});
+  if (trs.length) {
+    const nm = k => (typeof KS_CEO_TRAIT_BY !== 'undefined' && KS_CEO_TRAIT_BY[k] ? KS_CEO_TRAIT_BY[k].n.replace(/（.*）/, '') : k);
+    out.push(`経営への効き目（${trs.map(([k]) => nm(k)).join('・')}）+${Math.round(Math.max(...trs.map(([, v]) => v)) * 40)}点ぶん（社長）`);
+  }
+  return out;
+}
+
+/* ---- 34u_tokuno_ui.js ---- */
+/* =========================================================
+ *  34u_tokuno_ui.js : 特殊能力の画面（会社員・社長のどちらでも使う。仕組みは 34t_tokuno.js）
+ *   ・tkChip：ランクの印つきの名前  tkOwnHtml：持っている特能と、身につきそうなもの
+ *   ・tkPickHtml：カスタムで、つけ外しを選ぶ（同じ系統は一つだけ）
+ *   ・tkGet：身につけたときのお祝い  tkEdit：遊んでいる途中の編集（能力と特殊能力。会社員・社長のどちらでも）
+ * ========================================================= */
+
+function tkChip(t, o = {}) {
+  const R = TK_RANK[t.r];
+  return `<span class="tk tk-${R}${o.cls ? ' ' + o.cls : ''}" data-tip="${esc(`${t.n}（${R}）：${t.d || tkFxText(t).join('・')}`)}"><i aria-hidden="true">${R}</i>${esc(t.n)}<span class="visually-hidden">（ランク${R}）</span></span>`;
+}
+function tkDescOf(t) {
+  const L = t.line ? TK_LINE_BY[t.line] : null;
+  return L ? `${TK_AB[t.line]}の系統。${tkFxText(t).join('・')}` : `${t.d}。${tkFxText(t).join('・')}`;
+}
+/* 持っている特能と、身につきそうなもの。T：持ち主、ab：いまの能力 */
+function tkOwnHtml(T, ab, o = {}) {
+  const have = tkHave(T);
+  const own = have.length ? `<ul class="tk-list">${have.map(t => `<li>${tkChip(t)}<span class="small muted">${esc(tkDescOf(t))}</span></li>`).join('')}</ul>` : '<div class="empty small">まだ特殊能力はありません。能力を使う場面でうまくいくと経験がたまり、身につきます</div>';
+  const next = tkNext(T, ab).slice(0, o.next ?? 4).map(x => {
+    const t = TK_BY[x.id];
+    const need = x.need.map(([n, c, w]) => (c === null ? `<span class="tag">${esc(n)}</span>` : `<span class="${c >= w ? 'pos' : ''}">${esc(n)} ${fmtNum(Math.floor(c), 0)}／${w}</span>`)).join('・');
+    return `<li>${tkChip(t, { cls: 'off' })}<span class="small">${need}</span></li>`;
+  }).join('');
+  return `${own}${next ? `<h3 class="sh-h3">身につきそうなもの</h3><ul class="tk-list next">${next}</ul>` : ''}
+    <p class="small muted" style="margin:10px 0 0">ランクは C・B・A・S。能力ごとの系統は、その能力を使う場面でうまくいった経験と、能力の値で C → B → A と上がり、A を持って能力${TK_NEED[3].ab}・経験${TK_NEED[3].cnt}を超えると、S の特別な出来事が起きます。会社員でも、社長・会長でも効きます。</p>`;
+}
+/* カスタム：つけ外し。sel：選んでいる id、act：押したときの動き */
+function tkPickHtml(sel, act) {
+  const on = new Set(sel || []);
+  const lines = TK_LINES.map(L => `<div class="tk-row"><span class="tk-ab">${TK_AB[L.ab]}</span>${L.n.map((n, i) => { const id = `${L.ab}${i + 1}`; return `<button type="button" class="tk-pick tk-${TK_RANK[i]}${on.has(id) ? ' on' : ''}" data-act="${act}" data-v="${id}" aria-pressed="${on.has(id)}"><i aria-hidden="true">${TK_RANK[i]}</i>${esc(n)}</button>`; }).join('')}</div>`).join('');
+  const misc = `<div class="tk-row"><span class="tk-ab">そのほか</span>${TK_MISC.map(M => `<button type="button" class="tk-pick tk-${TK_RANK[M.r]}${on.has(M.id) ? ' on' : ''}" data-act="${act}" data-v="${M.id}" aria-pressed="${on.has(M.id)}" data-tip="${esc(M.d)}"><i aria-hidden="true">${TK_RANK[M.r]}</i>${esc(M.n)}</button>`).join('')}</div>`;
+  return `<div class="tk-picker">${lines}${misc}</div><p class="small muted" style="margin:6px 0 0">同じ能力の系統は、一つだけ（上のランクを選ぶと入れ替わります）。もう一度押すと外れます。</p>`;
+}
+/* 選んだ一覧を切り替える（同じ系統は一つだけ） */
+function tkToggle(list, id) {
+  const t = TK_BY[id];
+  if (!t) return list || [];
+  let out = (list || []).slice();
+  if (out.includes(id)) return out.filter(x => x !== id);
+  if (t.line) out = out.filter(x => !TK_BY[x] || TK_BY[x].line !== t.line);
+  out.push(id);
+  return out;
+}
+
+/* 身につけたときのお祝い */
+MODALS.tkGet = a => {
+  const ids = (a.ids || []).filter(id => TK_BY[id]);
+  const body = ids.map(id => { const t = TK_BY[id]; return `<div class="tk-get tk-${TK_RANK[t.r]}"><div class="tk-get-r" aria-hidden="true">${TK_RANK[t.r]}</div><div><div class="tk-get-n">${esc(t.n)}</div><div class="small">${esc(tkDescOf(t))}</div></div></div>`; }).join('');
+  const s = ids.some(id => TK_BY[id].r === 3);
+  return modalFrame(s ? '伝説の特殊能力を身につけた！' : '特殊能力を身につけた', `${body}<p class="small muted" style="margin:10px 0 0">${isS() ? '「能力」の画面' : '「社長の手帳」'}で、持っている特殊能力と効き目を見られます。</p>`, btn('次へ', 'closeModal', { force: 1 }, 'primary'), { size: 'narrow' });
+};
+
+/* 遊んでいる途中の編集（カスタム）：能力と特殊能力。会社員は本人、会社経営は社長 */
+function tkEdTarget() {
+  if (isS()) return { ab: G.ab, T: G.toku ? tkFix(G.toku) : tkNew(), who: G.name, names: Object.fromEntries(Object.keys(SH_AB).map(k => [k, SH_AB[k].n])) };
+  const P = G.ceoP;
+  return P ? { ab: P.ab, T: ksCeoTk(), who: P.name, names: Object.fromEntries(Object.keys(KS_CEO_AB).map(k => [k, KS_CEO_AB[k][0]])) } : null;
+}
+MODALS.tkEdit = () => {
+  const X = tkEdTarget();
+  if (!X) return modalFrame('能力と特殊能力', '<div class="empty">編集できる人がいません</div>', btn('閉じる', 'closeModal', {}, 'primary'));
+  const E = UI.tkEd = UI.tkEd || { ab: Object.fromEntries(Object.keys(X.names).map(k => [k, Math.floor(X.ab[k])])), ids: X.T.have.slice() };
+  const rows = Object.keys(X.names).map(k => `<tr><th scope="row">${X.names[k]}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${E.ab[k]}%"></i></span></td><td class="sh-al-v num">${E.ab[k]}</td>
+    <td class="sh-al-btn">${btn('−5', 'tkEdAb', { k, d: -5 }, 'sm', { disabled: E.ab[k] <= 1, 'aria-label': `${X.names[k]}を5下げる` })}${btn('＋5', 'tkEdAb', { k, d: 5 }, 'sm', { disabled: E.ab[k] >= 99, 'aria-label': `${X.names[k]}を5上げる` })}</td></tr>`).join('');
+  const body = `<p class="small" style="margin:0 0 8px">${esc(X.who)}の能力と特殊能力を、自由に書き換えます（カスタム）。${isS() ? '書き換えると、経歴に「カスタム」と残ります。' : ''}</p>
+    <h3 class="sh-h3">能力</h3><table class="sh-al">${rows}</table>
+    <h3 class="sh-h3">特殊能力 <span class="small muted">${E.ids.length}個</span></h3>${tkPickHtml(E.ids, 'tkEdTk')}`;
+  return modalFrame('能力と特殊能力を編集', body, btn('やめる', 'tkEdCancel') + btn('この内容にする', 'tkEdSave', {}, 'primary'), { size: 'wide' });
+};
+Object.assign(ACTIONS, {
+  tkEdOpen: () => { UI.tkEd = null; showModal('tkEdit'); },
+  tkEdAb: d => { const E = UI.tkEd; if (!E) return; E.ab[d.k] = clamp((E.ab[d.k] || 50) + +d.d, 1, 99); drawModal(); },
+  tkEdTk: d => { const E = UI.tkEd; if (!E) return; E.ids = tkToggle(E.ids, d.v); drawModal(); },
+  tkEdCancel: () => { UI.tkEd = null; closeModal(true); },
+  tkEdSave: () => {
+    const E = UI.tkEd;
+    if (!E) return;
+    if (isS()) {
+      for (const k of Object.keys(E.ab)) G.ab[k] = clamp(E.ab[k], 1, 99);
+      G.toku = tkSet(G.toku ? tkFix(G.toku) : tkNew(), E.ids, G.m);
+      G.custom = true;
+      shHist('能力と特殊能力をカスタムで書き換える', 'note');
+    } else {
+      const r = ksCeoTkEdit(E.ab, E.ids);
+      if (!r.ok) { toast(r.why, 'bad'); return; }
+    }
+    UI.tkEd = null;
+    closeModal(true);
+    toast('能力と特殊能力を書き換えました');
+    render(); autosave();
+  },
+});
 
 /* ---- 34x_kaisha_ceo.js ---- */
 /* =========================================================
@@ -50571,7 +51176,7 @@ function ksCeoFatNext() {
   if (!P) return 0;
   let up = 0, down = 6;
   for (const a of P.plan) { const f = KS_CEO_ACT[a].fat; if (f > 0) up += f; else down -= f; }
-  return clamp(P.fat + up * (1.25 - P.ab.stam / 200) * (P.post === 'chair' ? 0.75 : 1) - down, 0, 100);
+  return clamp(P.fat + up * (1.25 - P.ab.stam / 200) * (P.post === 'chair' ? 0.75 : 1) * (P.toku && typeof tkMul === 'function' ? tkMul(P.toku, 'fat') : 1) - down, 0, 100); // 特殊能力（体力の系統）
 }
 /* 一時的な効き目（満足度の上乗せ・新規事業の見つかりやすさ）。{ k, v, until, n } */
 function ksCeoMod(k, v, months, n) { const P = G.ceoP; if (P) P.mods.push({ k, v, until: G.m + months, n: n || '' }); }
@@ -50937,7 +51542,7 @@ function ksCeoEvChoose(i) {
   return res;
 }
 /* 出来事の話し手：{ role }（番頭など）・{ pid }（人脈の人）・{ succ }（後継の社長） */
-function ksCeoEvWho(id, ctx) { const E = KS_CEO_EV[id]; const w = typeof E.who === 'function' ? E.who(ctx) : E.who; return w && (w.pid || w.succ) ? w : { role: (w && w.role) || w || 'banto' }; }
+function ksCeoEvWho(id, ctx) { const E = KS_CEO_EV[id]; const w = typeof E.who === 'function' ? E.who(ctx) : E.who; return w && (w.pid || w.succ || w.kid) ? w : { role: (w && w.role) || w || 'banto' }; }
 
 const ksCeoPickU = filter => { const us = ksActiveUnits().filter(filter || (() => true)); return us.length ? pick2(us).id : null; };
 const ksCeoPosted = () => (typeof ksKanbuList === 'function' ? ksKanbuList().filter(p => p.post && !p.loan) : []);
@@ -51315,31 +51920,32 @@ const KS_CEO_TRAIT_BY = Object.fromEntries(KS_CEO_TRAIT.map(T => [T.k, T]));
 const KS_CEO_HRK = {};
 for (const T of KS_CEO_TRAIT) for (const h of T.hr || []) KS_CEO_HRK[h] = T.k;
 
-/* 能力の重みつきの平均から、効き目の強さ d（−1〜1.25）を出す */
-function ksCeoTraitD(ab, T, post) {
+/* 能力の重みつきの平均から、効き目の強さ d（−1〜1.25）を出す。tk：特殊能力の持ち主（上乗せ。合わせて4まで） */
+function ksCeoTraitD(ab, T, post, tk) {
   let s = 0, t = 0;
   for (const k of Object.keys(T.w)) { s += T.w[k] * (isFinite(ab[k]) ? ab[k] : 50); t += T.w[k]; }
   let d = clamp((s / t - 50) / 40, -1, 1.25);
+  if (tk && typeof tkTr === 'function') d = Math.min(4, d + tkTr(tk, T.k));
   if (post === 'chair' && T.inner) d *= 0.6;
   return d;
 }
 /* 能力から効き目の値を出す（画面の見込みにも使う）。mul は倍率、add は足し算の量、reach は届く強さ（0.15〜0.85） */
-function ksCeoTraitCalc(ab, k, post) {
+function ksCeoTraitCalc(ab, k, post, tk) {
   const T = KS_CEO_TRAIT_BY[k];
   if (!T) return 1;
-  const d = ksCeoTraitD(ab, T, post);
-  if (T.add === 'reach') return clamp(T.base + T.amp * d, 0.15, 0.85);
+  const d = ksCeoTraitD(ab, T, post, tk);
+  if (T.add === 'reach') return clamp(T.base + T.amp * d, 0.15, tk && tkTr(tk, k) > 0 ? 1 : 0.85);
   return T.add ? T.amp * d : 1 + T.amp * d;
 }
 function ksCeoTraitOn() { return !!(G && !G.isSub && !G.hist && G.mode === 'kaisha' && G.ceoP); }
 /* いまの社長の効き目（倍率）。社長がいないとき・子会社では1 */
-function ksCeoTraitF(k) { return ksCeoTraitOn() && !KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post) : 1; }
+function ksCeoTraitF(k) { return ksCeoTraitOn() && !KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post, G.ceoP.toku) : 1; }
 /* いまの社長の効き目（足し算の量）。社長がいないとき・子会社では0 */
-function ksCeoTraitV(k) { return ksCeoTraitOn() && KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post) : 0; }
+function ksCeoTraitV(k) { return ksCeoTraitOn() && KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post, G.ceoP.toku) : 0; }
 /* 画面の一覧：[効き目, 値, よい向きか] */
-function ksCeoTraitList(ab, post, hasSub) {
+function ksCeoTraitList(ab, post, hasSub, tk) {
   return KS_CEO_TRAIT.filter(T => T.k !== 'grp' || hasSub).map(T => {
-    const v = ksCeoTraitCalc(ab, T.k, post);
+    const v = ksCeoTraitCalc(ab, T.k, post, tk);
     const dv = T.add === 'reach' ? v - T.base : T.add ? v : v - 1;
     return { T, v, dv, good: dv * T.good > 0 };
   });
@@ -51396,7 +52002,7 @@ function ksCeoHrF(key) {
   if (!G || G.hist || G.mode !== 'kaisha') return 1;
   if (G.isSub) return (G.ceoAb && G.ceoAb[key]) || 1;
   const t = KS_CEO_HRK[key];
-  return t && G.ceoP ? ksCeoTraitCalc(G.ceoP.ab, t, G.ceoP.post) : 1;
+  return t && G.ceoP ? ksCeoTraitCalc(G.ceoP.ab, t, G.ceoP.post, G.ceoP.toku) : 1;
 }
 if (typeof ksHrF === 'function') {
   const ksHrFT0 = ksHrF;
@@ -51437,10 +52043,10 @@ if (typeof ksCeoMonth === 'function') {
     if (t && typeof ksBoardBook === 'function') { const B = ksBoardBook(); if ((t > 0 && B.trust < 75) || (t < 0 && B.trust > 25)) B.trust = clamp(B.trust + t, 0, 100); }
     P.rep = clamp(P.rep + ksCeoTraitV('rep') * 0.01, 0, 100); // 落ち着く先が 50 + この量 になる
     if (typeof ksCSubs !== 'function') return;
-    const reach = ksCeoTraitCalc(P.ab, 'grp', P.post);
+    const reach = ksCeoTraitCalc(P.ab, 'grp', P.post, P.toku);
     const hrf = {};
-    for (const [h, k] of Object.entries(KS_CEO_HRK)) { const v = 1 + (ksCeoTraitCalc(P.ab, k, P.post) - 1) * reach; if (Math.abs(v - 1) > 1e-4) hrf[h] = +v.toFixed(4); }
-    const fB = 1 + (ksCeoTraitCalc(P.ab, 'b2b', P.post) - 1) * reach, fC = 1 + (ksCeoTraitCalc(P.ab, 'b2c', P.post) - 1) * reach;
+    for (const [h, k] of Object.entries(KS_CEO_HRK)) { const v = 1 + (ksCeoTraitCalc(P.ab, k, P.post, P.toku) - 1) * reach; if (Math.abs(v - 1) > 1e-4) hrf[h] = +v.toFixed(4); }
+    const fB = 1 + (ksCeoTraitCalc(P.ab, 'b2b', P.post, P.toku) - 1) * reach, fC = 1 + (ksCeoTraitCalc(P.ab, 'b2c', P.post, P.toku) - 1) * reach;
     for (const x of ksCSubs(G)) {
       if (!x.st) continue;
       x.st.ceoAb = hrf;
@@ -51583,7 +52189,7 @@ function ksCeoTraitFmt(x) {
 function ksCeoTraitAbN(T, ab) { return Object.entries(T.w).sort((a, b) => b[1] - a[1]).map(([k]) => `${KS_CEO_AB[k][0]}${Math.floor(ab[k])}`).join('・'); }
 function ksCeoTraitHtml(P) {
   const hasSub = typeof ksCSubs === 'function' && ksCSubs(G).length > 0;
-  const L = ksCeoTraitList(P.ab, P.post, hasSub);
+  const L = ksCeoTraitList(P.ab, P.post, hasSub, P.toku);
   const groups = [...new Set(KS_CEO_TRAIT.map(T => T.g))];
   const li = x => `<li><span>${esc(x.T.n)}<span class="small muted">${ksCeoTraitAbN(x.T, P.ab)}</span></span><b class="num ${Math.abs(x.dv) < 1e-3 ? '' : x.good ? 'pos' : 'neg'}">${ksCeoTraitFmt(x)}</b></li>`;
   return `${groups.map(g => `<h3 class="sh-h3">${g}</h3><ul class="ceo-tr">${L.filter(x => x.T.g === g).map(li).join('')}</ul>`).join('')}
@@ -51626,6 +52232,7 @@ KS_SCREENS.k_ceo = () => {
     </div><div class="stack">
       ${panel('能力', ksCeoAbHtml(P))}
       ${panel('経営への効き目', ksCeoTraitHtml(P), { aside: '能力から・いつも' })}
+      ${panel('特殊能力', tkOwnHtml(ksCeoTk(), P.ab), { aside: btn('能力と特殊能力を編集', 'tkEdOpen', {}, 'sm ghost') })}
       ${people ? panel('人脈', people) : ''}
       ${career ? panel('経歴', career, { aside: '会社員のころ' }) : ''}
       ${panel(`${call}の出来事の記録`, log, { flush: P.ev.log.length > 0 })}
@@ -51636,6 +52243,7 @@ KS_SCREENS.k_ceo = () => {
 function ksCeoEvSay(id, ctx, html) {
   const w = ksCeoEvWho(id, ctx);
   if (w.succ && G.ceoP.succ) { const S = G.ceoP.succ; return `<div class="say say-neutral"><div class="say-face">${ksFaceSvg(ksCeoSuccLook(), 'neutral')}</div><div class="say-b"><div class="say-who"><b>${esc(S.name)}</b><span>社長</span></div><div class="say-t">${html}</div></div></div>`; }
+  if (w.kid && typeof ksKanbuById === 'function') { const p = ksKanbuById(w.kid); if (p) { const Q = p.post ? ksKanbuPost(p.post.key) : null; return ksSayPerson(p, Q ? Q.n : KS_KANBU_RANK[p.rk].n, html, { mood: 'neutral' }); } }
   if (w.pid) { const x = ksCeoPerson(w.pid); if (x) return `<div class="say say-neutral"><div class="say-face">${ksFaceSvg(ksCeoPersonLook(x), x.rel < 45 ? 'worry' : 'smile')}</div><div class="say-b"><div class="say-who"><b>${esc(x.name)}</b><span>${esc(ksCeoPersonNow(x))}・${KS_CEO_KIND[x.kind] || ''}</span></div><div class="say-t">${html}</div></div></div>`; }
   return ksSay(w.role || 'banto', html, { mood: 'neutral' });
 }
@@ -51708,6 +52316,7 @@ if (typeof HELP_K !== 'undefined') HELP_K.push(['社長の手帳', `<p>「経営
   <li><b>社長の一手</b>：全社集会・幹部合宿・取引先への感謝の会・社長メッセージ・銀行への決算説明・同期と飲む・人間ドック。費用と、次にできるまでの間隔があります。</li>
   <li><b>社長の出来事</b>：数か月に一度、社長が自分で決める場面が来ます（およそ180種類。賃上げの交渉・中心の社員の退職・幹部の対立・横領の発覚・トップ会談・競合の値下げ・買収の打診・情報の流出・大地震…）。会長になると、社長からの相談・社長との対立・経済団体や叙勲の話など、会長ならではの場面に変わり、持株会社ではグループの社長会や子会社の不振の場面も来ます。選択肢ごとに、判定に使う能力と、うまくいく見込みが出ます。</li>
   <li><b>経営への効き目</b>：社長の12の能力は、いつも経営そのものに効きます（交渉は取引先相手の需要と金利、発信はお客さま相手の需要と採用、人望は満足度と離職、実行は労災とロス、胆力は悪い出来事の傷の深さ、育成は幹部の伸び…）。出世モードから引き継いだ能力も、就任のときに選んだ経歴や自分で決めた能力も、同じように効きます。</li>
+  <li><b>特殊能力</b>：C・B・A・S のランクがある特別な力です（S はとんでもない効き目）。能力を使う場面でうまくいった経験と能力の値で身につき、S は特別な出来事で身につきます。出世モードで身につけた特殊能力は、社長になっても効きます。「社長の手帳」の「特殊能力」から、能力と特殊能力を自由に書き換えられます（カスタム）。</li>
   <li><b>社長のその先</b>：社長を4年つとめ、取締役会の信任があれば、後継の社長を立てて<b>会長</b>になれます。持株会社（ホールディングス）にすると、<b>ホールディングスの社長・会長</b>（グループCEO）です。評判が高まると、商工会議所の会頭や褒章の話も来ます。</li>
   <li><b>人脈と経歴</b>：「会社で出世する」モードで社長になって引き継ぐと、本人の能力・歩み・実績と、同期・前の社長（会長）・恩師が、そのまま会社に残ります。役員の同期は取締役会で意見を言い、部長級の同期は幹部の名簿に入ります。</li></ul>`]);
 
@@ -51727,16 +52336,18 @@ function ksCeoStartHtml(k) {
     return `<tr><th scope="row">${n}<span class="small muted">${esc(ksCeoAbUses(key).slice(0, 3).join('・') || KS_CEO_AB[key][1])}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${v}%"></i></span></td><td class="sh-al-v num">${v}</td>${bt}</tr>`;
   }).join('')}`).join('');
   const all = custom ? `<div class="row" style="margin-top:6px"><span class="small muted">まとめて決める</span>${[30, 45, 55, 70, 90].map(v => `<button type="button" class="chip" data-act="kStCeoCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>` : '';
-  const fx = ksCeoTraitList(ab, 'pres', false).filter(x => Math.abs(x.dv) > 1e-3).sort((a, b) => Math.abs(b.dv / b.T.amp) - Math.abs(a.dv / a.T.amp)).slice(0, 6)
+  const tkSel = custom ? (k.ceoTk || []) : [];
+  const fx = ksCeoTraitList(ab, 'pres', false, tkSel.length ? Object.assign(tkNew(), { have: tkSel }) : null).filter(x => Math.abs(x.dv) > 1e-3).sort((a, b) => Math.abs(b.dv / b.T.amp) - Math.abs(a.dv / a.T.amp)).slice(0, 6)
     .map(x => `<span class="tag ${x.good ? 'ok' : 'bad'}">${esc(x.T.n.replace(/（.*）/, ''))} ${ksCeoTraitFmt(x)}</span>`).join(' ');
   return `<div class="field ceo-st"><span>社長（あなた）の経歴と能力</span><div class="presets ceo-bgs">${btns}</div>
-    <span class="small muted">${custom ? '能力を自由に決めます。高くするほど経営は楽になります（腕試しや、物語づくりに）。' : esc(KS_CEO_BG[bg].d)}</span>
+    <span class="small muted">${custom ? '能力と特殊能力を自由に決めます。高くするほど経営は楽になります（腕試しや、物語づくりに）。' : esc(KS_CEO_BG[bg].d)}</span>
     <details class="sh-det ceo-st-det"${custom ? ' open' : ''}><summary>12の能力${custom ? '（自分で決める）' : 'を見る'}・平均 <b class="num">${avg}</b></summary>${all}<table class="sh-al">${rows}</table></details>
+    ${custom ? `<details class="sh-det ceo-st-det" open><summary>特殊能力（自分で決める）・${tkSel.length}個</summary>${tkPickHtml(tkSel, 'kStCeoTk')}</details>` : ''}
     <div class="ceo-st-fx"><span class="small muted">経営への効き目（強く出るもの）</span><div>${fx || '<span class="small muted">どれもふつうです</span>'}</div></div></div>`;
 }
 function ksCeoStartApply(k) {
   if (typeof ksCeoSetup !== 'function') return;
-  if (k.ceoBg === 'custom' && k.ceoCu) ksCeoSetup({ ab: k.ceoCu, age: k.ceoAge || 52 });
+  if (k.ceoBg === 'custom' && k.ceoCu) ksCeoSetup({ ab: k.ceoCu, age: k.ceoAge || 52, toku: (k.ceoTk || []).slice() });
   else ksCeoSetup({ bg: KS_CEO_BG[k.ceoBg] ? k.ceoBg : 'ude' });
 }
 Object.assign(ACTIONS, {
@@ -51748,6 +52359,7 @@ Object.assign(ACTIONS, {
     render();
   },
   kStCeoCu: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; k.ceoCu[d.k] = clamp((k.ceoCu[d.k] || 50) + +d.d, 1, 99); render(); },
+  kStCeoTk: d => { ksStartStore(); const k = UI.start.k; k.ceoTk = tkToggle(k.ceoTk, d.v); render(); },
   kStCeoCuAll: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; for (const key of Object.keys(KS_CEO_AB)) k.ceoCu[key] = +d.v; render(); },
 });
 
@@ -52464,6 +53076,372 @@ ksCeoEvDef('y_doki_tenshoku', '同期の転職の相談', 'p', '同期の{p}か�
   ['背中を押す', '', 0, 'rel=p/4 out=転職', '', '{p}は新しい会社に移りました。いまも、ときどき飲みに行きます。'],
 ], { need: 'dokiB', once: true, cond: () => ksCeoPeople('doki').some(x => !x.ally && (x.seat === 'board' || x.seat === 'kanbu')) });
 
+/* ---- 34z_kaisha_ceo_ev3.js ---- */
+/* =========================================================
+ *  34z_kaisha_ceo_ev3.js : 社長の出来事（設備投資計画と、社外・社会との関わり）
+ *   ・設備投資：事業の責任者が計画を持ってくる／完成の日／稼働が上がらない（34c_kaisha_capex.js）
+ *   ・社会：被災地の支援・NPO・子ども食堂・環境団体・消費者団体・議会・国際会議・近隣の苦情・障がい者雇用・男性の育休・
+ *     インターンシップ・地域のバス・商店街・祭り・美術館・スポーツ・病院・外国人住民・食育・ESG・観光・防災・献血・
+ *     海外の視察団・密着取材・社員のSNS・人権の調査・ふるさと納税・政治献金・工場見学・感謝の手紙・取引先の百周年・業界団体・
+ *     市の記念事業・「いい会社」ランキング ほか
+ *   書き方は 34z_kaisha_ceo_ev.js の ksCeoEvDef と同じ
+ * ========================================================= */
+
+/* ===== 設備投資計画 ===== */
+function ksCxCandHi() { return typeof ksCapexCand === 'function' ? ksCapexCand().find(x => x.util >= 0.85) || null : null; }
+function ksCxDeal(f) { return G.board ? G.board.deals.find(d => d.kind === 'capex' && d.st === 'run' && f(d)) || null : null; }
+Object.assign(KS_CEO_EV, {
+  cx_soudan: { t: '設備投資の相談', only: 'pres', w: 1.4, cd: 10,
+    who: ctx => ({ kid: ctx.k }),
+    cond: () => !!ksCxCandHi(),
+    ctx: () => { const c = ksCxCandHi(); return { u: c.u.id, k: c.p.id, util: Math.round(c.util * 100) }; },
+    d: ctx => `社長、${ksUName(ksUnit(ctx.u))}の設備投資の計画を持ってきました。いまの稼働は${ctx.util}%。このままでは、注文を取りこぼします。取締役会にかけさせてください。`,
+    ch: [
+      { l: '取締役会にかけさせる', ok: { t: '{k}さんは、さっそく取締役会の資料を整え始めました。', motK: [['k', 4]], do: ctx => { const u = ksUnit(ctx.u), p = ksKanbuById(ctx.k); const it = u && p ? ksCapexPropose(u, p, { q: 0.03 }) : null; return it ? [`取締役会の議案「${it.t}」（${fmtYen(it.amt)}）`, null, true] : null; } } },
+      { l: '数字をもう一度、一緒に詰める', ck: { anal: 0.5, plan: 0.5 }, df: 46,
+        ok: { t: '前提の甘いところを二人で直し、手堅い計画になりました。', motK: [['k', 3]], xp: { anal: 0.5 }, do: ctx => { const u = ksUnit(ctx.u), p = ksKanbuById(ctx.k); const it = u && p ? ksCapexPropose(u, p, { q: 0.15 }) : null; return it ? [`取締役会の議案「${it.t}」（練り直した案）`, null, true] : null; } },
+        ng: { t: '話は細かい数字の言い合いになり、{k}さんは少し不満そうです。', motK: [['k', -3]], do: ctx => { const u = ksUnit(ctx.u), p = ksKanbuById(ctx.k); const it = u && p ? ksCapexPropose(u, p) : null; return it ? [`取締役会の議案「${it.t}」`, null, true] : null; } } },
+      { l: 'いまは見送る', ok: { t: '{k}さんは黙って引き下がりました。現場は、がっかりしているようです。', motK: [['k', -6]], es: -0.5 } },
+    ] },
+  cx_kansei: { t: '新しい設備の完成', w: 1.6, cd: 6,
+    cond: () => !!ksCxDeal(d => G.m >= d.m0 && G.m - d.m0 <= 2 && !d.cer),
+    ctx: () => { const d = ksCxDeal(x => G.m >= x.m0 && G.m - x.m0 <= 2 && !x.cer); d.cer = true; return { u: d.uid, dl: d.id, k: d.lead || '' }; },
+    d: ctx => `社長、${ksUName(ksUnit(ctx.u)) || '事業'}の新しい設備が完成しました。現場は、社長に一言いただきたいと言っています。`, who: 'genba',
+    ch: [
+      { l: '式典を開き、社員や取引先と祝う', ok: { t: 'テープカットのあと、現場の社員の顔が誇らしげでした。取引先も「頼もしい」と言ってくれました。', cost: ['fukuri', 0.0004, 20e4, 1500e4], esM: [1.5, 12, '新しい設備の完成'], rep: 2, dem: [1.01, 12, 'u'] } },
+      { l: '現場を回って、一人ずつねぎらう', ck: { trust: 0.6, lead: 0.4 }, df: 36,
+        ok: { t: '工事に関わった一人ひとりに声をかけました。「この会社は、見てくれている」。現場の空気が変わりました。', esM: [2, 12, '社長のねぎらい'], mot: 2 },
+        ng: { t: '声をかけて回りましたが、型どおりのあいさつに聞こえたようです。', esM: [0.5, 6, '社長のねぎらい'] } },
+      { l: '式典はせず、早く設備を埋めるよう営業を急がせる', ok: { t: '営業が動き出し、新しい設備に注文が入り始めました。', dem: [1.02, 6, 'u'], es: -0.5 } },
+    ] },
+  cx_teitai: { t: '新しい設備が埋まらない', w: 1.5, cd: 12,
+    cond: () => !!ksCxDeal(d => d.told && d.q < 0.75 && !d.fix),
+    ctx: () => { const d = ksCxDeal(x => x.told && x.q < 0.75 && !x.fix); return { u: d.uid, dl: d.id, pct: Math.round(d.q * 100) }; },
+    d: ctx => `社長、${ksUName(ksUnit(ctx.u)) || '事業'}の新しい設備の稼働が上がりません。見込みの${ctx.pct}%ほどです。`, who: 'keiri',
+    ch: [
+      { l: '営業と販促に、お金をかけて埋める', ok: { t: '販促が効き始め、少しずつ稼働が上がってきました。', cost: ['ads', 0.002, 50e4, 8000e4], dem: [1.04, 12, 'u'] } },
+      { l: '責任者と話し、手を打たせる', ck: { coach: 0.5, lead: 0.3, anal: 0.2 }, df: 46,
+        ok: { t: '新しい客先の開拓と、使い方の工夫で、稼働が戻ってきました。', do: ctx => { const d = G.board.deals.find(x => x.id === ctx.dl); if (!d) return null; d.q = Math.min(1.2, d.q + 0.25); d.fix = true; return ['設備投資の出来', 25, true, 'pct']; } },
+        ng: { t: '手は打ちましたが、効き目はまだ見えません。', do: ctx => { const d = G.board.deals.find(x => x.id === ctx.dl); if (d) d.fix = true; return null; } } },
+      { l: '時間が解決する。待つ', ok: { t: 'しばらく様子を見ます。', do: ctx => { const d = G.board.deals.find(x => x.id === ctx.dl); if (d) d.fix = true; return null; } } },
+    ] },
+});
+
+/* ===== 社外・社会との関わり ===== */
+ksCeoEvDef('s_hisaichi', '被災地への支援', 'somu', '社長、遠くの県で大きな水害がありました。取引先にも被害が出ています。何か支援ができないかと、社員から声が上がっています。', [
+  ['義援金を出し、社員のボランティアに休みを出す', '', 0, 'cost=misc/.0008/30/5000 esM=2/12/被災地への支援 rep=3', '', '社員たちは泥かきに汗を流し、取引先から深い感謝の手紙が届きました。'],
+  ['自社の商品やサービスを、現地に届ける', 'exec.6 plan.4', 44, 'cost=misc/.0006/20/3000 rep=5 dem=1.01/12/all', 'cost=misc/.0006/20/3000 rep=1', '届けた品が現地で役に立ち、ニュースでも紹介されました。', '段取りがうまくいかず、届くのが遅れました。'],
+  ['義援金だけにする', '', 0, 'cost=misc/.0003/10/1000 rep=1', '', '義援金を送りました。'],
+], { w: 0.8, cd: 36 });
+ksCeoEvDef('s_npo', 'NPOからの協働の提案', 'somu', '社長、地元のNPOから、若者の就労を支える取り組みを一緒にしないかと声がかかりました。', [
+  ['社員が講師になり、職場体験も受け入れる', 'coach.5 trust.5', 40, 'rep=3 esM=1/12/若者の就労支援 cost=fukuri/.0002/10/600', 'rep=1 fat=3', '職場体験に来た若者の何人かが、のちに入社しました。', '受け入れの段取りがうまくいかず、現場が戸惑いました。'],
+  ['寄付で応援する', '', 0, 'cost=misc/.0002/10/800 rep=1', '', 'NPOから、活動の報告が届きました。'],
+  ['今回は見送る', '', 0, '', '', '今回は見送りました。'],
+]);
+ksCeoEvDef('s_kodomo', '子ども食堂の支援', 'genba', '社長、近くの子ども食堂が、食材と人手が足りなくて困っているそうです。', [
+  ['食材を届け、社員の手伝いも出す', '', 0, 'cost=misc/.0002/10/500 esM=1.5/12/子ども食堂の手伝い rep=2', '', '手伝いに行った社員が、子どもたちに囲まれて笑っていました。'],
+  ['寄付だけする', '', 0, 'cost=misc/.0001/5/300 rep=1', '', '寄付は喜ばれました。'],
+], { w: 0.8 });
+ksCeoEvDef('s_kankyo', '環境団体からの抗議', 'out2', '社長、環境団体が、うちの事業所から出る排水やごみの量について、公開質問状を出してきました。', [
+  ['データを公開し、改善の計画を示す', 'anal.5 pres.5', 46, 'cost=repairs/.001/30/4000 rep=3 trust=2', 'cost=repairs/.001/30/4000 rep=-2', '団体も計画を評価し、地元の新聞にも好意的に取り上げられました。', '説明が足りず、「数字を隠している」と批判されました。'],
+  ['法令は守っていると答える', '', 0, 'rep=-2', '', '団体は納得せず、批判を続けています。'],
+], { cd: 36 });
+ksCeoEvDef('s_shohisha', '消費者団体からの質問状', 'out2', '社長、消費者団体から、商品の表示や価格についての質問状が届きました。', [
+  ['誠実に答え、表示を見直す', 'trust.5 anal.5', 40, 'cost=supplies/.0003/10/1500 rep=3', 'rep=-1', '回答が団体の会報に載り、「誠実な会社」と紹介されました。', '回答の一部が誤解を招き、問い合わせが増えました。'],
+  ['担当に回答させる', '', 0, 'rep=-1', '', '型どおりの回答になりました。'],
+], { need: 'b2c' });
+ksCeoEvDef('s_kumiai', '労働組合をつくる動き', 'somu', '社長、社員のあいだで、労働組合をつくろうという動きがあるようです。', [
+  ['話し合いの相手として歓迎する', 'trust.6 pres.4', 46, 'esM=2/24/労使の対話 trust=1', 'esM=0.5/12/労使の対話', '労使の協議の場ができ、社員の声が経営に届くようになりました。', '歓迎の言葉が、社員にはどこか上から目線に聞こえたようです。'],
+  ['組合がなくても話は聞くと伝える', '', 0, 'esM=-1/12/組合への消極的な態度', '', '組合づくりの動きは、くすぶったままです。'],
+], { only: 'pres', once: true, need: 'head20' });
+ksCeoEvDef('s_gikai', '議会での参考人', 'somu', '社長、県議会の委員会から、地域の産業について参考人として話してほしいと依頼がありました。', [
+  ['現場の実情を率直に話す', 'pres.5 anal.3 pol.2', 44, 'rep=4 trust=1', 'rep=1', '話は議事録に残り、地域の産業の支援策に生かされました。', '緊張して、言いたいことの半分も言えませんでした。'],
+  ['専務を代わりに出す', '', 0, 'rep=1', '', '専務が無難に話してきました。'],
+], { once: true, cond: () => G.ceoP.rep >= 50 });
+ksCeoEvDef('s_kokusai', '国際会議への招待', 'somu', '社長、海外で開かれる業界の国際会議で、日本の会社の代表として話してほしいという招待が来ました。', [
+  ['英語で、自分の言葉で話す', 'pres.6 nego.4', 52, 'rep=5 nbd=1.15/24 fat=8 cost=travel/.0005/30/1500', 'rep=1 fat=8 cost=travel/.0005/30/1500', '話のあと、海外の会社から提携の申し出がいくつも来ました。', '言葉の壁は厚く、思いは伝えきれませんでした。'],
+  ['今回は辞退する', '', 0, '', '', '今回は辞退しました。'],
+], { once: true, need: 'big', cond: () => G.ceoP.rep >= 55 });
+ksCeoEvDef('s_kinrin', '近隣からの苦情', 'genba', '社長、事業所の近くの住民から、夜の騒音とトラックの出入りについて苦情が来ています。', [
+  ['自ら住民の方々に会い、対策を約束する', 'trust.6 nego.4', 40, 'cost=repairs/.0005/20/2000 rep=2', 'cost=repairs/.0005/20/2000 rep=-1', '防音の工事と時間の見直しで、住民の方々も納得してくれました。', '話し合いはこじれ、地元の議員にも話が届きました。'],
+  ['担当に対応させる', '', 0, 'rep=-1', '', '苦情は、まだ続いています。'],
+]);
+ksCeoEvDef('s_shogai', '障がいのある人の雇用', 'somu', '社長、障がいのある人の雇用の割合が、法律の目安に届いていません。', [
+  ['仕事の切り出しから見直し、採用を増やす', 'plan.5 trust.5', 42, 'cost=recruit/.0004/20/1500 esM=1/12/多様な仲間 rep=2', 'cost=recruit/.0004/20/1500', '新しく入った人たちが、職場に欠かせない戦力になりました。', '受け入れの準備が追いつかず、定着に苦労しています。'],
+  ['納付金を払って、いまは見送る', '', 0, 'cost=misc/.0002/10/800 rep=-1', '', '納付金を払いました。'],
+], { need: 'head20', once: true });
+ksCeoEvDef('s_ikukyu', '男性社員の育休', 'somu', '社長、若手の男性社員から、子どもが生まれるので半年の育児休業を取りたいという申し出がありました。前例がありません。', [
+  ['社長自ら背中を押し、職場の段取りも整える', 'lead.5 trust.5', 38, 'esM=2/24/男性の育休 rep=2', 'esM=1/12/男性の育休 es=-0.5', '前例ができ、その後も育休を取る人が続きました。採用の面接でも話題になります。', '育休は取れましたが、職場の負担に不満の声も出ました。'],
+  ['本人と上司に任せる', '', 0, 'es=-0.5', '', '結局、本人は休みを短くしました。'],
+], { need: 'head20' });
+ksCeoEvDef('s_intern', 'インターンシップの受け入れ', 'somu', '社長、大学から、夏のインターンシップの受け入れを頼まれました。', [
+  ['本気の課題を出し、社長も講評する', 'coach.5 pres.5', 40, 'cost=recruit/.0002/10/600 rep=2 esM=0.5/6/若手の刺激', 'cost=recruit/.0002/10/600', '学生の出した案が、実際に商品の改良に使われました。翌年の応募が増えています。', '課題が難しすぎて、学生は消化不良のまま帰りました。'],
+  ['見学だけにする', '', 0, 'rep=1', '', '学生たちは、会社の中を見て帰りました。'],
+]);
+ksCeoEvDef('s_bus', '地域のバス路線の存続', 'somu', '社長、事業所の前を通るバス路線が、利用者が少なく廃止されそうです。社員の通勤にも使われています。', [
+  ['ほかの会社にも声をかけ、運行を支える', 'nego.5 pol.5', 46, 'cost=misc/.0004/20/1500 rep=3 esM=1/12/通勤の足を守った', 'cost=misc/.0002/10/800', '地域の会社が力を合わせ、路線は残りました。', '声をかけた会社は乗ってこず、支えきれませんでした。'],
+  ['社員の送迎バスを走らせる', '', 0, 'cost=fukuri/.0005/20/1500 esM=0.5/12/送迎バス', '', '社員の通勤は守れましたが、地域の路線は廃止されました。'],
+], { once: true });
+ksCeoEvDef('s_shotengai', '商店街の空き店舗', 'somu', '社長、駅前の商店街に空き店舗が増えています。商店街の会長から、何か店を出してくれないかと頼まれました。', [
+  ['小さなアンテナショップを出す', 'plan.5 pres.5', 44, 'cost=fees/.0006/30/2000 dem=1.01/12/b2c rep=3', 'cost=fees/.0006/30/2000 rep=1', '店はにぎわい、商店街の人の流れも少し戻りました。', '店は開いたものの、客足はいまひとつです。'],
+  ['今回は断る', '', 0, 'rep=-1', '', '商店街の会長は、残念そうでした。'],
+]);
+ksCeoEvDef('s_matsuri', '地元の祭り', 'somu', '社長、地元の夏祭りで、会社として山車を出してほしいと頼まれました。', [
+  ['社員と家族で山車を引く', '', 0, 'cost=fukuri/.0003/10/1000 esM=1.5/12/夏祭り rep=2', '', '社員の家族も一緒になって、汗だくで山車を引きました。'],
+  ['協賛金だけ出す', '', 0, 'cost=misc/.0001/5/300 rep=1', '', '協賛金を出しました。'],
+], { cd: 24 });
+ksCeoEvDef('s_bijutsu', '美術館からの寄贈の依頼', 'somu', '社長、市の美術館が、地元の画家の作品を買い取るための寄付を募っています。', [
+  ['寄付して、社員向けの鑑賞会も開く', '', 0, 'cost=misc/.0006/20/3000 rep=3 esM=0.5/12/文化への支援', '', '鑑賞会には社員の家族も集まり、思いがけず好評でした。'],
+  ['今回は見送る', '', 0, '', '', '今回は見送りました。'],
+], { once: true });
+ksCeoEvDef('s_kanmuri', 'スポーツ大会の冠スポンサー', 'somu', '社長、県の高校スポーツ大会の、冠スポンサーにならないかという話です。', [
+  ['なる', '', 0, 'cost=ads/.002/50/6000 rep=4 dem=1.01/24/b2c', '', '大会の名前に社名が入り、地元での知名度が一気に上がりました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { once: true, need: 'big' });
+ksCeoEvDef('s_athlete', '社員がオリンピックの候補に', 'genba', '社長、現場で働く社員が、陸上の日本代表の候補に選ばれました。練習の時間がもっと欲しいそうです。', [
+  ['勤務を半分にして、全面的に応援する', '', 0, 'cost=salary/.0002/10/600 esM=2/24/社員の挑戦を応援 rep=3', '', '社員みんなで応援に行き、会社が一つになりました。'],
+  ['いまの勤務のままで、できる範囲で', '', 0, 'es=-0.5', '', '本人は、少し寂しそうでした。'],
+], { once: true, need: 'head20' });
+ksCeoEvDef('s_byoin', '病院への寄付の依頼', 'somu', '社長、地域の中核病院が、新しい医療機器を入れるための寄付を募っています。', [
+  ['寄付する', '', 0, 'cost=misc/.0005/20/3000 rep=3', '', '病院の玄関に、寄付した会社の名前が掲げられました。'],
+  ['今回は見送る', '', 0, '', '', '今回は見送りました。'],
+], { once: true });
+ksCeoEvDef('s_kyosei', '外国人住民との共生', 'somu', '社長、町に外国から来た住民が増えています。市から、日本語教室の場所と講師を貸してほしいと頼まれました。', [
+  ['会議室を開放し、社員も講師になる', 'coach.5 trust.5', 38, 'rep=3 esM=0.5/12/地域への貢献', 'rep=1', '教室に通った人の何人かが、のちに会社で働き始めました。', '講師の都合がつかず、教室は休みがちになりました。'],
+  ['場所だけ貸す', '', 0, 'rep=1', '', '会議室を貸しました。'],
+]);
+ksCeoEvDef('s_shokuiku', '食育の出前授業', 'genba', '社長、小学校から、食べ物の大切さを話す出前授業を頼まれました。', [
+  ['商品づくりの話をしに、社長も行く', 'pres.6 trust.4', 34, 'rep=3 dem=1.005/12/b2c', 'rep=1', '子どもたちの感想文が、会社の玄関に飾られています。', '話が難しく、子どもたちはきょとんとしていました。'],
+  ['若手の社員に任せる', '', 0, 'rep=1 esM=0.5/6/若手の活躍', '', '若手が生き生きと授業をしてきました。'],
+], { need: 'b2c' });
+ksCeoEvDef('s_esg', 'ESGの評価機関の調査', 'out1', '社長、投資家向けのESG（環境・社会・ガバナンス）の評価機関から、調査票が届きました。点数は株価にも響きます。', [
+  ['担当をつけて、取り組みを整理して答える', 'anal.5 plan.5', 46, 'cost=fees/.0004/30/2000 rep=3 trust=2', 'cost=fees/.0004/30/2000', '評価が上がり、海外の投資家からの問い合わせが増えました。', '答えはしましたが、評価は平凡でした。'],
+  ['最低限だけ答える', '', 0, 'rep=-1', '', '評価は低めになりました。'],
+], { need: 'listed' });
+ksCeoEvDef('s_kanko', '観光協会からの協力依頼', 'somu', '社長、観光協会から、会社の施設や工場を観光客に見せる「産業観光」に協力してほしいと頼まれました。', [
+  ['見学のコースをつくり、受け入れる', 'plan.5 pres.5', 42, 'cost=fees/.0004/20/1500 rep=3 dem=1.01/12/all', 'cost=fees/.0004/20/1500 fat=3', '見学に来た人がお客さまになり、評判が広がりました。', '受け入れの手間がかかり、現場は少し疲れています。'],
+  ['今回は見送る', '', 0, '', '', '今回は見送りました。'],
+], { once: true });
+ksCeoEvDef('s_bousai', '地域の防災訓練', 'somu', '社長、町内会から、会社の敷地を地域の避難場所にしたいという相談がありました。', [
+  ['受け入れ、備蓄も用意する', '', 0, 'cost=supplies/.0004/20/1500 rep=3 trust=1', '', '防災訓練には、社員と住民がいっしょに参加しました。'],
+  ['今回は断る', '', 0, 'rep=-1', '', '町内会は、別の場所を探すことになりました。'],
+], { once: true });
+ksCeoEvDef('s_kenketsu', '献血への協力', 'somu', '社長、献血の車を会社に呼んで、社員に協力を呼びかけてはどうかという話です。', [
+  ['社長が真っ先に献血する', '', 0, 'rep=1 esM=0.5/6/社長が先頭に', '', '社長の姿を見て、たくさんの社員が並びました。'],
+  ['希望者だけにする', '', 0, '', '', '何人かの社員が協力しました。'],
+], { w: 0.6, cd: 36 });
+ksCeoEvDef('s_shisatsu', '海外の視察団の受け入れ', 'somu', '社長、アジアの国の経済団体が、日本の会社の経営を学ぶ視察に来たいそうです。', [
+  ['自ら案内し、経営の考えを語る', 'pres.5 nego.5', 44, 'rep=3 nbd=1.1/24 fat=4', 'fat=4', '視察団の会社と、取引の話が始まりました。', '通訳を介した話はかみ合わず、盛り上がりませんでした。'],
+  ['担当に任せる', '', 0, 'rep=1', '', '視察団は満足して帰りました。'],
+]);
+ksCeoEvDef('s_mitchaku', 'ドキュメンタリーの密着取材', 'somu', '社長、テレビのドキュメンタリー番組が、社長に一か月密着したいと言っています。', [
+  ['ありのままを見せる', 'pres.5 trust.5', 46, 'rep=6 esM=1/12/会社がテレビに', 'rep=-3', '放送のあと、会社の名前で検索する人が急に増えました。採用の応募も倍になりました。', '社長の厳しい一面ばかりが切り取られ、批判の声も出ました。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+], { once: true, cond: () => G.ceoP.rep >= 55 });
+ksCeoEvDef('s_sns', '社員のSNSでの不適切な投稿', 'out2', '社長、社員がSNSに、お客さまを笑いものにする投稿をして、炎上しています。', [
+  ['すぐに会社としておわびし、研修を見直す', 'guts.5 pres.5', 40, 'rep=-1 cost=fees/.0003/10/1000', 'rep=-4 dem=0.98/3/b2c', '素早いおわびで、騒ぎは数日で収まりました。', 'おわびが遅れ、批判が会社全体に広がりました。'],
+  ['個人の投稿だとして、静観する', '', 0, 'rep=-3 dem=0.99/3/b2c', '', '騒ぎはしばらく続きました。'],
+], { need: 'head20' });
+ksCeoEvDef('s_jinken', '仕入先の人権の調査', 'out2', '社長、大口の取引先から、仕入先の工場で無理な働かせ方がないか調べてほしいと求められました。', [
+  ['仕入先を回って調べ、改善を求める', 'anal.5 nego.5', 46, 'cost=fees/.0005/20/2000 rep=2 dem=1.01/24/b2b', 'cost=fees/.0005/20/2000', '報告書が取引先に評価され、取引が広がりました。', '調べきれないところが残り、取引先は不満そうです。'],
+  ['仕入先の誓約書だけ集める', '', 0, 'dem=0.995/12/b2b', '', '取引先は「形だけだ」と感じたようです。'],
+], { need: 'b2b' });
+ksCeoEvDef('s_furusato', 'ふるさと納税の返礼品', 'somu', '社長、市から、うちの商品をふるさと納税の返礼品にしないかと声がかかりました。', [
+  ['返礼品にして、町の名前と一緒に売り出す', 'plan.6 pres.4', 40, 'dem=1.02/12/b2c rep=2', 'dem=1.005/12/b2c', '全国から注文が入り、町と会社の名前が知られました。', '注文はいまひとつでした。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { need: 'b2c', once: true });
+ksCeoEvDef('s_kenkin', '政治献金の依頼', 'out2', '社長、地元の政治家の事務所から、パーティー券を買ってほしいという依頼が来ました。', [
+  ['特定の政治家には肩入れしないと、ていねいに断る', '', 0, 'trust=2', '', '社外取締役は、うなずいていました。'],
+  ['付き合いだと割り切って買う', '', 0, 'cost=misc/.0001/10/300 trust=-2', '', '社外取締役は、渋い顔をしています。'],
+], { cd: 48 });
+ksCeoEvDef('s_kengaku', '小学生の工場見学', 'genba', '社長、小学校の社会科見学で、子どもたちが会社に来たいそうです。', [
+  ['社長も出迎え、質問に答える', 'pres.5 trust.5', 30, 'rep=2 esM=1/6/子どもたちの見学', 'rep=1', '「大きくなったら、ここで働きたい」という手紙が届きました。', '子どもたちの鋭い質問に、たじたじになりました。'],
+  ['現場に任せる', '', 0, 'rep=1', '', '子どもたちは、楽しそうに帰っていきました。'],
+]);
+ksCeoEvDef('s_tegami', 'お客さまからの感謝の手紙', 'genba', '社長、お客さまから、ある社員の対応に救われたという感謝の手紙が届きました。', [
+  ['全社に紹介し、本人を表彰する', '', 0, 'esM=1.5/12/お客さまの感謝', '', '表彰された社員は照れながら、「当たり前のことをしただけです」と話しました。'],
+  ['本人にだけ伝える', '', 0, 'es=0.3', '', '本人は、うれしそうでした。'],
+], { w: 0.8 });
+ksCeoEvDef('s_hyakushunen', '取引先の創業百周年', 'banto', '社長、長年の取引先が創業百周年を迎え、記念の式典に招かれました。お祝いのあいさつを頼まれています。', [
+  ['心のこもったあいさつをする', 'pres.6 trust.4', 38, 'dem=1.02/12/b2b rep=1', 'rep=0', 'あいさつが評判になり、取引先の会長から直々にお礼の電話がありました。', 'あいさつは無難に終わりました。'],
+  ['祝いの品を贈る', '', 0, 'cost=misc/.0001/10/300 dem=1.005/12/b2b', '', '品物は喜ばれました。'],
+], { need: 'b2b', once: true });
+ksCeoEvDef('s_dantai', '業界団体の役員に推される', 'banto', '社長、業界団体から、理事になってほしいという話が来ました。', [
+  ['引き受けて、業界の課題に取り組む', 'pol.5 pres.5', 44, 'rep=3 nbd=1.1/24 fat=4', 'fat=4', '業界の課題をまとめ、国への要望につなげました。', '会議が多く、本業の時間が削られました。'],
+  ['断る', '', 0, '', '', '本業に専念することにしました。'],
+], { only: 'pres', once: true });
+ksCeoEvDef('s_shisei', '市の記念事業', 'somu', '社長、市制百周年の記念事業に、地元の会社として何か協力してほしいと頼まれました。', [
+  ['記念の公園づくりに寄付する', '', 0, 'cost=misc/.0008/30/4000 rep=4', '', '公園の記念碑に、社名が刻まれました。'],
+  ['社員の手づくりの催しを出す', 'plan.5 lead.5', 40, 'cost=fukuri/.0003/10/1000 rep=3 esM=1/12/市の記念事業', 'fat=3', '催しは大にぎわいで、社員の一体感も高まりました。', '準備が間に合わず、小さな催しになりました。'],
+], { once: true });
+ksCeoEvDef('s_ranking', '「いい会社」ランキング', 'somu', '社長、経済誌の「働きたい会社」ランキングの取材が来ています。', [
+  ['社員の声をそのまま見せる', 'trust.6 pres.4', 46, 'rep=4 esM=1/12/いい会社に選ばれた', 'rep=-1', 'ランキングの上位に入り、採用の応募が増えました。', '社員の不満の声も載り、少し順位が下がりました。'],
+  ['広報に任せる', '', 0, 'rep=1', '', '無難な記事になりました。'],
+], { need: 'head20' });
+ksCeoEvDef('s_kifukouza', '高校生のビジネスコンテスト', 'somu', '社長、高校生のビジネスコンテストの審査員を頼まれました。', [
+  ['引き受けて、本気で講評する', 'anal.5 coach.5', 38, 'rep=2 nbd=1.05/12', 'rep=1', '優勝した高校生の案を、実際に商品にすることになりました。', '講評が厳しすぎて、会場が静まり返りました。'],
+  ['断る', '', 0, '', '', '今回は断りました。'],
+]);
+ksCeoEvDef('s_sports_shain', '社内のスポーツ大会', 'genba', '社長、社員から、部署をこえた運動会をやりたいという声が上がっています。', [
+  ['会社で費用を出し、社長も走る', '', 0, 'cost=fukuri/.0003/10/1200 esM=1.5/12/社内運動会 fat=3', '', '社長がリレーで転んで、会場が大笑いになりました。部署の壁が、少し低くなりました。'],
+  ['有志に任せる', '', 0, 'es=0.3', '', '有志の運動会が開かれました。'],
+], { need: 'head20', cd: 36 });
+ksCeoEvDef('s_shogakukin', '社員の子どもへの奨学金', 'somu', '社長、社員の子どもの進学を応援する奨学金の制度をつくってはどうかという提案です。', [
+  ['制度をつくる', '', 0, 'cost=fukuri/.0004/20/2000 esM=1.5/36/社員の子どもへの奨学金', '', '最初の奨学生が、お礼のあいさつに来ました。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { once: true, need: 'head20' });
+ksCeoEvDef('s_carbon', '地域の森を守る活動', 'somu', '社長、山の荒れた森を、会社で手入れして守ってはどうかという話です。', [
+  ['森を借り、社員の植樹の日を設ける', '', 0, 'cost=misc/.0004/20/1500 rep=3 esM=1/12/森の手入れ', '', '社員が家族と植えた苗木が、少しずつ育っています。'],
+  ['見送る', '', 0, '', '', '今回は見送りました。'],
+], { once: true });
+ksCeoEvDef('s_shohin_recall', '他社の不祥事の飛び火', 'out2', '社長、同じ業界の会社で大きな不祥事が起き、業界全体に厳しい目が向けられています。', [
+  ['自社の点検結果を、先回りして公表する', 'anal.5 guts.5', 44, 'cost=fees/.0004/20/1500 rep=3', 'cost=fees/.0004/20/1500 rep=-1', '「この会社は大丈夫だ」と、かえって信頼が高まりました。', '公表した中身に小さな不備が見つかり、記事になりました。'],
+  ['静かに様子を見る', '', 0, 'dem=0.99/6/all', '', '業界への逆風は、しばらく続きました。'],
+]);
+
+/* ---- 34z_kaisha_ceo_toku.js ---- */
+/* =========================================================
+ *  34z_kaisha_ceo_toku.js : 社長・会長の特殊能力（データと仕組みは 34t_tokuno.js）
+ *   ・社長の出来事の判定に上乗せ。うまくいくと、使った能力の経験がたまる
+ *   ・社長の時間（動き方）でも経験がたまる。疲れの限界近くまで働くと体力の経験
+ *   ・効き目：経営への効き目（34x_kaisha_ceo_trait.js の tk）、疲れ（ksCeoFatNext）、能力の伸び、
+ *     悪い結果の痛手（信任・評判・満足度・関係）、関係の伸び、出来事でかかる費用
+ *   ・S の特別な出来事（tkS_〜）。出世モードから引き継いだ特能は、そのまま効く
+ * ========================================================= */
+
+function ksCeoTk() { const P = G.ceoP; if (!P) return null; if (!P.toku) P.toku = tkNew(); return tkFix(P.toku); }
+/* 新しく身につけたとき：知らせと、画面のお祝い */
+function ksCeoTkGot(ids, modal) {
+  if (!ids || !ids.length) return [];
+  for (const id of ids) { const t = TK_BY[id]; if (t) ksNews(`特殊能力「${t.n}」（${TK_RANK[t.r]}）を身につけました`, 'good'); }
+  if (modal) (G.pendingModals = G.pendingModals || []).push({ type: 'tkGet', ids: ids.slice() });
+  return ids;
+}
+function ksCeoTkState(T) { const P = G.ceoP; T.age = ksCeoAge(); T.ceo = { years: Math.floor((G.m - P.m0) / 12), rep: Math.round(P.rep) }; }
+
+/* 判定の上乗せ */
+if (typeof ksCeoCheckOf === 'function') {
+  const ksCeoCheckOfTk0 = ksCeoCheckOf;
+  ksCeoCheckOf = function (ch) {
+    const C = ksCeoCheckOfTk0(ch);
+    if (!C || !G.ceoP || !G.ceoP.toku) return C;
+    const b = tkCkBonus(ksCeoTk(), ch.ck);
+    if (b) { C.val += b; C.p = clamp(0.5 + (C.val - C.df) / 28, 0.06, 0.95); C.tk = b; }
+    return C;
+  };
+}
+/* 結果を当てはめる前に：悪い結果の痛手（信任・評判・満足度・関係・やる気）、関係の伸び、出来事の費用 */
+if (typeof ksCeoFx === 'function') {
+  const ksCeoFxTk0 = ksCeoFx;
+  ksCeoFx = function (fx, ctx) {
+    const T = G.ceoP && G.ceoP.toku;
+    if (!fx || !T || !T.have.length) return ksCeoFxTk0(fx, ctx);
+    const pen = tkMul(T, 'pen'), up = tkMul(T, 'relUp'), cf = tkMul(T, 'costF');
+    const f = Object.assign({}, fx);
+    for (const k of ['trust', 'rep', 'es', 'mot', 'bank', 'sScore']) if (typeof f[k] === 'number' && f[k] < 0) f[k] *= pen;
+    if (typeof f.sRel === 'number') f.sRel *= f.sRel < 0 ? pen : up;
+    if (f.esM && f.esM[0] < 0) f.esM = [f.esM[0] * pen, f.esM[1], f.esM[2]];
+    if (f.rel) f.rel = f.rel.map(([w, v]) => [w, v * (v < 0 ? pen : up)]);
+    if (f.motK) f.motK = f.motK.map(([w, v]) => [w, v < 0 ? v * pen : v]);
+    if (f.cost && cf !== 1) { const c = f.cost.slice(); c[4] = (c[4] || 1) * cf; f.cost = c; }
+    return ksCeoFxTk0(f, ctx);
+  };
+}
+/* 出来事の結果：能力の伸び（倍）・経験・身につくもの */
+if (typeof ksCeoEvChoose === 'function') {
+  const ksCeoEvChooseTk0 = ksCeoEvChoose;
+  ksCeoEvChoose = function (i) {
+    const P = G.ceoP, pend = P && P.ev.pend;
+    if (!pend) return ksCeoEvChooseTk0(i);
+    const E = KS_CEO_EV[pend.id], ch = E && E.ch[i];
+    const C = ch ? ksCeoCheckOf(ch) : null;
+    const ab0 = Object.assign({}, P.ab);
+    const res = ksCeoEvChooseTk0(i);
+    if (!res) return res;
+    const T = ksCeoTk();
+    const xp = tkMul(T, 'xp');
+    if (xp !== 1) for (const k of Object.keys(P.ab)) { const d = P.ab[k] - ab0[k]; if (d > 0) P.ab[k] = clamp(P.ab[k] + d * (xp - 1), 1, 99); }
+    if (C && ch.ck) {
+      tkAfterCheck(T, ch.ck, res.out === 'ok', C.p);
+      if (res.out === 'ok' && /海外/.test(E.t + (typeof E.d === 'string' ? E.d : ''))) T.act.intl = (T.act.intl || 0) + 1;
+    }
+    ksCeoTkState(T);
+    const got = ksCeoTkGot(tkCheck(T, P.ab, G.m), false);
+    for (const id of got) { const t = TK_BY[id]; res.changes.push([`特殊能力「${t.n}」（${TK_RANK[t.r]}）`, null, true]); }
+    return res;
+  };
+}
+/* 毎月：社長の時間の経験・体力の経験・身につくもの */
+if (typeof ksCeoMonth === 'function') {
+  const KS_TK_ACT = { genba: 'team', gaibu: 'net', desk: 'study' };
+  const ksCeoMonthTk0 = ksCeoMonth;
+  ksCeoMonth = function () {
+    const on = ksCeoOn() && G.ceoP;
+    const P = on ? G.ceoP : null;
+    const working = P && P.sickM !== G.m;
+    const plan = P ? P.plan.slice() : [];
+    const ab0 = P ? Object.assign({}, P.ab) : null;
+    ksCeoMonthTk0();
+    if (!P || !G.ceoP) return;
+    const T = ksCeoTk();
+    const xp = tkMul(T, 'xp');
+    if (xp !== 1) for (const k of Object.keys(P.ab)) { const d = P.ab[k] - ab0[k]; if (d > 0) P.ab[k] = clamp(P.ab[k] + d * (xp - 1), 1, 99); }
+    if (working) for (const a of plan) {
+      const A = KS_CEO_ACT[a];
+      if (!A) continue;
+      const ks = Object.keys(A.w).sort((x, y) => A.w[y] - A.w[x]);
+      if (ks[0]) tkCnt(T, ks[0], 0.25);
+      if (ks[1]) tkCnt(T, ks[1], 0.1);
+      if (KS_TK_ACT[a]) T.act[KS_TK_ACT[a]] = Math.round(((T.act[KS_TK_ACT[a]] || 0) + 1 / 3) * 100) / 100;
+    }
+    if (P.fat >= 70 || P.sickM === G.m + 1) tkCnt(T, 'stam', 0.35);
+    ksCeoTkState(T);
+    ksCeoTkGot(tkCheck(T, P.ab, G.m), true);
+  };
+}
+/* 出世モードから引き継ぐ */
+if (typeof ksCeoAdopt === 'function') {
+  const ksCeoAdoptTk0 = ksCeoAdopt;
+  ksCeoAdopt = function (c) {
+    const P = ksCeoAdoptTk0(c);
+    if (P) { P.toku = tkFix(c && c.toku ? JSON.parse(JSON.stringify(c.toku)) : tkNew()); ksCeoTkState(P.toku); }
+    return P;
+  };
+}
+/* 就任のときに決める（カスタム）：o.toku */
+if (typeof ksCeoSetup === 'function') {
+  const ksCeoSetupTk0 = ksCeoSetup;
+  ksCeoSetup = function (o = {}) {
+    const P = ksCeoSetupTk0(o);
+    if (P) { const T = ksCeoTk(); if (Array.isArray(o.toku)) { tkSet(T, o.toku, G.m); T.ban = []; } ksCeoTkState(T); }
+    return P;
+  };
+}
+/* 遊んでいる途中の編集（能力と特殊能力）。ab：能力、ids：持つ特能 */
+function ksCeoTkEdit(ab, ids) {
+  const P = G.ceoP;
+  if (!P) return { ok: false, why: '社長がいません' };
+  if (ab) for (const k of Object.keys(KS_CEO_AB)) if (isFinite(ab[k])) P.ab[k] = clamp(Math.round(+ab[k]), 1, 99);
+  if (ids) tkSet(ksCeoTk(), ids, G.m);
+  P.edited = true;
+  return { ok: true };
+}
+
+/* S の特別な出来事（社長・会長のとき。条件がそろうと起きやすい） */
+for (const t of TK_LIST.filter(x => x.r === 3)) {
+  const S = tkSText(t.id);
+  if (!S) continue;
+  const ck = t.line ? { [t.line]: 1 } : t.id === 'kami' ? { plan: 0.4, pres: 0.3, lead: 0.3 } : { guts: 0.5, pres: 0.5 };
+  KS_CEO_EV[`tkS_${t.id}`] = {
+    t: S.t, who: 'banto', w: 6, cd: 18, d: `社長、${S.d}`,
+    cond: () => !!G.ceoP && tkSReady(ksCeoTk(), G.ceoP.ab).includes(t.id),
+    ch: [
+      { l: S.l, ck, df: 80, ok: { t: S.ok, rep: 4, trust: 2, do: () => (tkGive(ksCeoTk(), t.id, G.m, '特別な出来事で') ? (ksCeoTkGot([t.id], false), [`特殊能力「${t.n}」（S）`, null, true]) : null) }, ng: { t: S.ng, rep: 1 } },
+      { l: '今はまだ、そのときではない', ok: { t: '機会を見送りました。条件がそろっていれば、またいつか巡ってきます。' } },
+    ],
+  };
+}
+
 /* ---- 35_shusse_data.js ---- */
 /* =========================================================
  *  35_shusse_data.js : 出世モード（入社から社長へ）のデータ
@@ -52989,8 +53967,10 @@ function shResolve(idx) {
 /* いまの動き方で進めたときの、次の四半期の疲れ */
 function shFatNext() {
   const fat = sum(G.slots, s => (SH_ACT[String(s).split(':')[0]] || SH_ACT.work).fat);
-  return clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) : fat) - 9, 0, 100);
+  return clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) * shTkFat() : fat) - 9, 0, 100);
 }
+/* 特殊能力（体力の系統）による疲れのたまり方 */
+function shTkFat() { return typeof tkMul === 'function' && G.toku ? tkMul(G.toku, 'fat') : 1; }
 function shActsAvail() { return Object.keys(SH_ACT).filter(k => (!SH_ACT[k].min || G.rank >= SH_ACT[k].min) && (!SH_ACT[k].fac || G.fac.mine)); }
 function shSlotOk(s) { const [a, k] = String(s).split(':'); return shActsAvail().includes(a) && (a !== 'study' || !!SH_AB[k]); }
 function shAdvance() {
@@ -53030,7 +54010,7 @@ function shAdvance() {
   const age = shAge();
   if (age >= 45) G.ab.stam = Math.max(10, G.ab.stam - (age >= 55 ? 0.4 : 0.25));
   // 疲れ・関係の自然な動き
-  G.fatigue = clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) : fat) - 9, 0, 100);
+  G.fatigue = clamp(G.fatigue + (fat > 0 ? fat * (1.25 - G.ab.stam / 200) * shTkFat() : fat) - 9, 0, 100);
   if (G.rel.cli > 40) G.rel.cli -= 1; // 取引先は、顔を出さないと少しずつ遠のく
   // 役員の覚え：手入れをしないと薄れる。職位が上がるほど、名前は知られている（下限）
   { const floor = (G.org === 'sub' ? 6 : 10) + G.rank * (G.org === 'sub' ? 2.5 : 3.5); G.rel.top = clamp(G.rel.top > floor ? G.rel.top - (G.away ? 1.6 : 0.8) : G.rel.top + 0.5, 0, 100); }
@@ -53159,7 +54139,7 @@ function shSuccession(rep) {
   if (G.org !== 'parent' || G.m < G.pres.m0 + G.pres.term) return;
   const can = G.rank >= 9 || (G.rank === 8 && G.ach.length >= 9 && shSupport() >= 72);
   const rv = shTopRival();
-  const rivalScore = rv.rank >= 9 ? 57 + rv.rank * 1.5 + rand() * 16 - (rv.ally ? 4 : 0) : 64 + rand() * 14;
+  const rivalScore = rv.rank >= 9 ? 59.8 + rv.rank * 1.5 + rand() * 16 - (rv.ally ? 4 : 0) : 66.8 + rand() * 14; // 特殊能力のぶん、相手も手ごわい
   let mine = null;
   if (can) {
     const abil = (G.ab.lead + G.ab.guts + G.ab.plan + G.ab.pol) / 4;
@@ -54071,6 +55051,158 @@ for (const [id, f] of Object.entries({ faction: 4, mentor: 3, dinner: 3, facask:
   if (e) e.w = (e.w || 1) * f;
 }
 
+/* ---- 35f_shusse_toku.js ---- */
+/* =========================================================
+ *  35f_shusse_toku.js : 出世モード（会社員）の特殊能力（データと仕組みは 34t_tokuno.js）
+ *   ・判定に上乗せ（shCheckOf）。うまくいくと、使った能力の経験がたまる
+ *   ・四半期の動き方でも経験がたまる（仕事・自己研鑽・付き合い・取引先・部下・派閥）。疲れの限界まで働くと体力の経験
+ *   ・効き目：成果（res）・推薦（sup）・能力の伸び（xp）・疲れ（fat）・関係の伸び（relUp/relK）・悪い結果の痛手（pen）
+ *   ・S の特別な出来事（tkS_〜）。社長になると、会社経営モードに持ち越す
+ * ========================================================= */
+
+/* 会社員のときの、S より下の特能の判定の効き目（会社員の出来事は多いので、控えめにする） */
+const SH_TK_LOW = 0.5;
+function shTk() { if (!G.toku) G.toku = tkNew(); return tkFix(G.toku); }
+/* 新しく身につけたとき：経歴に残す */
+function shTkGot(ids) {
+  for (const id of ids) { const t = TK_BY[id]; if (t) shHist(`特殊能力「${t.n}」（${TK_RANK[t.r]}）を身につける`, 'ach'); }
+  return ids;
+}
+function shTkCheck() { const T = shTk(); T.age = shAge(); return shTkGot(tkCheck(T, G.ab, G.m)); }
+
+/* 判定の上乗せ */
+{
+  const shCheckOfTk0 = shCheckOf;
+  shCheckOf = function (ch, ev) {
+    const C = shCheckOfTk0(ch, ev);
+    if (!C || !G.toku) return C;
+    const b = tkCkBonus(shTk(), ch.ck, SH_TK_LOW);
+    if (b) { C.val += b; C.p = clamp(0.5 + (C.val - C.df) / 26, 0.03, 0.97); C.tk = b; }
+    return C;
+  };
+}
+/* 出来事の結果：経験・見込みの低い勝負・失敗を数え、身につくものを調べる */
+{
+  const shResolveTk0 = shResolve;
+  shResolve = function (idx) {
+    const P = G.pend;
+    const ev = P ? shEvent(P.id) : null, ch = ev ? ev.ch[idx] : null;
+    const C = ch ? shCheckOf(ch, ev) : null;
+    const R = shResolveTk0(idx);
+    if (R && C) {
+      const T = shTk();
+      tkAfterCheck(T, ch.ck, R.out === 'ok' || R.out === 'gr', C.p);
+    }
+    if (R) R.toku = (R.toku || []).concat(shTkCheck());
+    return R;
+  };
+}
+/* 結果を当てはめる前に：悪い結果の痛手・関係の伸び・能力の伸び・疲れ */
+{
+  const shApplyFxTk0 = shApplyFx;
+  shApplyFx = function (fx, amp, ctx) {
+    if (!fx || !G.toku || !G.toku.have.length) return shApplyFxTk0(fx, amp, ctx);
+    const T = shTk(), pen = tkMul(T, 'pen'), xp = tkMul(T, 'xp'), fat = tkMul(T, 'fat');
+    const f = {};
+    for (const [k, v] of Object.entries(fx)) {
+      if (k === 'xp') { f.xp = Object.fromEntries(Object.entries(v).map(([a, x]) => [a, x * xp])); continue; }
+      if (typeof v !== 'number') { f[k] = v; continue; }
+      const good = (v > 0) === (k !== 'fat');
+      let w = v;
+      if (k === 'fat' && v > 0) w *= fat;
+      if (!good) w *= pen;
+      else if (['boss', 'peers', 'team', 'cli', 'top'].includes(k)) w *= tkRelF(T, k);
+      f[k] = w;
+    }
+    return shApplyFxTk0(f, amp, ctx);
+  };
+}
+/* 特別な結果：S を身につける（do:tkS:id）・海外の経験 */
+{
+  const shSpecialTk0 = shSpecial;
+  shSpecial = function (key, ctx) {
+    if (String(key).startsWith('tkS:')) { const id = key.slice(4); if (tkGive(shTk(), id, G.m, '特別な出来事で')) shTkGot([id]); return; }
+    if (key === 'away') { const ev = G.pend ? shEvent(G.pend.id) : null; if (ev && /海外/.test(ev.t + ev.d)) { const T = shTk(); T.act.intl = (T.act.intl || 0) + 1; } }
+    return shSpecialTk0(key, ctx);
+  };
+}
+/* 今期の成果・推薦 */
+{
+  const shExpectTk0 = shExpect;
+  shExpect = function () {
+    const r = shExpectTk0();
+    const b = G.toku ? tkSum(shTk(), 'res') : 0;
+    if (b) { r.parts.push(['特殊能力', b]); r.total += b; }
+    return r;
+  };
+  const shSupportPartsTk0 = shSupportParts;
+  shSupportParts = function () {
+    const p = shSupportPartsTk0();
+    const b = G.toku ? tkSum(shTk(), 'sup') : 0;
+    if (b) p.push(['特殊能力', b]);
+    return p;
+  };
+}
+/* 四半期：動き方の経験・能力の伸び（倍）・体力の経験・身につくもの */
+{
+  const SH_TK_ACT = { net: [['pol', 0.25], ['trust', 0.1]], client: [['nego', 0.25], ['pres', 0.1]], team: [['coach', 0.25], ['lead', 0.1]], fac: [['pol', 0.25]] };
+  const shAdvanceTk0 = shAdvance;
+  shAdvance = function () {
+    if (G.over || G.pend) return shAdvanceTk0();
+    const T = shTk();
+    const slots = G.slots.slice();
+    const W = G.rank >= 8 ? SH_EXEC_W : SH_DEPT[G.dept].w;
+    const ab0 = Object.assign({}, G.ab);
+    const rep = shAdvanceTk0();
+    if (!rep) return rep;
+    // 能力の伸び（勉強家・大器晩成）
+    const xp = tkMul(T, 'xp');
+    if (xp !== 1) for (const k of Object.keys(G.ab)) { const d = G.ab[k] - ab0[k]; if (d > 0) { G.ab[k] = clamp(G.ab[k] + d * (xp - 1), 1, 99); rep.gains[k] = G.ab[k] - ab0[k]; } }
+    // 動き方の経験
+    for (const s of slots) {
+      const [a, k] = String(s).split(':');
+      if (a === 'work') { const top = Object.keys(W).sort((x, y) => W[y] - W[x])[0]; tkCnt(T, top, 0.2); }
+      else if (a === 'study' && k) { tkCnt(T, k, 0.35); T.act.study = (T.act.study || 0) + 1; }
+      else if (SH_TK_ACT[a]) for (const [x, v] of SH_TK_ACT[a]) tkCnt(T, x, v);
+      if (a === 'team') T.act.team = (T.act.team || 0) + 1;
+      if (a === 'net') T.act.net = (T.act.net || 0) + 1;
+    }
+    if (G.fatigue >= 70 || rep.sick) tkCnt(T, 'stam', 0.5);
+    if (!G.over) rep.toku = shTkCheck();
+    return rep;
+  };
+}
+/* 新しい会社員：カスタムの特能（o.toku） */
+{
+  const shNewGameTk0 = shNewGame;
+  shNewGame = function (o) {
+    const r = shNewGameTk0(o);
+    G.toku = tkNew();
+    if (o && Array.isArray(o.toku) && o.toku.length) { tkSet(G.toku, o.toku, G.m); G.toku.ban = []; }
+    G.toku.age = shAge();
+    return r;
+  };
+}
+/* 社長になったとき、会社経営モードに持ち越す */
+{
+  const shCareerPackTk0 = shCareerPack;
+  shCareerPack = function () { const c = shCareerPackTk0(); c.toku = JSON.parse(JSON.stringify(shTk())); return c; };
+}
+
+/* S の特別な出来事（条件がそろうと、起きやすい） */
+for (const t of TK_LIST.filter(x => x.r === 3)) {
+  const S = tkSText(t.id);
+  if (!S || t.id === 'kami') continue; // 経営の神様は、社長になってから
+  const ck = t.line ? { [t.line]: 1 } : { guts: 0.5, pres: 0.5 };
+  SH_EVENTS.push({
+    id: `tkS_${t.id}`, t: S.t, min: 0, max: 10, w: 8, d: S.d, cond: () => tkSReady(shTk(), G.ab).includes(t.id),
+    ch: [
+      { l: S.l, ck, df: 80, ok: { rep: 6, top: 4, do: `tkS:${t.id}` }, ng: { rep: 1 }, t: [`${S.ok}（特殊能力「${t.n}」（S）を身につけました）`, S.ng] },
+      { l: '今はまだ、そのときではない', ok: {}, t: ['機会を見送りました。条件がそろっていれば、またいつか巡ってきます。'] },
+    ],
+  });
+}
+
 /* ---- 36_shusse_ui.js ---- */
 /* =========================================================
  *  36_shusse_ui.js : 出世モード（入社から社長へ）の画面
@@ -54299,7 +55431,7 @@ SH_SCREENS.s_abil = () => {
   const avg = sum(Object.values(G.ab), x => x) / 12;
   return `<h1 class="h1">能力</h1><p class="lead">12の能力が、仕事の成果・出来事の成り行き・社内政治・取引先との関係を決めます。能力は、仕事と自己研鑽、出来事の経験で少しずつ伸びます（高くなるほど伸びにくい）。</p>
     <div class="kb-sum sh-sum">${[['能力の平均', fmtNum(avg, 0)], ['いちばん高い', (() => { const k = Object.keys(G.ab).sort((a, b) => G.ab[b] - G.ab[a])[0]; return `${SH_AB[k].n} ${Math.floor(G.ab[k])}`; })()], ['いまの部門', `${SH_DEPT[G.dept].n}`], ['経験した部門', `${G.depts.length}`], ['入社からの伸び', `+${fmtNum(sum(Object.keys(G.ab), k => G.ab[k] - (G.ab0 || G.ab)[k]), 0)}`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-    <div class="stack">${groups}</div>
+    <div class="stack">${groups}${panel('特殊能力', tkOwnHtml(shTk(), G.ab), { aside: btn('能力と特殊能力を編集', 'tkEdOpen', {}, 'sm ghost') })}</div>
     <p class="note">${G.rank >= 8 ? '役員の成果には、統率・胆力・企画・政治・分析が効きます。' : `${SH_DEPT[G.dept].n}部門の成果に効く能力に、濃い色の印がついています。異動すると、効く能力が変わります。`}出来事では、選択肢ごとに決まった能力で判定します（選ぶ前に、うまくいく見込みが分かります）。細い線は入社のときの値、赤い線はこの先の職位に要る値です。</p>`;
 };
 
@@ -54415,6 +55547,7 @@ function shRunAdvance() {
   const notable = rep.eval || rep.promo || rep.race || rep.sick || rep.back || rep.fraud || rep.called;
   if (notable || UI.settings.sEvery) UI.queue.push({ name: 'sQuarter', args: { rep } });
   else toast(`${shQLabel(m0)}の成果 ${shF1(rep.score)}（期待の線 ${shF1(rep.line)}）`, rep.score < rep.line - 2 ? 'bad' : '');
+  if (rep.toku && rep.toku.length) UI.queue.push({ name: 'tkGet', args: { ids: rep.toku } });
   if (rep.promo && !rep.promo.lost) UI.queue.push({ name: 'sPromo', args: { promo: rep.promo } });
   if (rep.called) UI.queue.push({ name: 'sPromo', args: { called: true } });
   if (rep.race && !rep.race.win) UI.queue.push({ name: 'sRace', args: { race: rep.race } });
@@ -54536,6 +55669,7 @@ const SH_HELP = [
   ['成果と評価', '成果は、自分の力（部門ごとに効く能力が違う）・仕事に使った時間・上司や取引先との関係・疲れ・出来事で決まります。課長からは、チームの力が半分以上を占めます。半期の成果の平均が、職位ごとの「期待の線」をどれだけ超えたかで、S〜Dの評価になります。同じ職位に長くいると、期待の線も少し上がります。'],
   ['動き方', '仕事に打ち込む：成果が上がり、使う能力が伸びる（2つ目・3つ目は効きが小さい）。自己研鑽：選んだ能力が伸びる。社内の付き合い：上司・同僚・役員との関係と、政治の力。取引先まわり：取引先との関係と、交渉の力。部下の面倒（主任から）：チームの力と、育成・人望。派閥の集まり（派閥に入ってから）：派閥の中の立場と、役員の覚え。休む：疲れが取れる。'],
   ['出来事', '選択肢ごとに、判定に使う能力と、うまくいく見込み（%）が出ます。能力が高いほど見込みが上がり、成功すると成果・評判・関係・昇格ポイント・実績が得られます。失敗すると失うものもあります。確実な選択肢は、得るものも小さめです。'],
+  ['特殊能力', '特殊能力は、C・B・A・S のランクがある特別な力です（S はとんでもない効き目）。12の能力ごとに系統があり、その能力を使う出来事でうまくいったり、動き方（仕事・自己研鑽・付き合い・取引先・部下・派閥）を続けたりすると経験がたまり、能力の値と合わせて C → B → A と上がります。A を持って能力と経験が十分になると、S の特別な出来事が起きます。ほかに、強運・勉強家・大器晩成・ムードメーカー・宴会部長・打たれ強い・国際派・天運などがあります。判定・成果・推薦・能力の伸び・疲れ・人との関係・悪い結果の痛手に効き、社長になっても効き続けます。カスタムモードでは入社のときに自由に選べ、「能力」の画面からいつでも書き換えられます。'],
   ['社内政治', '事業部長から上は、席を争う選考が年に一度（春）あります。選ばれる見込みは、推薦の強さ（役員の覚え・派閥の後ろ盾・評判。役員になると社外取締役の信頼も）と政治の力で決まります。派閥に入ると推薦が強くなりますが、社長の交代で負けた側にいると、しばらく冷や飯を食います。57歳までに役員になれないと、役職定年です。'],
   ['グループ会社から', 'グループ会社（子会社）に入ると、子会社の社長がいちばん上です。親会社へは、出向の公募（部長まで）に通るか、子会社の社長として3年の実績を上げて親会社の役員に呼ばれるかの、どちらかです。親会社の役員の覚えは、子会社にいるあいだは上がりにくくなります。'],
   ['社長になったら', '社長に就任すると、会社員としての物語は終わりです。そのまま「会社を経営する」モードに移り、同じ会社の社長として、決算書・資金繰り・取締役会・幹部人事・新規事業に取り組めます。'],
@@ -54551,6 +55685,7 @@ Object.assign(ACTIONS, {
     if (!res) return;
     render();
     autosave();
+    if (res.toku && res.toku.length) UI.queue.unshift({ name: 'tkGet', args: { ids: res.toku } });
     showModal('sEventRes', { res });
   },
   shAdvanceGo: () => shRunAdvance(),
@@ -54667,7 +55802,8 @@ function renderStartS() {
     <div class="sh-rr-h"><h2>自己PR（能力）</h2>${s.custom ? '<span class="sh-left">カスタム：自由に決める</span>' : `<span class="sh-left${left ? '' : ' done'}">残り <b class="num">${left}</b>／${O.pts} ポイント</span>`}</div>
     ${presets}${abTable}
     <p class="small muted" style="margin:8px 0 0">${s.custom ? '能力を1〜99のあいだで自由に決めます（すべて高くすれば、まず社長になれます。腕試しや、物語づくりに）。' : `1ポイントで能力が2上がります（初めは22。割り振りで上げられるのは${SH_MAX0}まで）。配属は、能力に合った部門に決まります。`}</p>
-    <label class="sh-custom"><input type="checkbox" data-ch="shStCustom"${s.custom ? ' checked' : ''}> カスタムモード（能力を自由に決める）</label>
+    <label class="sh-custom"><input type="checkbox" data-ch="shStCustom"${s.custom ? ' checked' : ''}> カスタムモード（能力と特殊能力を自由に決める）</label>
+    ${s.custom ? `<div class="sh-rr-h"><h2>特殊能力</h2><span class="sh-left">${(s.tk || []).length}個</span></div>${tkPickHtml(s.tk || [], 'shStTk')}` : ''}
     <div class="start">${btn('入社する', 'shStart', {}, 'primary')}${btn('ファイルから読み込む', 'importSave')}${btn('遊び方', 'help')}</div>
   </div>`;
   return `${scene('hero', { cls: 'hero', alt: `港町の${CITY_NAME}の風景` })}<div class="startwrap${artSrc('hero') ? ' with-hero' : ''}">${setup}${rireki}</div>`;
@@ -54690,6 +55826,7 @@ Object.assign(ACTIONS, {
   },
   shCu: d => { shStartStore(); const s = UI.start.s; s.cu[d.k] = clamp((s.cu[d.k] || 40) + +d.d, 1, 99); render(); },
   shCuAll: d => { shStartStore(); const s = UI.start.s; for (const k of Object.keys(SH_AB)) s.cu[k] = +d.v; render(); },
+  shStTk: d => { shStartStore(); const s = UI.start.s; s.tk = tkToggle(s.tk, d.v); render(); },
   shStFace: d => { shStartStore(); UI.start.s.face = +d.v; render(); },
   shStart: () => {
     shStartStore();
@@ -54698,7 +55835,7 @@ Object.assign(ACTIONS, {
     if (!s.custom && left > 0) { toast(`ポイントが${left}残っています。能力に割り振るか、ひな形を選んでください`, 'bad'); return; }
     const seedN = parseInt(String(s.seed).replace(/[^0-9]/g, ''), 10);
     const o = { name: (s.name || '').trim() || '山田 太郎', origin: s.origin, ind: s.ind, size: s.size, org: s.org, coName: (s.co || '').trim(), face: s.face };
-    if (s.custom) o.custom = Object.assign({}, s.cu); else o.alloc = Object.assign({}, s.alloc);
+    if (s.custom) { o.custom = Object.assign({}, s.cu); o.toku = (s.tk || []).slice(); } else o.alloc = Object.assign({}, s.alloc);
     if (Number.isFinite(seedN)) o.seed = seedN;
     shNewGame(o);
     UI.tab = 's_desk'; UI.sHist = 'all';

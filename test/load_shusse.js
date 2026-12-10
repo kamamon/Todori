@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const src = path.join(__dirname, '..', 'src');
-// 出来事の追加分（35c〜）も、名前の順に読む
-const files = ['00_util.js', '01_data.js'].concat(fs.readdirSync(src).filter(f => /^35[a-z]?_shusse_/.test(f)).sort());
+// 出来事の追加分（35c〜）も、名前の順に読む。特殊能力（34t_tokuno.js）は会社経営モードと共通
+const files = ['00_util.js', '01_data.js', '34t_tokuno.js'].concat(fs.readdirSync(src).filter(f => /^35[a-z]?_shusse_/.test(f)).sort());
 function loadShusse() {
   const ctx = { console, Math, JSON, Date, Object, Array, Number, String, Set, Map, isFinite, isNaN, Infinity, NaN, parseInt, parseFloat, Error };
   vm.createContext(ctx);

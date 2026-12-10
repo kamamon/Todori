@@ -131,11 +131,16 @@ function ksBoardDecide(id, dec, lead) {
     return { ok: true };
   }
   const half = dec === 'half';
-  if (half && (it.kind === 'subaid' || it.kind === 'nbd')) return { ok: false, why: 'この議案は、半分の規模にはできません' };
+  if (half && (it.kind === 'subaid' || it.kind === 'nbd' || (it.kind === 'capex' && it.plan && it.plan.mode !== 'eq'))) return { ok: false, why: 'この議案は、半分の規模にはできません' };
   const amt = half ? niceAmount(it.amt * 0.5) : it.amt;
   if (ksB('cash') < amt) return { ok: false, why: `現預金が足りません（要る額 ${fmtYen(amt)}）。借入を先にするか、差し戻してください` };
   let res = { ok: true };
-  if (it.kind === 'subaid') {
+  let paid = amt;
+  if (it.kind === 'capex' && typeof ksCapexExec === 'function') {
+    const r = ksCapexExec(it, half, lead); // 設備投資計画（34c_kaisha_capex.js）：設備は固定資産になる
+    if (!r.ok) return r;
+    paid = r.amt;
+  } else if (it.kind === 'subaid') {
     const r = ksGroupInject(it.sub, amt);
     if (!r.ok) return r;
   } else if (it.kind === 'nbd') {
@@ -150,13 +155,13 @@ function ksBoardDecide(id, dec, lead) {
     if (p) { q += 0.12 * clamp((ksKanbuScore(p, 'deal') - 50) / 35, -1, 1); p.boostM = Math.max(p.boostM || 0, G.m + 9); p.log.push([G.m, `案件の責任者（${it.t}）`]); }
     B.deals.push({ id: it.id, kind: it.kind, uid: it.uid, t: it.t, m0: G.m + 1, dur: it.dur, ramp: it.ramp, f: it.f * (half ? 0.55 : 1), q: clamp(q, 0.2, 1.6), trap: it.trap, lead: p ? p.id : null, amt, st: 'run', told: false });
   }
-  it.status = half ? 'half' : 'ok'; it.doneM = G.m; it.paid = amt;
+  it.status = half ? 'half' : 'ok'; it.doneM = G.m; it.paid = paid;
   // 多数の意見に逆らった決裁は、信任が下がる
   if (no >= 3) B.trust = clamp(B.trust - 5, 0, 100); else if (no >= 2 && !half) B.trust = clamp(B.trust - 2, 0, 100);
-  B.hist.unshift({ id: it.id, m: G.m, t: it.t, dec: it.status, amt });
+  B.hist.unshift({ id: it.id, m: G.m, t: it.t, dec: it.status, amt: paid });
   if (B.hist.length > 60) B.hist.length = 60;
-  ksNews(`取締役会：「${it.t}」を${half ? '半分の規模で' : ''}承認しました（${fmtYen(amt)}）`, 'info');
-  if (amt >= ksAnnualSales() * 0.05 && typeof ksHistAdd === 'function') ksHistAdd('note', `取締役会で「${it.t}」を決裁`, `${fmtYen(amt)}の案件を${half ? '半分の規模で' : ''}承認`);
+  ksNews(`取締役会：「${it.t}」を${half ? '半分の規模で' : ''}承認しました（${fmtYen(paid)}）`, 'info');
+  if (paid >= ksAnnualSales() * 0.05 && typeof ksHistAdd === 'function') ksHistAdd('note', `取締役会で「${it.t}」を決裁`, `${fmtYen(paid)}の案件を${half ? '半分の規模で' : ''}承認`);
   return res;
 }
 /* 売掛金の貸倒れ（事業 uid の売掛金から want まで）。売掛金の明細（G.ar）と帳簿の両方を減らす */

@@ -41,31 +41,32 @@ const KS_CEO_TRAIT_BY = Object.fromEntries(KS_CEO_TRAIT.map(T => [T.k, T]));
 const KS_CEO_HRK = {};
 for (const T of KS_CEO_TRAIT) for (const h of T.hr || []) KS_CEO_HRK[h] = T.k;
 
-/* 能力の重みつきの平均から、効き目の強さ d（−1〜1.25）を出す */
-function ksCeoTraitD(ab, T, post) {
+/* 能力の重みつきの平均から、効き目の強さ d（−1〜1.25）を出す。tk：特殊能力の持ち主（上乗せ。合わせて4まで） */
+function ksCeoTraitD(ab, T, post, tk) {
   let s = 0, t = 0;
   for (const k of Object.keys(T.w)) { s += T.w[k] * (isFinite(ab[k]) ? ab[k] : 50); t += T.w[k]; }
   let d = clamp((s / t - 50) / 40, -1, 1.25);
+  if (tk && typeof tkTr === 'function') d = Math.min(4, d + tkTr(tk, T.k));
   if (post === 'chair' && T.inner) d *= 0.6;
   return d;
 }
 /* 能力から効き目の値を出す（画面の見込みにも使う）。mul は倍率、add は足し算の量、reach は届く強さ（0.15〜0.85） */
-function ksCeoTraitCalc(ab, k, post) {
+function ksCeoTraitCalc(ab, k, post, tk) {
   const T = KS_CEO_TRAIT_BY[k];
   if (!T) return 1;
-  const d = ksCeoTraitD(ab, T, post);
-  if (T.add === 'reach') return clamp(T.base + T.amp * d, 0.15, 0.85);
+  const d = ksCeoTraitD(ab, T, post, tk);
+  if (T.add === 'reach') return clamp(T.base + T.amp * d, 0.15, tk && tkTr(tk, k) > 0 ? 1 : 0.85);
   return T.add ? T.amp * d : 1 + T.amp * d;
 }
 function ksCeoTraitOn() { return !!(G && !G.isSub && !G.hist && G.mode === 'kaisha' && G.ceoP); }
 /* いまの社長の効き目（倍率）。社長がいないとき・子会社では1 */
-function ksCeoTraitF(k) { return ksCeoTraitOn() && !KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post) : 1; }
+function ksCeoTraitF(k) { return ksCeoTraitOn() && !KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post, G.ceoP.toku) : 1; }
 /* いまの社長の効き目（足し算の量）。社長がいないとき・子会社では0 */
-function ksCeoTraitV(k) { return ksCeoTraitOn() && KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post) : 0; }
+function ksCeoTraitV(k) { return ksCeoTraitOn() && KS_CEO_TRAIT_BY[k].add ? ksCeoTraitCalc(G.ceoP.ab, k, G.ceoP.post, G.ceoP.toku) : 0; }
 /* 画面の一覧：[効き目, 値, よい向きか] */
-function ksCeoTraitList(ab, post, hasSub) {
+function ksCeoTraitList(ab, post, hasSub, tk) {
   return KS_CEO_TRAIT.filter(T => T.k !== 'grp' || hasSub).map(T => {
-    const v = ksCeoTraitCalc(ab, T.k, post);
+    const v = ksCeoTraitCalc(ab, T.k, post, tk);
     const dv = T.add === 'reach' ? v - T.base : T.add ? v : v - 1;
     return { T, v, dv, good: dv * T.good > 0 };
   });
@@ -122,7 +123,7 @@ function ksCeoHrF(key) {
   if (!G || G.hist || G.mode !== 'kaisha') return 1;
   if (G.isSub) return (G.ceoAb && G.ceoAb[key]) || 1;
   const t = KS_CEO_HRK[key];
-  return t && G.ceoP ? ksCeoTraitCalc(G.ceoP.ab, t, G.ceoP.post) : 1;
+  return t && G.ceoP ? ksCeoTraitCalc(G.ceoP.ab, t, G.ceoP.post, G.ceoP.toku) : 1;
 }
 if (typeof ksHrF === 'function') {
   const ksHrFT0 = ksHrF;
@@ -163,10 +164,10 @@ if (typeof ksCeoMonth === 'function') {
     if (t && typeof ksBoardBook === 'function') { const B = ksBoardBook(); if ((t > 0 && B.trust < 75) || (t < 0 && B.trust > 25)) B.trust = clamp(B.trust + t, 0, 100); }
     P.rep = clamp(P.rep + ksCeoTraitV('rep') * 0.01, 0, 100); // 落ち着く先が 50 + この量 になる
     if (typeof ksCSubs !== 'function') return;
-    const reach = ksCeoTraitCalc(P.ab, 'grp', P.post);
+    const reach = ksCeoTraitCalc(P.ab, 'grp', P.post, P.toku);
     const hrf = {};
-    for (const [h, k] of Object.entries(KS_CEO_HRK)) { const v = 1 + (ksCeoTraitCalc(P.ab, k, P.post) - 1) * reach; if (Math.abs(v - 1) > 1e-4) hrf[h] = +v.toFixed(4); }
-    const fB = 1 + (ksCeoTraitCalc(P.ab, 'b2b', P.post) - 1) * reach, fC = 1 + (ksCeoTraitCalc(P.ab, 'b2c', P.post) - 1) * reach;
+    for (const [h, k] of Object.entries(KS_CEO_HRK)) { const v = 1 + (ksCeoTraitCalc(P.ab, k, P.post, P.toku) - 1) * reach; if (Math.abs(v - 1) > 1e-4) hrf[h] = +v.toFixed(4); }
+    const fB = 1 + (ksCeoTraitCalc(P.ab, 'b2b', P.post, P.toku) - 1) * reach, fC = 1 + (ksCeoTraitCalc(P.ab, 'b2c', P.post, P.toku) - 1) * reach;
     for (const x of ksCSubs(G)) {
       if (!x.st) continue;
       x.st.ceoAb = hrf;

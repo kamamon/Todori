@@ -83,7 +83,7 @@ function ksCeoFatNext() {
   if (!P) return 0;
   let up = 0, down = 6;
   for (const a of P.plan) { const f = KS_CEO_ACT[a].fat; if (f > 0) up += f; else down -= f; }
-  return clamp(P.fat + up * (1.25 - P.ab.stam / 200) * (P.post === 'chair' ? 0.75 : 1) - down, 0, 100);
+  return clamp(P.fat + up * (1.25 - P.ab.stam / 200) * (P.post === 'chair' ? 0.75 : 1) * (P.toku && typeof tkMul === 'function' ? tkMul(P.toku, 'fat') : 1) - down, 0, 100); // 特殊能力（体力の系統）
 }
 /* 一時的な効き目（満足度の上乗せ・新規事業の見つかりやすさ）。{ k, v, until, n } */
 function ksCeoMod(k, v, months, n) { const P = G.ceoP; if (P) P.mods.push({ k, v, until: G.m + months, n: n || '' }); }
@@ -449,7 +449,7 @@ function ksCeoEvChoose(i) {
   return res;
 }
 /* 出来事の話し手：{ role }（番頭など）・{ pid }（人脈の人）・{ succ }（後継の社長） */
-function ksCeoEvWho(id, ctx) { const E = KS_CEO_EV[id]; const w = typeof E.who === 'function' ? E.who(ctx) : E.who; return w && (w.pid || w.succ) ? w : { role: (w && w.role) || w || 'banto' }; }
+function ksCeoEvWho(id, ctx) { const E = KS_CEO_EV[id]; const w = typeof E.who === 'function' ? E.who(ctx) : E.who; return w && (w.pid || w.succ || w.kid) ? w : { role: (w && w.role) || w || 'banto' }; }
 
 const ksCeoPickU = filter => { const us = ksActiveUnits().filter(filter || (() => true)); return us.length ? pick2(us).id : null; };
 const ksCeoPosted = () => (typeof ksKanbuList === 'function' ? ksKanbuList().filter(p => p.post && !p.loan) : []);

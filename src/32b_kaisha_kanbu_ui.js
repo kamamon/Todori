@@ -40,6 +40,7 @@ function ksKbTags(p) {
   else if (p.mot < 40) out.push(tag('やる気が低い', 'warn'));
   if (I.can && !I.fast) out.push(tag('昇格の時期', 'ok'));
   if (ksKanbuAge(p) >= 58) out.push(tag('定年が近い', ''));
+  if (p.edited) out.push(tag('カスタム', 'info'));
   return out.join('');
 }
 function ksKbCard(p) {
@@ -96,7 +97,8 @@ MODALS.kKanbu = a => {
   const promo = I.can ? `<div class="field"><span>${I.fast ? '抜擢（在級年数を待たずに昇格）' : '昇格'}</span><div class="row"><span class="small" style="flex:1">${KS_KANBU_RANK[p.rk].n} → <b>${KS_KANBU_RANK[p.rk + 1].n}</b>。${I.fast ? `ふつうは在級${I.need}年（いま${fmtNum(I.ten, 1)}年）。本人はよく伸びてやる気も上がりますが、追い越された人のやる気が下がります。` : `在級${fmtNum(I.ten, 1)}年。昇格の時期です。`}</span>${btn(I.fast ? '抜擢する' : '昇格させる', 'kKbPromo', { v: p.id }, 'sm')}</div></div>` : `<p class="small muted" style="margin:0">昇格：${esc(I.why)}</p>`;
   const loan = p.loan ? `<div class="field"><span>出向</span><div class="row"><span class="small" style="flex:1">${ymLabel(p.loan.m1)}まで${p.loan.to === 'out' ? '社外へ出向中' : 'グループ会社へ出向中'}。途中で呼び戻すと、やる気が少し下がります。</span>${btn('呼び戻す', 'kKbRecall', { v: p.id }, 'sm ghost')}</div></div>`
     : `<div class="field"><span>社外へ出向（取引先・関係会社で経験を積ませる）</span><div class="row"><span class="small" style="flex:1">そのあいだ社内のポストには就けませんが、5つの力がまんべんなく早く伸びます。</span><select id="kbLoanY">${[1, 2, 3].map(y => `<option value="${y}"${y === 2 ? ' selected' : ''}>${y}年</option>`).join('')}</select>${btn('出向させる', 'kKbLoan', { v: p.id }, 'sm ghost')}</div></div>`;
-  const off = p.post && !p.loan ? `<div class="row">${btn('ポストを外す（人事部付に）', 'kKbOff', { v: p.id }, 'sm ghost')}</div>` : '';
+  const cx = p.post && String(p.post.key).startsWith('unit:') && typeof ksCapexOrder === 'function' ? (() => { const uid = p.post.key.slice(5); const ord = G.board && ((G.board.capexOrd || []).some(x => x.uid === uid) || ksCapexBusy(uid)); return `<div class="field"><span>設備投資の計画</span><div class="row"><span class="small" style="flex:1">${ord ? 'この事業の計画は、取締役会に上がっているか、立てているところか、工事中です。' : `事業の責任者として、事業を大きくする設備投資の計画を立てさせます（翌月の取締役会に上がります）。計画の出来は、この人の力で決まります（いまの稼働 ${Math.round(ksCapexUtil(ksUnit(uid)) * 100)}%）。`}</span>${ord ? '' : btn('計画を立てさせる', 'kKbCapex', { v: p.id }, 'sm primary')}</div></div>`; })() : '';
+  const off = `${cx}<div class="row">${p.post && !p.loan ? btn('ポストを外す（人事部付に）', 'kKbOff', { v: p.id }, 'sm ghost') : ''}${btn('力を編集する（カスタム）', 'kKbEdit', { v: p.id }, 'sm ghost')}</div>`;
   const log = p.log.length ? `<h3 class="fsh">経歴</h3><ul class="plain small kb-log">${p.log.slice(-8).reverse().map(([m, t]) => `<li><span class="muted">${ymLabel(m)}</span> ${esc(t)}</li>`).join('')}</ul>` : '';
   const body = `<div class="kb-head"><span class="kb-face lg">${ksFaceOfPerson(p)}</span><div><div class="kb-nm"><b>${esc(p.name)}</b><span>${ksKanbuAge(p)}歳・${KS_KANBU_RANK[p.rk].n}（在級${fmtNum(ksKanbuTenure(p), 1)}年）${p.fast ? `・抜擢${p.fast}回` : ''}</span></div>
       <div class="small">${esc(ksKbPostName(p))}${P ? `　<span class="muted">${esc(ksKbEffect(p, P))}</span>` : ''}</div><div class="kb-tags">${ksKbTags(p)}</div></div></div>
@@ -118,6 +120,42 @@ MODALS.kKanbuPost = a => {
     ${cands.length ? `<ul class="plain kb-cands">${cands.map(row).join('')}</ul>` : '<div class="empty">就けられる人がいません（職位が足りないか、出向中です）</div>'}`;
   return modalFrame(esc(P.n), body, btn('閉じる', 'closeModal'), { sub: '出来の数字は50がふつう。高いほど数字に効きます' });
 };
+/* カスタム：幹部の力を書き換える */
+MODALS.kKanbuEdit = a => {
+  const p = ksKanbuById(a.id);
+  if (!p) return modalFrame('幹部の編集', '<div class="empty">この人は、もう名簿にいません</div>', btn('閉じる', 'closeModal', {}, 'primary'));
+  const E = UI.kbEd && UI.kbEd.id === p.id ? UI.kbEd : (UI.kbEd = { id: p.id, name: p.name, ab: Object.fromEntries(Object.keys(KS_KANBU_AB).map(k => [k, Math.round(p.ab[k])])), pot: KS_KANBU_POT.reduce((b, v, i) => (Math.abs(v - p.pot) < Math.abs(KS_KANBU_POT[b] - p.pot) ? i : b), 0), mot: Math.round(p.mot), age: ksKanbuAge(p) });
+  const row = (n, k, val, act, lo, hi, dv) => `<tr><th scope="row">${n}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${(val - lo) / (hi - lo) * 100}%"></i></span></td><td class="sh-al-v num">${val}</td>
+    <td class="sh-al-btn">${btn(`−${dv}`, act, { k, d: -dv }, 'sm', { disabled: val <= lo, 'aria-label': `${n}を${dv}下げる` })}${btn(`＋${dv}`, act, { k, d: dv }, 'sm', { disabled: val >= hi, 'aria-label': `${n}を${dv}上げる` })}</td></tr>`;
+  const abRows = Object.entries(KS_KANBU_AB).map(([k, n]) => row(n, k, E.ab[k], 'kKbEdAb', 1, 99, 5)).join('');
+  const stars = `<div class="seg" role="radiogroup" aria-label="伸びしろ">${KS_KANBU_POT.map((v, i) => `<button type="button" data-act="kKbEdPot" data-v="${i}" aria-pressed="${E.pot === i}">${'★'.repeat(i + 1)}</button>`).join('')}</div>`;
+  const body = `<label class="field"><span>名前</span><input type="text" id="kbEdName" value="${esc(E.name)}" maxlength="12"></label>
+    <h3 class="sh-h3">力（0〜100）</h3><table class="sh-al">${abRows}</table>
+    <h3 class="sh-h3">伸びしろ・やる気・年齢</h3><div class="field"><span>伸びしろ</span>${stars}</div>
+    <table class="sh-al">${row('やる気', 'mot', E.mot, 'kKbEdV', 5, 95, 10)}${row('年齢', 'age', E.age, 'kKbEdV', 28, 59, 1)}</table>
+    <p class="small muted" style="margin:8px 0 0">書き換えた人の経歴に「カスタム」と残ります。力はポストでの出来に、伸びしろは育つ速さに、やる気は出来と退職のおそれに効きます（60歳で定年）。</p>`;
+  return modalFrame(`${esc(p.name)}の力を編集`, body, btn('やめる', 'kKbEdCancel') + btn('この内容にする', 'kKbEdSave', {}, 'primary'), { sub: `${KS_KANBU_RANK[p.rk].n}・カスタム` });
+};
+function ksKbEdName() { const el = $('#kbEdName'); if (el && UI.kbEd) UI.kbEd.name = el.value; }
+Object.assign(ACTIONS, {
+  kKbCapex: d => { const r = ksCapexOrder(d.v); if (ksKbDone(r, '計画を頼みました。翌月の取締役会に上がります')) { render(); showModal('kKanbu', { id: d.v }); } },
+  kKbEdit: d => { UI.kbEd = null; showModal('kKanbuEdit', { id: d.v }); },
+  kKbEdAb: d => { ksKbEdName(); const E = UI.kbEd; if (!E) return; E.ab[d.k] = clamp(E.ab[d.k] + +d.d, 1, 99); drawModal(); },
+  kKbEdV: d => { ksKbEdName(); const E = UI.kbEd; if (!E) return; E[d.k] = d.k === 'mot' ? clamp(E.mot + +d.d, 5, 95) : clamp(E.age + +d.d, 28, 59); drawModal(); },
+  kKbEdPot: d => { ksKbEdName(); const E = UI.kbEd; if (!E) return; E.pot = +d.v; drawModal(); },
+  kKbEdCancel: () => { const id = UI.kbEd && UI.kbEd.id; UI.kbEd = null; if (id) showModal('kKanbu', { id }); else closeModal(true); },
+  kKbEdSave: () => {
+    ksKbEdName();
+    const E = UI.kbEd;
+    if (!E) return;
+    const r = ksKanbuEdit(E.id, { name: E.name, ab: E.ab, pot: KS_KANBU_POT[E.pot], mot: E.mot, age: E.age });
+    if (!r.ok) { toast(r.why, 'bad'); return; }
+    UI.kbEd = null;
+    toast('幹部の力を書き換えました');
+    render(); autosave();
+    showModal('kKanbu', { id: E.id });
+  },
+});
 function ksKbDone(r, okMsg) { if (!r.ok) { toast(r.why, 'bad'); return false; } toast(okMsg); autosave(); return true; }
 Object.assign(ACTIONS, {
   kKbF: d => { UI.kKbF = d.v; render(); },
