@@ -23,6 +23,7 @@ function shRunAdvance() {
   const notable = rep.eval || rep.promo || rep.race || rep.sick || rep.back || rep.fraud || rep.called;
   if (notable || UI.settings.sEvery) UI.queue.push({ name: 'sQuarter', args: { rep } });
   else toast(`${shQLabel(m0)}の成果 ${shF1(rep.score)}（期待の線 ${shF1(rep.line)}）`, rep.score < rep.line - 2 ? 'bad' : '');
+  if (rep.toku && rep.toku.length) UI.queue.push({ name: 'tkGet', args: { ids: rep.toku } });
   if (rep.promo && !rep.promo.lost) UI.queue.push({ name: 'sPromo', args: { promo: rep.promo } });
   if (rep.called) UI.queue.push({ name: 'sPromo', args: { called: true } });
   if (rep.race && !rep.race.win) UI.queue.push({ name: 'sRace', args: { race: rep.race } });
@@ -144,6 +145,7 @@ const SH_HELP = [
   ['成果と評価', '成果は、自分の力（部門ごとに効く能力が違う）・仕事に使った時間・上司や取引先との関係・疲れ・出来事で決まります。課長からは、チームの力が半分以上を占めます。半期の成果の平均が、職位ごとの「期待の線」をどれだけ超えたかで、S〜Dの評価になります。同じ職位に長くいると、期待の線も少し上がります。'],
   ['動き方', '仕事に打ち込む：成果が上がり、使う能力が伸びる（2つ目・3つ目は効きが小さい）。自己研鑽：選んだ能力が伸びる。社内の付き合い：上司・同僚・役員との関係と、政治の力。取引先まわり：取引先との関係と、交渉の力。部下の面倒（主任から）：チームの力と、育成・人望。派閥の集まり（派閥に入ってから）：派閥の中の立場と、役員の覚え。休む：疲れが取れる。'],
   ['出来事', '選択肢ごとに、判定に使う能力と、うまくいく見込み（%）が出ます。能力が高いほど見込みが上がり、成功すると成果・評判・関係・昇格ポイント・実績が得られます。失敗すると失うものもあります。確実な選択肢は、得るものも小さめです。'],
+  ['特殊能力', '特殊能力は、C・B・A・S のランクがある特別な力です（S はとんでもない効き目）。12の能力ごとに系統があり、その能力を使う出来事でうまくいったり、動き方（仕事・自己研鑽・付き合い・取引先・部下・派閥）を続けたりすると経験がたまり、能力の値と合わせて C → B → A と上がります。A を持って能力と経験が十分になると、S の特別な出来事が起きます。ほかに、強運・勉強家・大器晩成・ムードメーカー・宴会部長・打たれ強い・国際派・天運などがあります。判定・成果・推薦・能力の伸び・疲れ・人との関係・悪い結果の痛手に効き、社長になっても効き続けます。カスタムモードでは入社のときに自由に選べ、「能力」の画面からいつでも書き換えられます。'],
   ['社内政治', '事業部長から上は、席を争う選考が年に一度（春）あります。選ばれる見込みは、推薦の強さ（役員の覚え・派閥の後ろ盾・評判。役員になると社外取締役の信頼も）と政治の力で決まります。派閥に入ると推薦が強くなりますが、社長の交代で負けた側にいると、しばらく冷や飯を食います。57歳までに役員になれないと、役職定年です。'],
   ['グループ会社から', 'グループ会社（子会社）に入ると、子会社の社長がいちばん上です。親会社へは、出向の公募（部長まで）に通るか、子会社の社長として3年の実績を上げて親会社の役員に呼ばれるかの、どちらかです。親会社の役員の覚えは、子会社にいるあいだは上がりにくくなります。'],
   ['社長になったら', '社長に就任すると、会社員としての物語は終わりです。そのまま「会社を経営する」モードに移り、同じ会社の社長として、決算書・資金繰り・取締役会・幹部人事・新規事業に取り組めます。'],
@@ -159,6 +161,7 @@ Object.assign(ACTIONS, {
     if (!res) return;
     render();
     autosave();
+    if (res.toku && res.toku.length) UI.queue.unshift({ name: 'tkGet', args: { ids: res.toku } });
     showModal('sEventRes', { res });
   },
   shAdvanceGo: () => shRunAdvance(),
@@ -275,7 +278,8 @@ function renderStartS() {
     <div class="sh-rr-h"><h2>自己PR（能力）</h2>${s.custom ? '<span class="sh-left">カスタム：自由に決める</span>' : `<span class="sh-left${left ? '' : ' done'}">残り <b class="num">${left}</b>／${O.pts} ポイント</span>`}</div>
     ${presets}${abTable}
     <p class="small muted" style="margin:8px 0 0">${s.custom ? '能力を1〜99のあいだで自由に決めます（すべて高くすれば、まず社長になれます。腕試しや、物語づくりに）。' : `1ポイントで能力が2上がります（初めは22。割り振りで上げられるのは${SH_MAX0}まで）。配属は、能力に合った部門に決まります。`}</p>
-    <label class="sh-custom"><input type="checkbox" data-ch="shStCustom"${s.custom ? ' checked' : ''}> カスタムモード（能力を自由に決める）</label>
+    <label class="sh-custom"><input type="checkbox" data-ch="shStCustom"${s.custom ? ' checked' : ''}> カスタムモード（能力と特殊能力を自由に決める）</label>
+    ${s.custom ? `<div class="sh-rr-h"><h2>特殊能力</h2><span class="sh-left">${(s.tk || []).length}個</span></div>${tkPickHtml(s.tk || [], 'shStTk')}` : ''}
     <div class="start">${btn('入社する', 'shStart', {}, 'primary')}${btn('ファイルから読み込む', 'importSave')}${btn('遊び方', 'help')}</div>
   </div>`;
   return `${scene('hero', { cls: 'hero', alt: `港町の${CITY_NAME}の風景` })}<div class="startwrap${artSrc('hero') ? ' with-hero' : ''}">${setup}${rireki}</div>`;
@@ -298,6 +302,7 @@ Object.assign(ACTIONS, {
   },
   shCu: d => { shStartStore(); const s = UI.start.s; s.cu[d.k] = clamp((s.cu[d.k] || 40) + +d.d, 1, 99); render(); },
   shCuAll: d => { shStartStore(); const s = UI.start.s; for (const k of Object.keys(SH_AB)) s.cu[k] = +d.v; render(); },
+  shStTk: d => { shStartStore(); const s = UI.start.s; s.tk = tkToggle(s.tk, d.v); render(); },
   shStFace: d => { shStartStore(); UI.start.s.face = +d.v; render(); },
   shStart: () => {
     shStartStore();
@@ -306,7 +311,7 @@ Object.assign(ACTIONS, {
     if (!s.custom && left > 0) { toast(`ポイントが${left}残っています。能力に割り振るか、ひな形を選んでください`, 'bad'); return; }
     const seedN = parseInt(String(s.seed).replace(/[^0-9]/g, ''), 10);
     const o = { name: (s.name || '').trim() || '山田 太郎', origin: s.origin, ind: s.ind, size: s.size, org: s.org, coName: (s.co || '').trim(), face: s.face };
-    if (s.custom) o.custom = Object.assign({}, s.cu); else o.alloc = Object.assign({}, s.alloc);
+    if (s.custom) { o.custom = Object.assign({}, s.cu); o.toku = (s.tk || []).slice(); } else o.alloc = Object.assign({}, s.alloc);
     if (Number.isFinite(seedN)) o.seed = seedN;
     shNewGame(o);
     UI.tab = 's_desk'; UI.sHist = 'all';

@@ -127,7 +127,7 @@ function ksCeoTraitFmt(x) {
 function ksCeoTraitAbN(T, ab) { return Object.entries(T.w).sort((a, b) => b[1] - a[1]).map(([k]) => `${KS_CEO_AB[k][0]}${Math.floor(ab[k])}`).join('・'); }
 function ksCeoTraitHtml(P) {
   const hasSub = typeof ksCSubs === 'function' && ksCSubs(G).length > 0;
-  const L = ksCeoTraitList(P.ab, P.post, hasSub);
+  const L = ksCeoTraitList(P.ab, P.post, hasSub, P.toku);
   const groups = [...new Set(KS_CEO_TRAIT.map(T => T.g))];
   const li = x => `<li><span>${esc(x.T.n)}<span class="small muted">${ksCeoTraitAbN(x.T, P.ab)}</span></span><b class="num ${Math.abs(x.dv) < 1e-3 ? '' : x.good ? 'pos' : 'neg'}">${ksCeoTraitFmt(x)}</b></li>`;
   return `${groups.map(g => `<h3 class="sh-h3">${g}</h3><ul class="ceo-tr">${L.filter(x => x.T.g === g).map(li).join('')}</ul>`).join('')}
@@ -170,6 +170,7 @@ KS_SCREENS.k_ceo = () => {
     </div><div class="stack">
       ${panel('能力', ksCeoAbHtml(P))}
       ${panel('経営への効き目', ksCeoTraitHtml(P), { aside: '能力から・いつも' })}
+      ${panel('特殊能力', tkOwnHtml(ksCeoTk(), P.ab), { aside: btn('能力と特殊能力を編集', 'tkEdOpen', {}, 'sm ghost') })}
       ${people ? panel('人脈', people) : ''}
       ${career ? panel('経歴', career, { aside: '会社員のころ' }) : ''}
       ${panel(`${call}の出来事の記録`, log, { flush: P.ev.log.length > 0 })}
@@ -180,6 +181,7 @@ KS_SCREENS.k_ceo = () => {
 function ksCeoEvSay(id, ctx, html) {
   const w = ksCeoEvWho(id, ctx);
   if (w.succ && G.ceoP.succ) { const S = G.ceoP.succ; return `<div class="say say-neutral"><div class="say-face">${ksFaceSvg(ksCeoSuccLook(), 'neutral')}</div><div class="say-b"><div class="say-who"><b>${esc(S.name)}</b><span>社長</span></div><div class="say-t">${html}</div></div></div>`; }
+  if (w.kid && typeof ksKanbuById === 'function') { const p = ksKanbuById(w.kid); if (p) { const Q = p.post ? ksKanbuPost(p.post.key) : null; return ksSayPerson(p, Q ? Q.n : KS_KANBU_RANK[p.rk].n, html, { mood: 'neutral' }); } }
   if (w.pid) { const x = ksCeoPerson(w.pid); if (x) return `<div class="say say-neutral"><div class="say-face">${ksFaceSvg(ksCeoPersonLook(x), x.rel < 45 ? 'worry' : 'smile')}</div><div class="say-b"><div class="say-who"><b>${esc(x.name)}</b><span>${esc(ksCeoPersonNow(x))}・${KS_CEO_KIND[x.kind] || ''}</span></div><div class="say-t">${html}</div></div></div>`; }
   return ksSay(w.role || 'banto', html, { mood: 'neutral' });
 }
@@ -252,6 +254,7 @@ if (typeof HELP_K !== 'undefined') HELP_K.push(['社長の手帳', `<p>「経営
   <li><b>社長の一手</b>：全社集会・幹部合宿・取引先への感謝の会・社長メッセージ・銀行への決算説明・同期と飲む・人間ドック。費用と、次にできるまでの間隔があります。</li>
   <li><b>社長の出来事</b>：数か月に一度、社長が自分で決める場面が来ます（およそ180種類。賃上げの交渉・中心の社員の退職・幹部の対立・横領の発覚・トップ会談・競合の値下げ・買収の打診・情報の流出・大地震…）。会長になると、社長からの相談・社長との対立・経済団体や叙勲の話など、会長ならではの場面に変わり、持株会社ではグループの社長会や子会社の不振の場面も来ます。選択肢ごとに、判定に使う能力と、うまくいく見込みが出ます。</li>
   <li><b>経営への効き目</b>：社長の12の能力は、いつも経営そのものに効きます（交渉は取引先相手の需要と金利、発信はお客さま相手の需要と採用、人望は満足度と離職、実行は労災とロス、胆力は悪い出来事の傷の深さ、育成は幹部の伸び…）。出世モードから引き継いだ能力も、就任のときに選んだ経歴や自分で決めた能力も、同じように効きます。</li>
+  <li><b>特殊能力</b>：C・B・A・S のランクがある特別な力です（S はとんでもない効き目）。能力を使う場面でうまくいった経験と能力の値で身につき、S は特別な出来事で身につきます。出世モードで身につけた特殊能力は、社長になっても効きます。「社長の手帳」の「特殊能力」から、能力と特殊能力を自由に書き換えられます（カスタム）。</li>
   <li><b>社長のその先</b>：社長を4年つとめ、取締役会の信任があれば、後継の社長を立てて<b>会長</b>になれます。持株会社（ホールディングス）にすると、<b>ホールディングスの社長・会長</b>（グループCEO）です。評判が高まると、商工会議所の会頭や褒章の話も来ます。</li>
   <li><b>人脈と経歴</b>：「会社で出世する」モードで社長になって引き継ぐと、本人の能力・歩み・実績と、同期・前の社長（会長）・恩師が、そのまま会社に残ります。役員の同期は取締役会で意見を言い、部長級の同期は幹部の名簿に入ります。</li></ul>`]);
 
@@ -271,16 +274,18 @@ function ksCeoStartHtml(k) {
     return `<tr><th scope="row">${n}<span class="small muted">${esc(ksCeoAbUses(key).slice(0, 3).join('・') || KS_CEO_AB[key][1])}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${v}%"></i></span></td><td class="sh-al-v num">${v}</td>${bt}</tr>`;
   }).join('')}`).join('');
   const all = custom ? `<div class="row" style="margin-top:6px"><span class="small muted">まとめて決める</span>${[30, 45, 55, 70, 90].map(v => `<button type="button" class="chip" data-act="kStCeoCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>` : '';
-  const fx = ksCeoTraitList(ab, 'pres', false).filter(x => Math.abs(x.dv) > 1e-3).sort((a, b) => Math.abs(b.dv / b.T.amp) - Math.abs(a.dv / a.T.amp)).slice(0, 6)
+  const tkSel = custom ? (k.ceoTk || []) : [];
+  const fx = ksCeoTraitList(ab, 'pres', false, tkSel.length ? Object.assign(tkNew(), { have: tkSel }) : null).filter(x => Math.abs(x.dv) > 1e-3).sort((a, b) => Math.abs(b.dv / b.T.amp) - Math.abs(a.dv / a.T.amp)).slice(0, 6)
     .map(x => `<span class="tag ${x.good ? 'ok' : 'bad'}">${esc(x.T.n.replace(/（.*）/, ''))} ${ksCeoTraitFmt(x)}</span>`).join(' ');
   return `<div class="field ceo-st"><span>社長（あなた）の経歴と能力</span><div class="presets ceo-bgs">${btns}</div>
-    <span class="small muted">${custom ? '能力を自由に決めます。高くするほど経営は楽になります（腕試しや、物語づくりに）。' : esc(KS_CEO_BG[bg].d)}</span>
+    <span class="small muted">${custom ? '能力と特殊能力を自由に決めます。高くするほど経営は楽になります（腕試しや、物語づくりに）。' : esc(KS_CEO_BG[bg].d)}</span>
     <details class="sh-det ceo-st-det"${custom ? ' open' : ''}><summary>12の能力${custom ? '（自分で決める）' : 'を見る'}・平均 <b class="num">${avg}</b></summary>${all}<table class="sh-al">${rows}</table></details>
+    ${custom ? `<details class="sh-det ceo-st-det" open><summary>特殊能力（自分で決める）・${tkSel.length}個</summary>${tkPickHtml(tkSel, 'kStCeoTk')}</details>` : ''}
     <div class="ceo-st-fx"><span class="small muted">経営への効き目（強く出るもの）</span><div>${fx || '<span class="small muted">どれもふつうです</span>'}</div></div></div>`;
 }
 function ksCeoStartApply(k) {
   if (typeof ksCeoSetup !== 'function') return;
-  if (k.ceoBg === 'custom' && k.ceoCu) ksCeoSetup({ ab: k.ceoCu, age: k.ceoAge || 52 });
+  if (k.ceoBg === 'custom' && k.ceoCu) ksCeoSetup({ ab: k.ceoCu, age: k.ceoAge || 52, toku: (k.ceoTk || []).slice() });
   else ksCeoSetup({ bg: KS_CEO_BG[k.ceoBg] ? k.ceoBg : 'ude' });
 }
 Object.assign(ACTIONS, {
@@ -292,5 +297,6 @@ Object.assign(ACTIONS, {
     render();
   },
   kStCeoCu: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; k.ceoCu[d.k] = clamp((k.ceoCu[d.k] || 50) + +d.d, 1, 99); render(); },
+  kStCeoTk: d => { ksStartStore(); const k = UI.start.k; k.ceoTk = tkToggle(k.ceoTk, d.v); render(); },
   kStCeoCuAll: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; for (const key of Object.keys(KS_CEO_AB)) k.ceoCu[key] = +d.v; render(); },
 });

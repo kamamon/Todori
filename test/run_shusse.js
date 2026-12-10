@@ -66,7 +66,7 @@ const pct = x => `${Math.round(x * 100)}%`.padStart(4);
       }
       for (const fx of [ch.ok, ch.ng]) for (const k of Object.keys(fx || {})) {
         if (!FX.has(k)) ng(`${ev.id}：知らない結果の項目 ${k}`);
-        if (k === 'do' && !DO.has(fx[k])) ng(`${ev.id}：知らない処理 ${fx[k]}`);
+        if (k === 'do' && !DO.has(fx[k]) && !String(fx[k]).startsWith('tkS:')) ng(`${ev.id}：知らない処理 ${fx[k]}`);
         if (k === 'xp') for (const a of Object.keys(fx.xp)) if (!E.SH_AB[a]) ng(`${ev.id}：知らない能力（伸び） ${a}`);
       }
     }
@@ -167,6 +167,64 @@ for (const org of ['parent', 'sub']) for (const origin of Object.keys(E.SH_ORIGI
   api.G.m = (E.SH_YAKUTEI - api.G.age0) * 12;
   const I = E.shPromoInfo();
   if (!I.capped) ng('役職定年を過ぎても昇格の対象になっている');
+}
+
+/* 7. 特殊能力：データ・身につく・効く・カスタム・社長への持ち越し */
+{
+  const L = E.TK_LIST;
+  if (L.length < 50) ng(`特殊能力が少ない（${L.length}）`);
+  for (const t of L) { if (!t.n || !(t.r >= 0 && t.r <= 3)) ng(`特殊能力 ${t.id}：名前かランクがない`); if (t.r === 3 && !E.tkSText(t.id)) ng(`S の特殊能力 ${t.id}：特別な出来事の文がない`); }
+  if (new Set(L.map(t => t.n)).size !== L.length) ng('特殊能力の名前が重なっている');
+  // 何人か最後まで進めて、身につく数を見る
+  let tot = 0, rk = [0, 0, 0, 0], errs = 0;
+  const M = Math.min(N, 30);
+  for (let seed = 1; seed <= M; seed++) {
+    const r = play({ origin: ['univ', 'hs', 'grad', 'abroad', 'mid', 'jc', 'kosen'][seed % 7], alloc: undefined, seed: 300 + seed });
+    const T = r.G.toku;
+    if (!T) { errs++; continue; }
+    tot += T.have.length;
+    for (const id of T.have) rk[E.TK_BY[id].r]++;
+    const lines = T.have.map(id => E.TK_BY[id].line).filter(Boolean);
+    if (new Set(lines).size !== lines.length) ng('同じ系統の特殊能力を、二つ持っている');
+  }
+  if (errs) ng('特殊能力の持ち主の記録がない');
+  const avg = tot / M;
+  if (avg < 2 || avg > 12) ng(`一生で身につく特殊能力の数が極端（平均 ${avg.toFixed(1)}）`);
+  console.log(`特殊能力：一生で平均 ${avg.toFixed(1)}個（C ${rk[0]}・B ${rk[1]}・A ${rk[2]}・S ${rk[3]}／${M}人）`);
+  // 判定に効く：交渉の系統の A を持つと、交渉の判定の見込みが上がる
+  E.shNewGame({ origin: 'univ', seed: 77 });
+  const ev = E.SH_EVENTS.find(e => e.ch.some(c => c.ck && c.ck.nego >= 0.5) && e.min <= api.G.rank);
+  const ch = ev.ch.find(c => c.ck && c.ck.nego >= 0.5);
+  const p0 = E.shCheckOf(ch, ev).p;
+  E.tkGive(api.G.toku, 'nego3', api.G.m, '');
+  const p1 = E.shCheckOf(ch, ev).p;
+  if (!(p1 > p0)) ng(`交渉の達人なのに、交渉の判定が上がらない（${p0} → ${p1}）`);
+  // 疲れ：不死身なら、ほとんどたまらない
+  api.G.slots = ['work', 'work', 'work']; api.G.fatigue = 30;
+  const f0 = E.shFatNext();
+  E.tkGive(api.G.toku, 'stam4', api.G.m, '');
+  const f1 = E.shFatNext();
+  if (!(f1 < f0 - 4)) ng(`不死身なのに、疲れがたまる（${f0} → ${f1}）`);
+  // 経験で身につく
+  E.shNewGame({ origin: 'univ', seed: 78 });
+  api.G.ab.anal = 70; api.G.toku.cnt.anal = 21;
+  const got = E.shTkCheck();
+  if (!got.includes('anal2')) ng(`経験と能力がそろっても、計数の鬼（B）が身につかない（${got.join()}）`);
+  // S の特別な出来事
+  api.G.ab.anal = 90; api.G.toku.cnt.anal = 50; E.tkGive(api.G.toku, 'anal3', api.G.m, '');
+  const sev = E.SH_EVENTS.find(e => e.id === 'tkS_anal4');
+  if (!sev || !sev.cond(api.G)) ng('条件がそろっても、千里眼（S）の出来事が起きない');
+  else { api.G.pend = { id: sev.id, ctx: {}, m: api.G.m }; const R = E.shResolve(0); if (R.out === 'ok' || R.out === 'gr') { if (!api.G.toku.have.includes('anal4')) ng('S の出来事に勝っても、千里眼が身につかない'); } }
+  // カスタム：入社のときに選ぶ。社長になったら持ち越す
+  E.shNewGame({ origin: 'univ', seed: 79, custom: Object.fromEntries(Object.keys(E.SH_AB).map(k => [k, 60])), toku: ['nego4', 'nego2', 'kyoun'] });
+  const have = api.G.toku.have.slice().sort().join();
+  if (have !== 'kyoun,nego4') ng(`カスタムの特殊能力が正しく入らない（${have}）`);
+  if (!E.shCareerPack().toku || !E.shCareerPack().toku.have.includes('nego4')) ng('社長になるときの荷物に、特殊能力が入っていない');
+  // 外したものは、ひとりでには戻らない
+  E.tkSet(api.G.toku, ['kyoun'], api.G.m);
+  api.G.ab.nego = 99; api.G.toku.cnt.nego = 99;
+  const back = E.shTkCheck();
+  if (back.some(id => /^nego[123]$/.test(id) && api.G.toku.ban.includes(id))) ng('外した特殊能力が、ひとりでに戻った');
 }
 
 console.log(bad ? `\n問題 ${bad}件` : '\nOK：出世モードのエンジンは正しく動いています');

@@ -173,6 +173,23 @@ function ksDeptNewHeadQuiet(n) {
   const h = ksRvHash(`acting|${G.seed}|${n.id}|${G.m}`);
   return { name: `${KS_KANBU_SURN[Math.floor(h * KS_KANBU_SURN.length)]} ${KS_KANBU_GIVEN_M[Math.floor(h * 997) % KS_KANBU_GIVEN_M.length]}`, skill: 2.5, style: 'solid', mot: 55, since: G.m };
 }
+/* カスタム：幹部の名前・力・伸びしろ・やる気・年齢を書き換える。o：{ name, ab, pot, mot, age } */
+const KS_KANBU_POT = [0.5, 0.75, 1, 1.25, 1.6]; // 伸びしろの★1〜5
+function ksKanbuEdit(pid, o = {}) {
+  const p = ksKanbuById(pid);
+  if (!p) return { ok: false, why: 'この人は、もう名簿にいません' };
+  const nm = String(o.name ?? p.name).replace(/\s+/g, ' ').trim().slice(0, 12);
+  if (!nm) return { ok: false, why: '名前を入れてください' };
+  if (nm !== p.name && G.kanbu.list.some(x => x !== p && !x.gone && x.name === nm)) return { ok: false, why: '同じ名前の人が、名簿にいます' };
+  p.name = nm;
+  if (o.ab) for (const k of Object.keys(KS_KANBU_AB)) if (isFinite(o.ab[k])) p.ab[k] = clamp(Math.round(+o.ab[k]), 1, 99);
+  if (isFinite(o.pot)) p.pot = clamp(+o.pot, 0.3, 1.8);
+  if (isFinite(o.mot)) p.mot = clamp(Math.round(+o.mot), 5, 95);
+  if (isFinite(o.age)) { const age = clamp(Math.round(+o.age), 28, 59); p.bm = G.m - age * 12 - ((G.m - p.bm) % 12 + 12) % 12; }
+  p.edited = true;
+  p.log.push([G.m, '力をカスタムで書き換え']);
+  return { ok: true };
+}
 function ksKanbuUnassign(pid) {
   const p = ksKanbuById(pid);
   if (!p || !p.post) return { ok: false, why: 'ポストに就いていません' };
