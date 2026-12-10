@@ -168,7 +168,7 @@ function ksNbdMonth() {
         if (s.st === 'pilot' && G.m + 1 >= s.m1) { s.st = 'piloted'; s.piloted = true; ksNews(`新規事業開発室：「${s.type}」の実証が終わりました。手ごたえは${ksNbdGrade(s)}（A〜E）。${ksNbdEst(s) >= 0.95 ? '事業化を提案できます' : '見込みは厳しめです。見送るのも判断です'}`, ksNbdEst(s) >= 0.95 ? 'good' : 'info'); }
         if (s.st === 'idea' && G.m - s.m >= 12) { s.st = 'dropped'; s.endM = G.m; }
       }
-      if (ksNbdActive().length < 5 && chance2(KS_NBD_LV[N.lv].p * (0.6 + ksNbdLeadScore() / 100))) ksNbdFind();
+      if (ksNbdActive().length < 5 && chance2(KS_NBD_LV[N.lv].p * (0.6 + ksNbdLeadScore() / 100) * (typeof ksCeoF === 'function' ? ksCeoF('nbd') : 1))) ksNbdFind();
     }
   }
   N.seeds = N.seeds.filter(s => s.st !== 'dropped' || G.m - (s.endM ?? G.m) < 24);

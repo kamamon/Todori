@@ -2040,3 +2040,38 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
   .sh-origins { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .sh-eval { align-items: flex-start; }
 }
+
+/* ---------- 社長室（34y_kaisha_ceo_ui.js） ---------- */
+.ceo-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px 28px; align-items: center; padding: 16px 18px; margin: 0 0 16px; background: var(--sheet); border: 1px solid var(--rule-strong); border-left: 4px solid var(--brass); border-radius: var(--r-l); }
+.ceo-id { display: flex; gap: 16px; align-items: center; min-width: 0; }
+.ceo-id .kb-face.lg { width: 76px; height: 76px; flex: none; }
+.ceo-name { font-family: var(--f-doc); font-size: 24px; font-weight: 700; letter-spacing: .08em; line-height: 1.25; }
+.ceo-title { font-size: 13px; margin: 2px 0 4px; }
+.ceo-meters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.ceo-fx li b { font-weight: 400; text-align: right; }
+.ceo-moves { list-style: none; margin: 0; padding: 0; }
+.ceo-moves li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.ceo-moves li:last-child { border-bottom: 0; }
+.ceo-moves li > div { min-width: 0; display: grid; gap: 2px; }
+.ceo-moves .btn { flex: none; max-width: 12em; white-space: normal; text-align: center; }
+.ceo-ladder li { margin-left: calc(var(--i) * 3%); grid-template-columns: 11em minmax(0, 1fr) auto; }
+.ceo-abs { gap: 8px; }
+.ceo-abs .sh-ab { grid-template-columns: 4em minmax(0, 1fr) 40px; }
+.ceo-abs .sh-ab-v { font-size: 15px; }
+.ceo-people li { align-items: flex-start; }
+.ceo-people li.gone { opacity: .55; }
+.ceo-rel { display: flex; gap: 8px; align-items: center; max-width: 220px; margin-top: 3px; }
+.ceo-rel .meter { flex: 1; }
+.ceo-tl { max-height: 360px; margin-top: 8px; }
+.ceo-tl > li { grid-template-columns: 3.4em minmax(0, 1fr); }
+@media (max-width: 900px) { .ceo-head { grid-template-columns: minmax(0, 1fr); } .ceo-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .ceo-meters { grid-template-columns: minmax(0, 1fr); }
+  .ceo-id .kb-face.lg { width: 60px; height: 60px; }
+  .ceo-name { font-size: 20px; }
+  .ceo-moves li { flex-direction: column; align-items: stretch; }
+  .ceo-moves .btn { max-width: none; }
+  .ceo-ladder li { margin-left: calc(var(--i) * 1.5%); grid-template-columns: minmax(0, 1fr) auto; }
+  .ceo-fx li { flex-direction: column; gap: 2px; }
+  .ceo-fx li b { text-align: left; }
+}

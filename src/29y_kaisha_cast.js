@@ -84,6 +84,7 @@ function ksCastOf(role, o = {}) {
 }
 /* 幹部（名簿の人：32_kaisha_kanbu.js）の顔の作り。その人ごとに決まる */
 function ksLookOfPerson(p) {
+  if (p.look) return p.look; // 出世モードから引き継いだ人は、そのときの顔のまま
   const h = k => ksRvHash(`look|${G.seed}|${p.id}|${p.name}|${k}`);
   const age = Math.floor((G.m - p.bm) / 12);
   return {

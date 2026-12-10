@@ -1157,6 +1157,7 @@ function ksExtMonth(ctx, res) {
   if (typeof ksNbdMonth === 'function') ksNbdMonth(); // 新規事業開発の部門（探す・調査・実証）
   if (typeof ksBoardMonth === 'function') ksBoardMonth(); // 取締役会（案件の進み・新しい議案）
   if (typeof ksKanbuMonth === 'function') ksKanbuMonth(); // 幹部人事（育つ・やる気・定年・新しい課長）
+  if (typeof ksCeoMonth === 'function') ksCeoMonth(); // 社長の時間・体調・人脈・社長の出来事
   if (typeof ksLaw2Month === 'function' && G.law) ksLaw2Month(ctx, res);
   if (typeof ksEvt2Month === 'function') ksEvt2Month(ctx, res);
   if (typeof ksDeptMonth === 'function' && G.org && G.org.nodes.length) ksDeptMonth(ctx, res); // 社内の組織（部の費用・方針・定例会）

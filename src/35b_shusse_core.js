@@ -53,6 +53,7 @@ const SH_BOSS_TYPE = {
   mentor: { n: '育て上手', d: '部下の成長を喜ぶ。自己研鑽の伸びが1割増える。' },
 };
 function shNewBoss() {
+  if (G.boss && G.boss.name && G.boss.rel >= 58) { G.oldBosses = (G.oldBosses || []).filter(x => x.name !== G.boss.name).concat([{ name: G.boss.name, rel: Math.round(G.boss.rel), m: G.m, rank: G.rank }]).slice(-4); }
   const b = { name: shPerson(), rel: clamp(45 + (G.rep - 40) * 0.2 + (rand() - 0.5) * 10, 20, 70), type: pick(['results', 'people', 'politics', 'mentor']), fac: chance(0.5) ? pick(['A', 'B']) : null };
   if (G.fac.mine && b.fac) b.rel = clamp(b.rel + (b.fac === G.fac.mine ? 8 : -8), 5, 95);
   return b;
@@ -83,6 +84,7 @@ function shNewGame(o) {
   G.pres = { name: shPerson(), m0: -Math.floor(rand() * 48), term: 72, fac: chance(0.5) ? 'A' : 'B' };
   G.boss = shNewBoss();
   G.rivals = shNewRivals();
+  G.org0 = G.org; G.co0 = shCoName();
   G.pay = Math.round((G.org === 'sub' ? 0.85 : 1) * SH_RANK[G.rank].pay * SH_SIZE[size].pay);
   G.rankAt = { [G.rank]: 0 };
   shHist(`${G.org === 'sub' ? `${G.co.name}グループの${G.co.sub}` : G.co.name}に入社（${O.n}・${O.age}歳）。${SH_DEPT[G.dept].n}部に配属`, 'start');
@@ -225,7 +227,7 @@ function shSpecial(key, ctx) {
   else if (key === 'newBoss') G.boss = shNewBoss();
   else if (key === 'flagFraud') G.flags.fraud = G.m;
   else if (key === 'away') G.away = { until: G.m + 24 };
-  else if (key === 'mentor') G.flags.mentor = true;
+  else if (key === 'mentor') { G.flags.mentor = true; if (ctx && ctx.mentor) G.flags.mentorName = ctx.mentor; }
   else if (key === 'hurtRival') { const r = shTopRival(); r.pts -= 4; r.ally = false; }
   else if (key === 'allyRival') shTopRival().ally = true;
   else if (key === 'heir') G.flags.heir = G.m;
@@ -386,6 +388,33 @@ function shSubCall() {
   const p = clamp(0.15 + (G.rel.top - 55) / 60 + G.ach.length * 0.03 + (G.rep - 60) / 150, 0.05, 0.85);
   return { yrs, needY: 3, pts: G.pts, needP: 12, top: G.rel.top, needT: 55, ok: yrs >= 3 && G.pts >= 12 && G.rel.top >= 55 && shAge() < 61, p };
 }
+/* ---------- 社長になったとき、会社経営モードに引き継ぐもの ----------
+ * 本人（能力・評判・見た目・経歴）と人脈（同期3人・前の社長・前の上司・恩師）。顔（look）は画面の側で足す */
+function shCareerPack() {
+  const O = SH_ORIGIN[G.origin], age = shAge();
+  const cnt = {}; for (const e of G.evals) cnt[e.g] = (cnt[e.g] || 0) + 1;
+  const at = G.rankAt || {};
+  const path = Object.keys(at).map(Number).sort((a, b) => a - b).map(r => [SH_RANK[r].n, shAge(at[r])]);
+  const people = [];
+  const h = k => { let x = 0; for (const c of `${G.seed}|${k}`) x = (x * 31 + c.charCodeAt(0)) >>> 0; return (x % 1000) / 1000; };
+  for (const r of G.rivals) {
+    const rk = Math.min(10, r.rank);
+    const race = G.flags.raceRival === r.name;
+    people.push({ kind: 'doki', name: r.name, rank: rk, rankN: SH_RANK[rk].n, ally: !!r.ally, age: age + Math.round(h(r.name) * 2) - 1,
+      rel: r.ally ? 78 : race ? 34 : 46 + Math.round(h(r.name + 'r') * 12), note: race ? '社長の座を争った' : '' });
+  }
+  if (G.flags.predName) people.push({ kind: 'pred', name: G.flags.predName, age: Math.max(age + 6, 64), rel: G.fac.mine && G.flags.predFac === G.fac.mine ? 68 : 52, title: '会長' });
+  const ob = (G.oldBosses || []).slice().sort((a, b) => b.rel - a.rel)[0];
+  if (ob) people.push({ kind: 'boss', name: ob.name, age: Math.min(80, age + 8 + Math.round((G.m - ob.m) / 12)), rel: clamp(ob.rel, 55, 85), title: `元の上司（${SH_RANK[Math.min(11, ob.rank + 2)].n}で退任）` });
+  if (G.flags.mentorName) people.push({ kind: 'mentor', name: G.flags.mentorName, age: Math.min(82, age + 14), rel: 72, title: '恩師・元役員' });
+  return {
+    name: G.name, age, age0: O.age, origin: G.origin, originN: O.n, custom: !!G.custom, years: Math.floor(G.m / 12), face: G.face || 0,
+    startOrg: G.org0 || G.org, startCo: G.co0 || '', fac: G.fac.mine ? G.fac[G.fac.mine].n : null,
+    ach: G.ach.slice(), evals: cnt, path, depts: G.depts.map(d => SH_DEPT[d].n), hist: G.hist.map(x => ({ age: shAge(x.m), t: x.t, k: x.k })),
+    ab: Object.assign({}, G.ab), ab0: Object.assign({}, G.ab0 || G.ab), rep: G.rep, raceRival: G.flags.raceRival || null,
+    seed: G.seed, pay: G.pay, earned: G.earned || 0, ind: G.co.ind, size: G.co.size, coName: G.co.name, people,
+  };
+}
 /* 年度の変わり目：年収・派閥の力・隠した不正・定年 */
 function shYear(rep) {
   const last2 = G.evals.slice(-2).map(e => SH_GRADE[e.g][0]);
@@ -417,6 +446,7 @@ function shSuccession(rep) {
   }
   const old = G.pres.name;
   if (can && mine > rivalScore) {
+    G.flags.predName = old; G.flags.predFac = G.pres.fac; G.flags.raceRival = rv.name; // 前の社長と、座を争った相手（会社経営モードに引き継ぐ）
     shSetRank(11); G.pres = { name: G.name, m0: G.m, term: 72, fac: G.fac.mine };
     shHist(`${old}社長の後任に選ばれ、${G.co.name}の代表取締役社長に就任`, 'promo');
     rep.race = { win: true, mine, rival: rivalScore, rivalName: rv.name };
