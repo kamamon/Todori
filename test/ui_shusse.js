@@ -121,6 +121,38 @@ if (doShots && !fs.existsSync(out)) fs.mkdirSync(out);
       const mode = await page.evaluate(() => ({ mode: window.Toudori.G.mode, co: window.Toudori.G.coName, ceo: window.Toudori.G.ceo, chk: window.Toudori.check().length }));
       if (mode.mode !== 'kaisha' || mode.ceo !== '汐見 花子' || mode.chk) errors.push('会社経営モードへの引き継ぎがおかしい：' + JSON.stringify(mode));
       await screenErr('kaisha'); await shot('16_kaisha', false);
+      // 本人と人脈が引き継がれている
+      const ceo = await page.evaluate(() => { const P = window.Toudori.G.ceoP; return P ? { name: P.name, career: !!P.career, path: P.career && P.career.path.length, people: P.people.map(x => x.kind + ':' + x.seat), face: P.face } : null; });
+      if (!ceo || ceo.name !== '汐見 花子' || !ceo.career || !ceo.path || ceo.people.filter(k => k.startsWith('doki')).length !== 3 || !ceo.people.some(k => k === 'pred:chair') || ceo.face !== 3) errors.push('本人・同期・前の社長が引き継がれていない：' + JSON.stringify(ceo));
+      for (let k = 0; k < 6; k++) { if (!(await page.$('#modal-root .modal'))) break; const b = await page.$('.modal .mf .btn.primary'); if (b) await b.click(); else await page.keyboard.press('Escape'); await wait(80); }
+      // 社長の手帳
+      await page.evaluate(() => { window.Toudori.ui().tab = 'k_ceo'; window.Toudori.render(); window.scrollTo(0, 0); }); await wait(200);
+      await screenErr('k_ceo'); await shot('17_ceo');
+      if (!(await page.$('.ceo-head')) || !(await page.$('.ceo-people'))) errors.push('社長の手帳に、本人か人脈が出ていない');
+      await page.click('[data-act="kCeoPlan"][data-i="1"][data-v="bank"]'); await wait(100);
+      if (await page.evaluate(() => window.Toudori.G.ceoP.plan[1]) !== 'bank') errors.push('社長の時間を替えられない');
+      // 一か月進めると、就任の所信表明が来る
+      await page.evaluate(() => { window.Toudori.ui().queue = []; window.Toudori.ui().modal = null; }); 
+      await page.click('[data-act="advance"]'); await wait(900);
+      let sawCeoEv = false;
+      for (let k = 0; k < 12; k++) {
+        const name = await page.evaluate(() => window.Toudori.ui().modal && window.Toudori.ui().modal.name);
+        if (!name) break;
+        if (name === 'kCeoEv') {
+          const choose = await page.$('.modal [data-act="kCeoEvCh"]');
+          if (choose) { sawCeoEv = true; await screenErr('kCeoEv'); await shot('18_ceo_event', false); await choose.click(); await wait(150); await screenErr('kCeoEv-res'); await shot('19_ceo_event_res', false); }
+        }
+        const b = await page.$('.modal .mf .btn.primary'); if (b) await b.click(); else await page.keyboard.press('Escape'); await wait(100);
+      }
+      if (!sawCeoEv) errors.push('就任の所信表明の出来事が出ない');
+      // 取締役会と幹部人事に、同期と会長が出る
+      await page.evaluate(() => { window.Toudori.ui().tab = 'k_board'; window.Toudori.render(); }); await wait(150); await screenErr('k_board');
+      const boardTxt = await page.evaluate(() => document.querySelector('#main').textContent);
+      if (!/会長（前社長）/.test(boardTxt)) errors.push('取締役会に会長（前社長）が出ていない');
+      await page.evaluate(() => { window.Toudori.ui().tab = 'k_kanbu'; window.Toudori.render(); }); await wait(150); await screenErr('k_kanbu');
+      const chk2 = await page.evaluate(() => window.Toudori.check());
+      if (chk2.length) errors.push('引き継いだあとの整合性：' + chk2[0]);
+      await page.evaluate(() => { window.Toudori.ui().tab = 'k_ceo'; window.Toudori.render(); window.scrollTo(0, 0); }); await wait(150); await shot('20_ceo_after');
     } else errors.push('能力を高くしたのに社長になれなかった（' + JSON.stringify(end) + '）');
   }
   console.log(errors.length ? errors.join('\n') : `OK：出世モードの画面（${mobile ? 'スマホ' : 'PC'}${dark ? '・ダーク' : ''}）`);

@@ -38,7 +38,8 @@ KS_SCREENS.k_board = () => {
   const B = ksBoardBook();
   const open = ksBoardOpen();
   const run = B.deals.filter(d => d.st === 'run');
-  const members = `<div class="bd-members">${KS_BOARD_MEMBERS.map(M => { const c = ksCastOf(M.id); return `<div class="bd-mem"><span class="kb-face sm">${ksFaceSvg(c.look, 'neutral')}</span><span><b>${esc(c.name)}</b><span class="small muted">${esc(M.n)}</span></span></div>`; }).join('')}</div>`;
+  const extra = typeof ksCeoPeople === 'function' && G.ceoP ? ksCeoPeople().filter(x => x.seat === 'board' || x.seat === 'chair') : [];
+  const members = `<div class="bd-members">${KS_BOARD_MEMBERS.map(M => { const c = ksCastOf(M.id); return `<div class="bd-mem"><span class="kb-face sm">${ksFaceSvg(c.look, 'neutral')}</span><span><b>${esc(c.name)}</b><span class="small muted">${esc(M.n)}</span></span></div>`; }).join('')}${extra.map(x => `<div class="bd-mem"><span class="kb-face sm">${ksFaceSvg(ksCeoPersonLook(x), x.ally ? 'smile' : 'neutral')}</span><span><b>${esc(x.name)}</b><span class="small muted">${x.seat === 'chair' ? '会長（前社長）' : `${esc(x.title)}（同期${x.ally ? '・味方' : ''}）`}</span></span></div>`).join('')}</div>`;
   const dealRow = d => {
     const t = clamp(G.m - d.m0 + 1, 0, d.dur), u = d.uid ? ksUnit(d.uid) : null;
     const now = u ? (d.f * d.q * ksDealShape(d, G.m)) * 100 : 0;
@@ -78,7 +79,7 @@ MODALS.kBoard = a => {
   const left = 2 - it.asked.length;
   const qs = left > 0 ? `<div class="row" style="flex-wrap:wrap">${Object.entries(KS_BOARD_Q).filter(([q]) => !it.asked.some(x => x.q === q)).map(([q, [t]]) => btn(t, 'kBoardAsk', { v: it.id, q }, 'sm ghost')).join('')}</div><p class="small muted" style="margin:4px 0 0">質問はあと${left}つ（1つの議案に2つまで）</p>` : '<p class="small muted" style="margin:0">質問は2つ聞きました。決裁をお願いします。</p>';
   const ops = ksBoardOpinions(it);
-  const opH = `<ul class="plain bd-ops">${ops.map(o => { const c = ksCastOf(o.id); return `<li><span class="kb-face sm">${ksFaceSvg(c.look, o.v === 'no' ? 'worry' : o.v === 'yes' ? 'smile' : 'neutral')}</span><div><b>${esc(c.name)}</b> <span class="small muted">${esc(o.n)}</span> ${tag(KS_BOARD_V[o.v][0], KS_BOARD_V[o.v][1])}<div class="small">「${esc(o.why)}」</div></div></li>`; }).join('')}</ul>`;
+  const opH = `<ul class="plain bd-ops">${ops.map(o => { const x = o.pid && typeof ksCeoPerson === 'function' ? ksCeoPerson(o.pid) : null; const c = x ? { name: x.name, look: ksCeoPersonLook(x) } : ksCastOf(o.id); return `<li><span class="kb-face sm">${ksFaceSvg(c.look, o.v === 'no' ? 'worry' : o.v === 'yes' ? 'smile' : 'neutral')}</span><div><b>${esc(c.name)}</b> <span class="small muted">${esc(o.n)}</span> ${tag(KS_BOARD_V[o.v][0], KS_BOARD_V[o.v][1])}<div class="small">「${esc(o.why)}」</div></div></li>`; }).join('')}</ul>`;
   const cnt = v => ops.filter(o => o.v === v).length;
   const canLead = !['subaid', 'nbd'].includes(it.kind) && G.kanbu && typeof ksKanbuList === 'function';
   const lead = canLead ? `<label class="field"><span>案件の責任者（幹部を付けると、その人の力で出来が上下します）</span><select id="bdLead"><option value="">担当の役員に任せる</option>${ksKanbuList().filter(p => !(p.loan && p.loan.to === 'out')).sort((x, y) => ksKanbuScore(y, 'deal') - ksKanbuScore(x, 'deal')).slice(0, 10).map(p => `<option value="${p.id}">${esc(p.name)}（${KS_KANBU_RANK[p.rk].n}・この案件での出来 ${Math.round(ksKanbuScore(p, 'deal'))}）</option>`).join('')}</select></label>` : '';

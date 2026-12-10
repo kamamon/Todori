@@ -97,6 +97,7 @@ function ksDemandAdj(u, m = G.m) {
   if (typeof ksDealAdj === 'function') f *= ksDealAdj(u, m);
   if (typeof ksNbdAdj === 'function') f *= ksNbdAdj(u, m);
   if (G.kanbuF) f *= G.kanbuF;
+  if (typeof ksCeoAdj === 'function') f *= ksCeoAdj(u); // 社長のトップ営業・世間の評判
   return f;
 }
 /* 毎月（月末を締めたあと）：次に来る季節の出来事の見通しを、影響のある事業があればニュースで */

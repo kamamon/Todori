@@ -112,7 +112,7 @@ function ksMast() {
   const fy = fyOf(G.m);
   const label = G.closing ? '決算整理を続ける' : mo === 3 ? '3月末を締めて決算へ' : '月末を締めて翌月へ';
   return `<header class="mast kmast">
-    <div class="mast-brand">${ksSeal(I.icon)}<div style="min-width:0"><div class="bank-name"><span class="bn">${esc(G.coName)}</span></div><div class="bank-sub">${G.isSub ? '子会社の社長' : '代表取締役社長'} ${esc(G.ceo)}<span class="hide-m">　${esc(I.label || (G.group && G.group.hd ? `持株会社（子会社${ksSubs().length}社）` : ''))}${G.grow && G.grow.ipo.st === 'listed' ? `・${KS_MARKETS[G.grow.ipo.market].s}上場` : ''}</span></div></div></div>
+    <div class="mast-brand">${ksSeal(I.icon)}<div style="min-width:0"><div class="bank-name"><span class="bn">${esc(G.coName)}</span></div><div class="bank-sub">${G.isSub ? '子会社の社長' : typeof ksCeoTitle === 'function' && G.ceoP ? esc(ksCeoTitle()) : '代表取締役社長'} ${esc(G.ceoP ? G.ceoP.name : G.ceo)}<span class="hide-m">　${esc(I.label || (G.group && G.group.hd ? `持株会社（子会社${ksSubs().length}社）` : ''))}${G.grow && G.grow.ipo.st === 'listed' ? `・${KS_MARKETS[G.grow.ipo.market].s}上場` : ''}</span></div></div></div>
     <div class="mast-date"><div class="wareki">${warekiLabel(G.m)}</div><div class="sub">${y}年${mo}月　${ksFyLabel(fy)}（${ksFyYear(fy)}）</div></div>
     <div class="mast-actions">${typeof ksGroupMastHtml === 'function' ? ksGroupMastHtml() : ''}<button type="button" class="mbtn" data-act="menu">メニュー</button><button type="button" class="mbtn" data-act="help">遊び方</button>
     <button type="button" class="btn-advance" data-act="advance"${G.over ? ' disabled' : ''}>${label}</button></div>
@@ -155,7 +155,7 @@ function ksTabBadge(id) {
 /* 画面のまとまり。左の列では見出しを付けて並べ、スマホでは「すべての画面」の一覧でまとまりごとに見せる。
  * ここにない画面（あとから足したもの）は「経営」の最後に入る */
 const KS_TAB_GROUPS = [
-  ['経営', ['k_dash', 'k_cal', 'k_board', 'k_news', 'k_hist']],
+  ['経営', ['k_dash', 'k_ceo', 'k_cal', 'k_board', 'k_news', 'k_hist']],
   ['現場', ['k_ops', 'k_map', 'k_law']],
   ['人と組織', ['k_hr', 'k_org', 'k_kanbu']],
   ['お金', ['k_bank', 'k_budget', 'k_fs', 'k_books']],
@@ -217,7 +217,7 @@ function ksInbox() {
   if (typeof ksOpsAlerts === 'function') out.push(...ksOpsAlerts());
   if (typeof ksBldgAlerts === 'function') out.push(...ksBldgAlerts());
   // 取締役会の議案・幹部の退職のおそれ・新規事業の種（34b・32b・33b）
-  for (const f of [typeof ksBoardAlerts === 'function' && ksBoardAlerts, typeof ksKanbuAlerts === 'function' && ksKanbuAlerts, typeof ksNbdAlerts === 'function' && ksNbdAlerts]) if (f && !G.isSub) try { out.push(...f()); } catch (e) { console.error(e); }
+  for (const f of [typeof ksBoardAlerts === 'function' && ksBoardAlerts, typeof ksKanbuAlerts === 'function' && ksKanbuAlerts, typeof ksNbdAlerts === 'function' && ksNbdAlerts, typeof ksCeoAlerts === 'function' && ksCeoAlerts]) if (f && !G.isSub) try { out.push(...f()); } catch (e) { console.error(e); }
   return out;
 }
 function ksInboxHtml(items) {

@@ -32,6 +32,7 @@ function ksKbEffect(p, P) {
 function ksKbTags(p) {
   const out = [];
   const I = ksKanbuPromoInfo(p);
+  if (p.doki) { const x = typeof ksCeoPerson === 'function' ? ksCeoPerson(p.doki) : null; out.push(tag(x && x.ally ? '社長の同期・味方' : '社長の同期', x && x.ally ? 'ok' : '')); }
   if (ksKanbuStretch(p)) out.push(tag('背伸びのポスト', 'brass'));
   if (p.loan) out.push(tag('出向中', 'info'));
   if (p.boostM && G.m < p.boostM) out.push(tag('伸び盛り', 'ok'));

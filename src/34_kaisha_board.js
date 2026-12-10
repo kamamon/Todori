@@ -106,7 +106,7 @@ function ksBoardOpinions(it) {
     else if (M.stance === 'bank') { v = (G.grade || 5) >= 8 ? 'no' : big || B.trust < 40 ? 'care' : 'yes'; why = (G.grade || 5) >= 8 ? '銀行の格付が低いいま、大きなお金を出すべきではない' : big ? '年商に対して大きい。失敗したときの備えを聞きたい' : '身の丈に合った投資だと思う'; }
     else { v = it.trapSeen === true ? 'no' : it.trapSeen === false ? 'yes' : 'care'; why = it.trapSeen === true ? '難点がはっきりした以上、このままでは賛成できない' : it.trapSeen === false ? 'リスクの説明に納得した' : '最悪の場合の説明をまだ聞いていない'; }
     return { id: M.id, n: M.n, v, why };
-  });
+  }).concat(typeof ksCeoBoardExtra === 'function' && G.ceoP ? ksCeoBoardExtra(it) : []); // 取締役の席にいる同期・会長（出世モードから引き継いだとき）
 }
 /* 決裁。dec：ok 承認・half 半分の規模で承認・back 差し戻し・no 否決。lead：案件の責任者（幹部の id） */
 function ksBoardDecide(id, dec, lead) {

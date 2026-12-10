@@ -114,6 +114,13 @@ MODALS.sRace = a => {
     ${G.fac.mine ? (R.cold ? `<div class="callout bad" style="margin-top:10px">${esc(G.fac[G.fac.mine].n)}は負けた側です。役員の覚えが下がり、3年のあいだ、昇格に要るポイントが2割増えます。</div>` : `<div class="callout ok" style="margin-top:10px">${esc(G.fac[G.fac.mine].n)}から社長が出ました。役員の覚えがよくなりました。</div>`) : ''}`;
   return modalFrame('社長の交代', body, btn('次へ', 'closeModal', { force: 1 }, 'primary'), { size: 'narrow' });
 };
+/* 社長になったとき、会社経営モードに引き継ぐ人 */
+function shCarryHtml() {
+  const pack = shCareerPack();
+  const seat = x => x.kind === 'doki' ? (x.rank >= 8 ? `${x.rankN}として取締役会の席に` : x.rank >= 3 ? `${x.rankN}として幹部の名簿に` : '現場に') : x.kind === 'pred' ? '会長として取締役会の席に' : '社外から見守る';
+  const li = pack.people.map(x => `<li>${shFaceOf(x.name, x.age, x.ally ? 'smile' : x.rel < 40 ? 'worry' : 'neutral', 'sm')}<div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <span class="small muted">${{ doki: '同期', pred: '前の社長', boss: '元の上司', mentor: '恩師' }[x.kind]}${x.note ? `・${esc(x.note)}` : ''}</span><div class="small">${seat(x)}${x.ally ? '（味方）' : ''}</div></div></li>`).join('');
+  return `<h3 class="sh-h3">会社経営モードに引き継ぐもの</h3><p class="small" style="margin:0 0 8px">あなたの能力・評判・歩み・実績と、次の人たち。${G.co.size === 'l' ? `大きな会社なので、${esc(G.co.name)}は持株会社（ホールディングス）のグループとして始まります。あなたはホールディングスの社長です。` : ''}</p>${li ? `<ul class="kb-cands">${li}</ul>` : ''}`;
+}
 /* 終わり（社長に就任・定年） */
 MODALS.sEnd = a => {
   const R = shResult(), pres = G.over && G.over.kind === 'president';
@@ -126,6 +133,7 @@ MODALS.sEnd = a => {
     <div class="kb-sum sh-sum">${[['会社員人生の点数', `${R.pts}点`], ['最後の職位', esc(shRankName(G.over.rank, G.over.org))], ['実績', `${G.ach.length}件`], ['勤続', `${Math.floor(G.m / 12)}年`], ['年収の合計', shMan(G.earned || 0)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
     <h3 class="sh-h3">歩み</h3><ul class="sh-path">${path}</ul>
     ${G.ach.length ? `<h3 class="sh-h3">実績</h3><ul class="sh-ach">${G.ach.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${pres ? shCarryHtml() : ''}
     ${pres ? `<div class="callout ok" style="margin-top:14px"><b>社長として、この会社を経営できます。</b><div class="small">「会社を経営する」モードで、${esc(G.co.name)}（${esc(SH_IND[G.co.ind].n)}）の社長として続きを遊べます。決算書・資金繰り・取締役会・幹部人事が待っています。</div></div>` : ''}`;
   const foot = `${btn('経歴を見る', 'shEndHist')}${btn('新しいゲーム', 'newGameGo', {}, pres ? '' : 'primary')}${pres ? btn('社長として会社を経営する', 'shToKaisha', {}, 'primary') : ''}`;
   return modalFrame(pres ? '社長に就任' : '定年', body, foot, { size: '' });
@@ -157,12 +165,13 @@ Object.assign(ACTIONS, {
   shEndHist: () => { UI.tab = 's_hist'; UI.modal = null; UI.queue = []; drawModal(); render(); window.scrollTo({ top: 0 }); },
   shToKaisha: () => confirmBox('社長として会社を経営する', `「会社を経営する」モードに移り、${esc(G.co.name)}の社長として新しく始めます。会社経営モードの自動保存は上書きされます（出世モードのセーブは残ります）。`, '会社を経営する', 'shToKaishaGo'),
   shToKaishaGo: () => {
-    const co = /株式会社|有限会社|合同会社/.test(G.co.name) ? G.co.name : `株式会社${G.co.name}`;
-    const o = { units: [{ type: KS_LEGACY_TYPE[G.co.ind] || KS_LEGACY_TYPE.mfg, sc: { s: 1, m: 3, l: 8 }[G.co.size] || 1 }], coName: co, ceo: G.name, cond: 'normal', term: 10, seed: G.seed };
+    const pack = shCareerPackUI();
     const keep = G;
     try {
       if (typeof KS_ROOT !== 'undefined') KS_ROOT = null;
-      if (typeof ksNewGameCustom === 'function') ksNewGameCustom(o); else ksNewGame(o);
+      ksNewGameCustom(shKaishaOpts(pack));
+      shFixSubNames();
+      ksCeoAdopt(pack);
     } catch (e) { console.error(e); G = keep; toast('会社経営モードを始められませんでした：' + e.message, 'bad'); return; }
     UI.start.mode = 'kaisha'; UI.tab = 'k_dash'; UI.kFy = null; UI.kJm = null; UI.guideSel = null; UI.kUnit = null; UI.modal = null; UI.queue = [];
     render();
@@ -171,6 +180,42 @@ Object.assign(ACTIONS, {
     showModal('kIntro');
   },
 });
+
+/* ---------- 会社経営モードへの引き継ぎ ---------- */
+/* 引き継ぐ荷物に、顔を足す（同期・会長・恩師は、出世モードで見ていた顔のまま） */
+function shCareerPackUI() {
+  const pack = shCareerPack();
+  for (const x of pack.people) x.look = shLookOf(x.name, x.age);
+  return pack;
+}
+/* 会社のつくり方：大きな会社は持株会社（ホールディングス）のグループで、本業と、同じ業界のもう一つの事業を子会社に持つ */
+function shKaishaOpts(pack) {
+  const main = KS_LEGACY_TYPE[pack.ind] || KS_LEGACY_TYPE.mfg;
+  const coName = /株式会社|有限会社|合同会社/.test(pack.coName) ? pack.coName : `株式会社${pack.coName}`;
+  const o = { coName, ceo: pack.name, cond: 'normal', term: 10, seed: pack.seed };
+  if (pack.size === 'l') {
+    const S = KS_TYPES[main];
+    const rel = KS_TYPE_LIST.filter(T => T.sec === S.sec && (T.id || T.name) !== main);
+    const second = rel.length ? rel[Math.floor(ksRvHash(`shHD|${pack.seed}`) * rel.length)] : null;
+    o.units = [{ type: main, sc: 5 }].concat(second ? [{ type: second.id || second.name, sc: 2 }] : []);
+    o.custom = { form: 'hd' };
+  } else o.units = [{ type: main, sc: pack.size === 's' ? 1 : 3 }];
+  return o;
+}
+/* 持株会社の下の子会社の名前が重なったら、二つ目からは事業の名前で呼び分ける */
+function shFixSubNames() {
+  if (!G || !G.group) return;
+  const seen = new Set();
+  for (const x of G.group.subs) {
+    if (!seen.has(x.name)) { seen.add(x.name); continue; }
+    const base = x.name.replace(/株式会社/g, '');
+    const u = x.st && x.st.units && x.st.units[0];
+    const core = u ? (KS_CO_CORE[ksS(u).eng] || ['産業']).find(c => !seen.has(base.replace(/(製作所|工業|精工|ストア|商店|マート|キッチン|ダイニング|フーズ|物産|商事|建設|工務店|メディア|コンサルティング)$/, '') + c + '株式会社')) : null;
+    const name = core ? `${base.replace(/(製作所|工業|精工|ストア|商店|マート|キッチン|ダイニング|フーズ|物産|商事|建設|工務店|メディア|コンサルティング)$/, '')}${core}株式会社` : `${base}第二株式会社`;
+    x.name = name; if (x.st) x.st.coName = name;
+    seen.add(name);
+  }
+}
 
 /* ---------- 開始画面（履歴書） ---------- */
 function shStartDefaults() {
