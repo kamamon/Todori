@@ -40,7 +40,8 @@ function ksCeoChg(c) {
 /* ---------- 社長の手帳 ---------- */
 function ksCeoHeadHtml(P) {
   const C = P.career, B = typeof ksBoardBook === 'function' ? ksBoardBook() : { trust: 60 };
-  const bio = C ? `${esc(C.originN || '')}で${C.startOrg === 'sub' ? 'グループ会社に' : ''}入社して${C.years}年。${C.age}歳で社長に就任した、生え抜きの${ksCeoCall()}${C.custom ? '（カスタム）' : ''}` : `${ymLabel(P.m0)}に社長に就任`;
+  const BG = typeof KS_CEO_BG !== 'undefined' && P.bg ? KS_CEO_BG[P.bg] : null;
+  const bio = C ? `${esc(C.originN || '')}で${C.startOrg === 'sub' ? 'グループ会社に' : ''}入社して${C.years}年。${C.age}歳で社長に就任した、生え抜きの${ksCeoCall()}${C.custom ? '（カスタム）' : ''}` : `${BG ? `${esc(BG.n)}。` : P.bg === 'custom' ? '能力を自分で決めた社長。' : ''}${ymLabel(P.m0)}に社長に就任`;
   const honors = (P.honors || []).map(h => tag(h.n, 'solid')).join(' ');
   const row = (k, v, d, cls) => `<li><div class="row between"><span>${k}</span><b class="num">${Math.round(v)}</b></div>${ksCeoMeter(v, cls, `${k} ${Math.round(v)}／100`)}<div class="small muted">${d}</div></li>`;
   const fatN = ksCeoFatNext();
@@ -111,8 +112,26 @@ function ksCeoLadderHtml(P) {
 }
 function ksCeoAbHtml(P) {
   const C = P.career;
-  const row = ([k, [n, d]]) => { const v = P.ab[k]; return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b></div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${v}%"></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}</div></li>`; };
-  return `<ul class="sh-abs ceo-abs">${Object.entries(KS_CEO_AB).map(row).join('')}</ul><p class="small muted" style="margin:10px 0 0">社長の出来事の成り行きと、社長の時間・社長の一手の効き目を決めます。出来事でうまくいくと、使った能力が少し伸びます。${C ? '細い線は、入社のときの値です。' : ''}</p>`;
+  const row = ([k, [n, d]]) => { const v = P.ab[k]; return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b></div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${v}%"></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
+  return `<ul class="sh-abs ceo-abs">${Object.entries(KS_CEO_AB).map(row).join('')}</ul><p class="small muted" style="margin:10px 0 0">社長の出来事の成り行き、社長の時間・社長の一手の効き目に加えて、いつも経営そのものに効きます（「経営への効き目」）。出来事でうまくいくと、使った能力が少し伸びます。${C ? '細い線は、入社のときの値です。' : ''}</p>`;
+}
+/* 能力が経営に与える効き目（いつも効く） */
+function ksCeoTraitFmt(x) {
+  const { T, v, dv } = x;
+  const sg = dv >= 0 ? '+' : MINUS;
+  if (T.add === 'reach') return `${Math.round(v * 100)}%`;
+  if (T.add === '%pt') return `${sg}${fmtNum(Math.abs(dv), 2)}%`;
+  if (T.add === 'pt') return `${sg}${fmtNum(Math.abs(dv), 1)}`;
+  return `${sg}${fmtNum(Math.abs(dv) * 100, 1)}%`;
+}
+function ksCeoTraitAbN(T, ab) { return Object.entries(T.w).sort((a, b) => b[1] - a[1]).map(([k]) => `${KS_CEO_AB[k][0]}${Math.floor(ab[k])}`).join('・'); }
+function ksCeoTraitHtml(P) {
+  const hasSub = typeof ksCSubs === 'function' && ksCSubs(G).length > 0;
+  const L = ksCeoTraitList(P.ab, P.post, hasSub);
+  const groups = [...new Set(KS_CEO_TRAIT.map(T => T.g))];
+  const li = x => `<li><span>${esc(x.T.n)}<span class="small muted">${ksCeoTraitAbN(x.T, P.ab)}</span></span><b class="num ${Math.abs(x.dv) < 1e-3 ? '' : x.good ? 'pos' : 'neg'}">${ksCeoTraitFmt(x)}</b></li>`;
+  return `${groups.map(g => `<h3 class="sh-h3">${g}</h3><ul class="ceo-tr">${L.filter(x => x.T.g === g).map(li).join('')}</ul>`).join('')}
+    <p class="small muted" style="margin:10px 0 0">能力が50なら効き目はなく、高いほどよい向きに、低いほど悪い向きに効きます（90でおよそいっぱい）。${P.post === 'chair' ? '会長のいまは、社内の日々のこと（満足度・離職・幹部・労災・ロス・残業など）を社長に任せているので、6割の強さです。' : ''}${hasSub ? '子会社には、「子会社に届く強さ」の分だけ届きます。' : ''}</p>`;
 }
 function ksCeoPeopleHtml(P) {
   const list = P.people.slice().sort((a, b) => (a.gone ? 1 : 0) - (b.gone ? 1 : 0));
@@ -150,6 +169,7 @@ KS_SCREENS.k_ceo = () => {
       ${panel('社長のその先', ksCeoLadderHtml(P))}
     </div><div class="stack">
       ${panel('能力', ksCeoAbHtml(P))}
+      ${panel('経営への効き目', ksCeoTraitHtml(P), { aside: '能力から・いつも' })}
       ${people ? panel('人脈', people) : ''}
       ${career ? panel('経歴', career, { aside: '会社員のころ' }) : ''}
       ${panel(`${call}の出来事の記録`, log, { flush: P.ev.log.length > 0 })}
@@ -231,5 +251,46 @@ if (typeof HELP_K !== 'undefined') HELP_K.push(['社長の手帳', `<p>「経営
   <ul><li><b>社長の時間</b>：毎月の時間の使い方を2つ選びます（現場を回る・トップ営業・銀行と会う・幹部と語る・取締役への根回し・社外に出る・机で考える・休む）。効き目は、社長の能力が高いほど大きくなります。動くほど疲れがたまり、90を超えると倒れます。</li>
   <li><b>社長の一手</b>：全社集会・幹部合宿・取引先への感謝の会・社長メッセージ・銀行への決算説明・同期と飲む・人間ドック。費用と、次にできるまでの間隔があります。</li>
   <li><b>社長の出来事</b>：数か月に一度、社長が自分で決める場面が来ます（およそ180種類。賃上げの交渉・中心の社員の退職・幹部の対立・横領の発覚・トップ会談・競合の値下げ・買収の打診・情報の流出・大地震…）。会長になると、社長からの相談・社長との対立・経済団体や叙勲の話など、会長ならではの場面に変わり、持株会社ではグループの社長会や子会社の不振の場面も来ます。選択肢ごとに、判定に使う能力と、うまくいく見込みが出ます。</li>
+  <li><b>経営への効き目</b>：社長の12の能力は、いつも経営そのものに効きます（交渉は取引先相手の需要と金利、発信はお客さま相手の需要と採用、人望は満足度と離職、実行は労災とロス、胆力は悪い出来事の傷の深さ、育成は幹部の伸び…）。出世モードから引き継いだ能力も、就任のときに選んだ経歴や自分で決めた能力も、同じように効きます。</li>
   <li><b>社長のその先</b>：社長を4年つとめ、取締役会の信任があれば、後継の社長を立てて<b>会長</b>になれます。持株会社（ホールディングス）にすると、<b>ホールディングスの社長・会長</b>（グループCEO）です。評判が高まると、商工会議所の会頭や褒章の話も来ます。</li>
   <li><b>人脈と経歴</b>：「会社で出世する」モードで社長になって引き継ぐと、本人の能力・歩み・実績と、同期・前の社長（会長）・恩師が、そのまま会社に残ります。役員の同期は取締役会で意見を言い、部長級の同期は幹部の名簿に入ります。</li></ul>`]);
+
+/* ---------- 開始画面：社長（あなた）の経歴と能力 ---------- */
+const KS_CEO_AB_G = [['仕事の力', ['plan', 'anal', 'exec', 'tech']], ['人の力', ['nego', 'pres', 'trust', 'coach']], ['立ち回り', ['lead', 'pol', 'guts', 'stam']]];
+function ksCeoStartAb(k) { return k.ceoBg === 'custom' && k.ceoCu ? k.ceoCu : (KS_CEO_BG[k.ceoBg] || KS_CEO_BG.ude).ab; }
+function ksCeoStrong(ab) { return Object.keys(KS_CEO_AB).sort((a, b) => ab[b] - ab[a]).slice(0, 3).map(k => KS_CEO_AB[k][0]).join('・') + 'が強い'; }
+function ksCeoStartHtml(k) {
+  const bg = k.ceoBg || 'ude', custom = bg === 'custom';
+  const ab = ksCeoStartAb(k);
+  const avg = Math.round(sum(Object.keys(KS_CEO_AB), x => ab[x]) / 12);
+  const btns = Object.entries(KS_CEO_BG).map(([id, B]) => `<button type="button" class="preset${bg === id ? ' on' : ''}" data-act="kStCeoBg" data-v="${id}" aria-pressed="${bg === id}"><b>${esc(B.n)}</b><span>${B.age}歳・${esc(ksCeoStrong(B.ab))}</span></button>`).join('')
+    + `<button type="button" class="preset custom${custom ? ' on' : ''}" data-act="kStCeoBg" data-v="custom" aria-pressed="${custom}"><b>自分で決める</b><span>12の能力を1〜99で</span></button>`;
+  const rows = KS_CEO_AB_G.map(([gn, ks]) => `<tr class="sec"><td colspan="${custom ? 4 : 3}">${gn}</td></tr>${ks.map(key => {
+    const v = ab[key], n = KS_CEO_AB[key][0];
+    const bt = custom ? `<td class="sh-al-btn"><button type="button" class="btn sm" data-act="kStCeoCu" data-k="${key}" data-d="-5" aria-label="${n}を5下げる"${v <= 1 ? ' disabled' : ''}>−5</button><button type="button" class="btn sm" data-act="kStCeoCu" data-k="${key}" data-d="5" aria-label="${n}を5上げる"${v >= 99 ? ' disabled' : ''}>＋5</button></td>` : '';
+    return `<tr><th scope="row">${n}<span class="small muted">${esc(ksCeoAbUses(key).slice(0, 3).join('・') || KS_CEO_AB[key][1])}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${v}%"></i></span></td><td class="sh-al-v num">${v}</td>${bt}</tr>`;
+  }).join('')}`).join('');
+  const all = custom ? `<div class="row" style="margin-top:6px"><span class="small muted">まとめて決める</span>${[30, 45, 55, 70, 90].map(v => `<button type="button" class="chip" data-act="kStCeoCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>` : '';
+  const fx = ksCeoTraitList(ab, 'pres', false).filter(x => Math.abs(x.dv) > 1e-3).sort((a, b) => Math.abs(b.dv / b.T.amp) - Math.abs(a.dv / a.T.amp)).slice(0, 6)
+    .map(x => `<span class="tag ${x.good ? 'ok' : 'bad'}">${esc(x.T.n.replace(/（.*）/, ''))} ${ksCeoTraitFmt(x)}</span>`).join(' ');
+  return `<div class="field ceo-st"><span>社長（あなた）の経歴と能力</span><div class="presets ceo-bgs">${btns}</div>
+    <span class="small muted">${custom ? '能力を自由に決めます。高くするほど経営は楽になります（腕試しや、物語づくりに）。' : esc(KS_CEO_BG[bg].d)}</span>
+    <details class="sh-det ceo-st-det"${custom ? ' open' : ''}><summary>12の能力${custom ? '（自分で決める）' : 'を見る'}・平均 <b class="num">${avg}</b></summary>${all}<table class="sh-al">${rows}</table></details>
+    <div class="ceo-st-fx"><span class="small muted">経営への効き目（強く出るもの）</span><div>${fx || '<span class="small muted">どれもふつうです</span>'}</div></div></div>`;
+}
+function ksCeoStartApply(k) {
+  if (typeof ksCeoSetup !== 'function') return;
+  if (k.ceoBg === 'custom' && k.ceoCu) ksCeoSetup({ ab: k.ceoCu, age: k.ceoAge || 52 });
+  else ksCeoSetup({ bg: KS_CEO_BG[k.ceoBg] ? k.ceoBg : 'ude' });
+}
+Object.assign(ACTIONS, {
+  kStCeoBg: d => {
+    ksStartStore();
+    const k = UI.start.k;
+    if (d.v === 'custom' && k.ceoBg !== 'custom') { k.ceoCu = Object.assign({}, ksCeoStartAb(k)); k.ceoAge = (KS_CEO_BG[k.ceoBg || 'ude'] || KS_CEO_BG.ude).age; }
+    k.ceoBg = d.v;
+    render();
+  },
+  kStCeoCu: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; k.ceoCu[d.k] = clamp((k.ceoCu[d.k] || 50) + +d.d, 1, 99); render(); },
+  kStCeoCuAll: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; for (const key of Object.keys(KS_CEO_AB)) k.ceoCu[key] = +d.v; render(); },
+});

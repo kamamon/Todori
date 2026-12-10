@@ -268,7 +268,7 @@ function ksKanbuMonth() {
     const age = ksKanbuAge(p);
     // 育つ：背伸びのポスト・出向・抜擢の直後はよく伸びる。ポストで使う力ほど伸びる
     const stretch = (p.loan ? (p.loan.to === 'out' ? 1.4 : 1.6) : !P ? 0.5 : p.rk < P.need ? 1.5 : 1) * (p.boostM && G.m < p.boostM ? 1.25 : 1);
-    const ageF = age <= 40 ? 1.2 : age <= 50 ? 1 : age <= 55 ? 0.6 : 0.2;
+    const ageF = (age <= 40 ? 1.2 : age <= 50 ? 1 : age <= 55 ? 0.6 : 0.2) * (typeof ksCeoKanbuGrowF === 'function' ? ksCeoKanbuGrowF() : 1); // 社長の育成の力でも変わる
     const W = P ? KS_KANBU_W[P.t] : null;
     for (const k of Object.keys(KS_KANBU_AB)) {
       const w = p.loan && p.loan.to === 'out' ? 0.2 : W ? W[k] || 0 : 0.1;
@@ -276,7 +276,7 @@ function ksKanbuMonth() {
     }
     // やる気：ポストと処遇で決まる水準へ、少しずつ寄る
     const due = p.rk < KS_KANBU_RANK.length - 1 && ksKanbuTenure(p) > KS_KANBU_RANK[p.rk + 1].min + 2 && ksKanbuAvg(p) >= 55;
-    const target = 60 + (!P ? (p.loan ? 4 : -16) : p.rk < P.need ? 12 : p.rk > P.need ? -8 : 4) - (due ? 10 : 0);
+    const target = 60 + (!P ? (p.loan ? 4 : -16) : p.rk < P.need ? 12 : p.rk > P.need ? -8 : 4) - (due ? 10 : 0) + (typeof ksCeoKanbuMotT === 'function' ? ksCeoKanbuMotT() : 0); // 社長の統率と人望でも変わる
     p.mot = clamp(p.mot + (target - p.mot) * 0.07 + (rand2() - 0.5) * 3, 0, 100);
     // 出向の終わり
     if (p.loan && G.m >= p.loan.m1) {

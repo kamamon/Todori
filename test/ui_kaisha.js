@@ -77,16 +77,24 @@ if (!fs.existsSync(shots)) fs.mkdirSync(shots);
       await b.click();
       await page.waitForTimeout(60);
     }
+    // 社長（あなた）の経歴と能力：初めの会社では「自分で決める」で交渉を上げ、次からは経歴を選ぶ
+    const bgs = ['tech', 'sales', 'genba', 'fin', 'consul', 'heir', 'ude'];
+    const bg = first ? 'custom' : bgs[Math.abs([...ind].reduce((a, c) => a + c.charCodeAt(0), 0)) % bgs.length];
+    if (first) { await page.click('[data-act="kStCeoBg"][data-v="sales"]'); await page.waitForTimeout(60); }
+    await page.click(`[data-act="kStCeoBg"][data-v="${bg}"]`); await page.waitForTimeout(60);
+    if (first) { await page.click('[data-act="kStCeoCu"][data-k="nego"][data-d="5"]'); await page.waitForTimeout(60); }
     if (first) await shot('00_start');
     await page.fill('#kstCeo', '山田 一郎');
     await page.fill('#kstSeed', '7');
     await page.click('[data-act="kStart"]');
     await page.waitForTimeout(250);
+    const ceo = await page.evaluate(() => { const P = window.Toudori.G.ceoP; return P ? { bg: P.bg, nego: P.ab.nego, age: P.age0 } : null; });
+    if (!ceo || ceo.bg !== bg || (first && ceo.nego !== 79)) errors.push(`${ind}: 就任のときに選んだ社長の経歴・能力が入らない（${bg}・${JSON.stringify(ceo)}）`);
     await modalErr('intro');
     if (first) await shot('01_intro', false);
     await closeModals();
     // すべてのタブ
-    for (const t of ['k_dash', 'k_ops', 'k_hr', 'k_map', 'k_grow', 'k_group', 'k_law', 'k_bank', 'k_fs', 'k_books', 'k_budget', 'k_learn', 'k_news']) {
+    for (const t of ['k_dash', 'k_ceo', 'k_ops', 'k_hr', 'k_map', 'k_grow', 'k_group', 'k_law', 'k_bank', 'k_fs', 'k_books', 'k_budget', 'k_learn', 'k_news']) {
       await page.click(`.tab[data-tab="${t}"]`);
       await page.waitForTimeout(70);
       await screenErr(`${ind} ${t}`);

@@ -1303,6 +1303,7 @@ function renderStartK() {
     <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
     <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
     <div class="field"><span>引き継ぐ会社の状態</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(KS_COND[k.cond].desc)}</span></div>
+    ${typeof ksCeoStartHtml === 'function' ? ksCeoStartHtml(k) : ''}
     ${typeof ksSgHtml === 'function' ? ksSgHtml(k) : ''}
     ${typeof ksCustomHtml === 'function' ? ksCustomHtml(k) : ''}
     <div class="grid g2" style="gap:12px"><div class="field"><span>任期</span><div class="seg" role="radiogroup">${terms}</div></div>
@@ -1347,6 +1348,7 @@ Object.assign(ACTIONS, {
     if (o.form === 'gk') co = co.replace(/株式会社/, '合同会社'); else if (o.form === 'yk') co = co.replace(/株式会社/, '有限会社');
     o.coName = co;
     if (typeof ksNewGameCustom === 'function') ksNewGameCustom(o); else ksNewGame(o);
+    if (typeof ksCeoStartApply === 'function') ksCeoStartApply(k); // 社長（あなた）の経歴と能力
     UI.tab = 'k_dash'; UI.kFy = null; UI.kJm = null; UI.guideSel = null; UI.kUnit = null;
     render();
     window.scrollTo({ top: 0 });
