@@ -30,7 +30,7 @@ const AB = Object.keys(E.KS_CEO_AB);
 
 /* 1. データ */
 {
-  const FX = new Set(['t', 'cost', 'dem', 'es', 'esM', 'trust', 'rep', 'fat', 'bank', 'mot', 'motK', 'boost', 'wage', 'nbd', 'rel', 'ally', 'out', 'xp', 'do']);
+  const FX = new Set(['t', 'cost', 'dem', 'es', 'esM', 'trust', 'rep', 'fat', 'bank', 'mot', 'motK', 'boost', 'wage', 'nbd', 'rel', 'ally', 'out', 'xp', 'do', 'inc', 'sScore', 'sRel', 'hon']);
   for (const [id, ev] of Object.entries(E.KS_CEO_EV)) {
     if (!ev.t || !ev.d || !ev.ch || ev.ch.length < 2) ng(`${id}：見出し・説明・選択肢が足りない`);
     for (const ch of ev.ch || []) {
@@ -45,7 +45,9 @@ const AB = Object.keys(E.KS_CEO_AB);
     }
   }
   for (const [id, A] of Object.entries(E.KS_CEO_ACT)) { const w = Object.values(A.w).reduce((a, b) => a + b, 0); if (id !== 'rest' && Math.abs(w - 1) > 0.01) ng(`社長の時間 ${id}：重みの合計が1でない`); }
-  console.log(`データ：社長の出来事 ${Object.keys(E.KS_CEO_EV).length}件・社長の一手 ${Object.keys(E.KS_CEO_MOVE).length}・社長の時間 ${Object.keys(E.KS_CEO_ACT).length}`);
+  const cnt = o => Object.values(E.KS_CEO_EV).filter(e => (e.only || '') === o).length;
+  if (Object.keys(E.KS_CEO_EV).length < 160) ng(`社長の出来事が少ない（${Object.keys(E.KS_CEO_EV).length}件）`);
+  console.log(`データ：社長の出来事 ${Object.keys(E.KS_CEO_EV).length}件（社長のとき ${cnt('pres')}・会長のとき ${cnt('chair')}・持株会社 ${cnt('hd')}・どちらでも ${cnt('')}）・社長の一手 ${Object.keys(E.KS_CEO_MOVE).length}・社長の時間 ${Object.keys(E.KS_CEO_ACT).length}`);
 }
 
 /* 引き継ぎの荷物（出世モードのエンジンで、能力の高い人を社長まで進めてつくる） */
@@ -149,36 +151,71 @@ function careerPack(seed) {
   checks('社長の時間と一手');
 }
 
-/* 4. どの出来事・どの選択肢でも、整合性が崩れない */
+/* 4. どの出来事・どの選択肢でも、整合性が崩れない（社長・会長・持株会社の社長・持株会社の会長の4つの会社で試す） */
 {
   const pack = careerPack(40);
-  const G = start('whl', 33);
-  if (pack) E.ksCeoAdopt(pack);
-  const P = E.ksCeoEnsure();
-  for (let i = 0; i < 30; i++) { step(); if (P.ev.pend) E.ksCeoEvChoose(0); }
-  P.m0 = G.m - 12 * 8; P.age0 = 62; P.rep = 70; P.fat = 50;
-  E.ksBoardBook().trust = 62;
-  E.ksKanbuEnsure();
-  if (!E.ksCeoSuccCands().length) { const p = E.ksKanbuMake(G.kanbu, 3, k => E.ksRvHash(`c|${k}`)); G.kanbu.list.push(p); }
-  const base = JSON.stringify(api.G);
+  const prep = G => {
+    const P = E.ksCeoEnsure();
+    if (pack) E.ksCeoAdopt(JSON.parse(JSON.stringify(pack)));
+    const P2 = E.ksCeoEnsure();
+    for (let i = 0; i < 30; i++) { step(); if (P2.ev.pend) E.ksCeoEvChoose(0); }
+    P2.m0 = G.m - 12 * 8; P2.age0 = 62; P2.rep = 70; P2.fat = 50;
+    E.ksBoardBook().trust = 62;
+    E.ksKanbuEnsure();
+    if (!E.ksCeoSuccCands().length) { const p = E.ksKanbuMake(G.kanbu, 3, k => E.ksRvHash(`c|${k}`)); G.kanbu.list.push(p); }
+    return JSON.stringify(api.G);
+  };
+  const toChair = b => { api.G = JSON.parse(b); const c = E.ksCeoSuccCands()[0]; const r = E.ksCeoAppoint(c.key); if (!r.ok) ng('試験の会社で会長になれない：' + r.why); return JSON.stringify(api.G); };
+  const bases = {};
+  start('whl', 33); bases.pres = prep(api.G);
+  start('food', 35); bases.presC = prep(api.G); // お客さま相手の事業
+  bases.chair = toChair(bases.pres);
+  E.ksNewGameCustom({ units: [{ type: E.KS_LEGACY_TYPE.mfg, sc: 3 }, { type: E.KS_LEGACY_TYPE.whl, sc: 2 }, { type: E.KS_LEGACY_TYPE.food, sc: 2 }], coName: '株式会社テスト', ceo: 'テスト 太郎', cond: 'normal', seed: 34, custom: { form: 'hd' } });
+  bases.hd = prep(api.G);
+  bases.hdChair = toChair(bases.hd);
+  // 会社の大きさ（年商10億円・20人）と上場の条件は、試すあいだだけ満たしたことにする
+  const orig = { sales: E.ksCeoSales, head: E.ksCeoHead, listed: E.ksListed };
+  const stub = ev => { E.ksCeoSales = () => Math.max(orig.sales(), 12e8); E.ksCeoHead = () => Math.max(orig.head(), 40); if ((ev.need || []).includes('listed') || ev === E.KS_CEO_EV.kabunushi) E.ksListed = () => true; };
+  const unstub = () => { E.ksCeoSales = orig.sales; E.ksCeoHead = orig.head; E.ksListed = orig.listed; };
+  // 立場の違う出来事は起きない
+  for (const [bk, bad] of [['pres', 'chair'], ['chair', 'pres'], ['pres', 'hd'], ['chair', 'hd']]) {
+    api.G = JSON.parse(bases[bk]); stub({});
+    const wrong = Object.entries(E.KS_CEO_EV).filter(([, e]) => e.only === bad && e.cond()).map(([id]) => id);
+    unstub();
+    if (wrong.length) ng(`${bk}の会社で、${bad}の出来事が起きうる（${wrong.slice(0, 4).join('・')}）`);
+  }
+  const SETUP = {
+    kainin: () => { E.ksBoardBook().trust = 25; },
+    dokirev: () => { for (const x of E.ksCeoPeople('doki')) if (x.seat === 'board') { x.ally = false; x.rel = 40; } },
+    dokihelp: () => { const x = E.ksCeoPeople('doki').find(q => q.seat === 'board' || q.seat === 'kanbu'); if (x) x.ally = true; },
+    c_hokoku: () => { api.G.ceoP.succ.rel = 40; },
+    c_kaicho_kenko: () => { api.G.ceoP.fat = 60; },
+  };
   let tried = 0, skipped = [];
+  const used = { pres: 0, presC: 0, chair: 0, hd: 0, hdChair: 0 };
   for (const [id, ev] of Object.entries(E.KS_CEO_EV)) {
-    api.G = JSON.parse(base);
-    const P2 = api.G.ceoP;
-    const setup = () => {
-      if (id === 'nito' || id === 'kaito') { const c = E.ksCeoSuccCands()[0]; if (c) E.ksCeoAppoint(c.key); }
-      if (id === 'kainin') E.ksBoardBook().trust = 25;
-      if (id === 'dokirev') for (const x of E.ksCeoPeople('doki')) if (x.seat === 'board') { x.ally = false; x.rel = 40; }
-    };
-    setup();
-    const force = id === 'hikinuki'; // 人数の条件（20人から）だけなので、そのまま試す
-    if (!force && !(ev.cond ? ev.cond() : true)) { skipped.push(id); continue; }
+    const order = ev.only === 'chair' ? ['chair', 'hdChair'] : ev.only === 'hd' ? ['hd', 'hdChair'] : ['pres', 'presC', 'chair', 'hd'];
+    let bk = null;
+    for (const k of order) {
+      api.G = JSON.parse(bases[k]); (SETUP[id] || (() => 0))(); stub(ev);
+      const okc = id === 'hikinuki' || !ev.cond || ev.cond();
+      unstub();
+      if (okc) { bk = k; break; }
+    }
+    if (!bk) { skipped.push(id); continue; }
+    used[bk]++;
     for (let i = 0; i < ev.ch.length; i++) {
-      api.G = JSON.parse(base);
-      setup();
-      P2.ev = api.G.ceoP.ev; delete api.G.ceoP.ev.cnt[id];
-      if (!E.ksCeoEvStart(id)) { ng(`${id}：始められない`); break; }
+      api.G = JSON.parse(bases[bk]);
+      (SETUP[id] || (() => 0))();
+      delete api.G.ceoP.ev.cnt[id];
+      stub(ev);
+      if (!E.ksCeoEvStart(id)) { unstub(); ng(`${id}：始められない`); break; }
+      const pend = api.G.ceoP.ev.pend;
+      const d = E.ksCeoEvCtxText(ev.d, pend.ctx);
       const res = E.ksCeoEvChoose(i);
+      unstub();
+      if (/\{/.test(d)) ng(`${id}：説明の文に置き換わらない名前がある（${d}）`);
+      if (api.G.ceoP.succ && d.includes(api.G.ceoP.succ.name + '会長')) ng(`${id}：社長を「会長」と呼んでいる（${d}）`);
       if (!res || !res.text || /\{/.test(res.text + res.label)) ng(`${id}#${i}：結果の文がおかしい（${res && res.text}）`);
       if (!checks(`${id}#${i}`)) break;
       tried++;
@@ -186,8 +223,8 @@ function careerPack(seed) {
       checks(`${id}#${i} のあと2か月`);
     }
   }
-  console.log(`出来事：${tried}通りの選択を試した${skipped.length ? `（条件がそろわず試せなかった：${skipped.join('・')}）` : ''}`);
-  const okSkip = new Set(['kabunushi', 'hdka']); // 上場・子会社が2社ある会社でだけ起きる
+  console.log(`出来事：${tried}通りの選択を試した（社長 ${used.pres + used.presC}件・会長 ${used.chair}件・持株会社 ${used.hd}件・持株会社の会長 ${used.hdChair}件）${skipped.length ? `（条件がそろわず試せなかった：${skipped.join('・')}）` : ''}`);
+  const okSkip = new Set(['hdka']); // 持株会社でない会社に、子会社が2社あるときだけ起きる
   const miss = skipped.filter(id => !okSkip.has(id));
   if (miss.length) ng(`試せなかった出来事がある（${miss.join('・')}）`);
 }

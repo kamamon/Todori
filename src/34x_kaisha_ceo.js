@@ -280,14 +280,16 @@ function ksCeoAdopt(c) {
 }
 
 /* ---------- 社長の一手（その場の打ち手） ---------- */
-const ksCeoAmt = (rate, lo, hi) => niceAmount(clamp(ksCeoSales() * rate, lo, hi));
+/* 年商に応じた金額。下限は、小さな会社では年商の0.3%まで下げる（小さな会社に重すぎないように） */
+const ksCeoYen = v => (v >= 1e6 ? niceAmount(v) : Math.max(1e4, roundTo(v, 1e4))); // 100万円より下は1万円単位（niceAmount は100万円が下限なので）
+const ksCeoAmt = (rate, lo, hi) => { const s = ksCeoSales(); return ksCeoYen(clamp(s * rate, Math.min(lo, Math.max(5e4, s * 0.003)), hi)); };
 const KS_CEO_MOVE = {
   rally: { n: '全社集会を開く', d: '全員を集めて、会社の方針と数字を自分の言葉で話す。半年ほど従業員満足度が上がり、幹部のやる気も上がる', cd: 12, acct: 'fukuri', w: { pres: 0.5, lead: 0.3, trust: 0.2 },
-    cost: () => niceAmount(Math.max(10e4, ksCeoHead() * 3000)),
+    cost: () => ksCeoYen(Math.max(10e4, ksCeoHead() * 3000)),
     run: f => { const v = Math.round(3 * f * 10) / 10; ksCeoMod('es', v, 6, '全社集会'); ksCeoKanbuAll(p => { p.mot = clamp(p.mot + 2, 5, 95); }); return `全社集会を開きました。満足度の目標が半年のあいだ+${v}。「社長の話を初めて直接聞いた」という声が上がっています`; } },
   camp: { n: '幹部合宿をする', d: '課長から上の幹部と1泊2日で、会社の先を話し合う。幹部のやる気が上がり、半年のあいだ力が伸びやすくなる', cd: 12, acct: 'recruit', w: { coach: 0.5, lead: 0.5 },
     can: () => (typeof ksKanbuList === 'function' && ksKanbuList().length >= 3 ? null : '幹部が3人より少ない'),
-    cost: () => niceAmount(Math.max(30e4, (typeof ksKanbuList === 'function' ? ksKanbuList().length : 0) * 8e4)),
+    cost: () => ksCeoYen(Math.max(30e4, (typeof ksKanbuList === 'function' ? ksKanbuList().length : 0) * 8e4)),
     run: f => { const v = Math.round(5 * f); ksCeoKanbuAll(p => { p.mot = clamp(p.mot + v, 5, 95); p.boostM = Math.max(p.boostM || 0, G.m + 6); }); return `幹部合宿をしました。幹部のやる気が+${v}。半年のあいだ、力が伸びやすくなります`; } },
   thanks: { n: '取引先への感謝の会', d: '大事な取引先（お客さま）を招いて、日ごろの礼を言う。半年のあいだ需要が少し増え、銀行との関係もよくなる', cd: 12, acct: 'ads', w: { nego: 0.4, trust: 0.4, pres: 0.2 },
     cost: () => ksCeoAmt(0.001, 50e4, 2000e4),
@@ -342,8 +344,11 @@ const KS_CEO_EV = {};
 function ksCeoDem(f, months, scope, ctx = {}) {
   const pickOf = all => { if (scope === 'u') { const u = ctx.u && all.find(x => x.id === ctx.u); return u ? [u] : all.slice(0, 1); } const b = all.filter(u => KS_B2B.includes(ksS(u).eng)), c = all.filter(u => !KS_B2B.includes(ksS(u).eng)); return scope === 'b2b' && b.length ? b : scope === 'b2c' && c.length ? c : all; };
   const mine = ksActiveUnits();
+  const subsDo = () => { let n = 0; if (typeof ksCSubs === 'function') for (const x of ksCSubs(G)) if (x.st && (!ctx.sub || scope !== 'one' || x.id === ctx.sub)) ksWith(x.st, () => { for (const u of ksActiveUnits()) { ksEvtMod(u, 'demand', f, months); n++; } }); return n; };
+  if (scope === 'sub' || scope === 'one') { subsDo(); const x = scope === 'one' && ctx.sub ? ksSubById(ctx.sub, G) : null; return x ? x.name : '子会社の事業'; }
+  if (scope === 'grp') { for (const u of mine) ksEvtMod(u, 'demand', f, months); subsDo(); return 'グループのすべての事業'; }
   if (mine.length) { const list = pickOf(mine); for (const u of list) ksEvtMod(u, 'demand', f, months); return scope === 'u' && list[0] ? ksUName(list[0]) : scope === 'b2b' ? '取引先相手の事業' : scope === 'b2c' ? 'お客さま相手の事業' : 'すべての事業'; }
-  if (typeof ksCSubs === 'function') for (const x of ksCSubs(G)) if (x.st) ksWith(x.st, () => { for (const u of ksActiveUnits()) ksEvtMod(u, 'demand', f, months); });
+  subsDo();
   return '子会社の事業';
 }
 /* 結果の項目を当てはめる。戻り値：画面に出す変化の並び [見出し, 数字 or null, よい変化か] */
@@ -352,6 +357,10 @@ function ksCeoFx(fx, ctx) {
   if (!fx) return out;
   if (fx.cost) { const [acct, rate, lo, hi, mul] = fx.cost; const amt = Math.min(Math.max(0, ksB('cash')), Math.round(ksCeoAmt(rate, lo, hi) * (mul || 1))); if (amt > 0) { ksPayCash(acct, amt, 'evt'); out.push([`費用（${KS_ACCT[acct].n}）`, -amt, false, 'yen']); } }
   if (fx.dem) { const [f, months, scope] = fx.dem; const n = ksCeoDem(f, months, scope || 'all', ctx); out.push([`${n}の需要（${months}か月）`, Math.round((f - 1) * 1000) / 10, f >= 1, 'pct']); }
+  if (fx.inc) { const [rate, lo, hi] = fx.inc; const amt = ksCeoAmt(rate, lo, hi); if (amt > 0) { ksPost('evtInc', [['cash', amt, 0], ['miscInc', 0, amt]], { u: 'HQ', cf: 'other', desc: `${KS_CEO_EV[(G.ceoP.ev.pend || {}).id] ? KS_CEO_EV[G.ceoP.ev.pend.id].t : '社長の出来事'}の収入` }); out.push(['収入（雑収入）', amt, true, 'yen']); } }
+  if (fx.sScore && P.succ) { const S = P.succ, v = fx.sScore; S.score = clamp(S.score + v, S.base - 10, S.base + 14); out.push([`社長（${S.name}）の采配`, v, v > 0]); }
+  if (fx.sRel && P.succ) { P.succ.rel = clamp(P.succ.rel + fx.sRel, 0, 100); out.push([`社長（${P.succ.name}）との関係`, fx.sRel, fx.sRel > 0]); }
+  if (fx.hon && !(P.honors || []).some(h => h.n === fx.hon)) { (P.honors = P.honors || []).push({ m: G.m, n: fx.hon }); if (typeof ksHistAdd === 'function') ksHistAdd('note', `${P.name}：${fx.hon}`, ''); out.push([fx.hon, null, true]); }
   if (fx.es && G.hr) { G.hr.es = clamp(G.hr.es + fx.es, 5, 95); out.push(['従業員満足度', fx.es, fx.es > 0]); }
   if (fx.esM) { const [v, months, n] = fx.esM; ksCeoMod('es', v, months, n); out.push([`満足度の目標（${months}か月）`, v, v > 0]); }
   if (fx.trust) { ksCeoTrust(fx.trust); out.push(['取締役会の信任', fx.trust, fx.trust > 0]); }
@@ -369,7 +378,7 @@ function ksCeoFx(fx, ctx) {
     if (list.length) out.push([`${who === 'p' ? list[0].name : KS_CEO_KIND[who]}との関係`, v, v > 0]);
   }
   if (fx.ally) { const x = ksCeoPerson(ctx.p); if (x && !x.ally) { x.ally = true; out.push([`${x.name}が味方になる`, null, true]); } }
-  if (fx.out) { const x = ksCeoPerson(ctx.p); if (x) { x.seat = 'out'; x.gone = true; x.goneWhy = fx.out; out.push([`${x.name}は${fx.out}`, null, false]); } }
+  if (fx.out) { const x = ksCeoPerson(ctx.p); if (x) { const kp = x.kid && typeof ksKanbuById === 'function' ? ksKanbuById(x.kid) : null; if (kp) { ksKanbuVacate(kp, null, 0); kp.gone = G.m; kp.log.push([G.m, fx.out]); x.kid = null; } x.seat = 'out'; x.gone = true; x.goneWhy = fx.out; out.push([`${x.name}は${fx.out}`, null, false]); } }
   if (fx.xp) for (const [k, v] of Object.entries(fx.xp)) { const g = v * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, 99); out.push([`社長の${KS_CEO_AB[k][0]}`, Math.round(g * 10) / 10, true]); }
   if (fx.do) { const r = fx.do(ctx); if (r) out.push(r); }
   return out;
@@ -386,7 +395,8 @@ function ksCeoEvCtxText(s, ctx) {
   const k = ctx.k && typeof ksKanbuById === 'function' ? ksKanbuById(ctx.k) : null, k2 = ctx.k2 && typeof ksKanbuById === 'function' ? ksKanbuById(ctx.k2) : null;
   const p = ctx.p ? ksCeoPerson(ctx.p) : null;
   const call = G.ceoP && G.ceoP.post === 'chair';
-  return String(typeof s === 'function' ? s(ctx) : s).replace(/社長、/g, call ? '会長、' : '社長、').replace(/\{u\}/g, u ? ksUName(u) : '主力の事業').replace(/\{k\}/g, k ? k.name : '幹部').replace(/\{k2\}/g, k2 ? k2.name : '別の幹部').replace(/\{p\}/g, p ? p.name : '同期').replace(/\{amt\}/g, ctx.amt ? fmtYen(ctx.amt) : '');
+  return String(typeof s === 'function' ? s(ctx) : s).replace(/社長、/g, call ? '会長、' : '社長、').replace(/\{u\}/g, u ? ksUName(u) : '主力の事業').replace(/\{k\}/g, k ? k.name : '幹部').replace(/\{k2\}/g, k2 ? k2.name : '別の幹部').replace(/\{p\}/g, p ? p.name : '同期').replace(/\{amt\}/g, ctx.amt ? fmtYen(ctx.amt) : '')
+    .replace(/\{succ\}/g, G.ceoP && G.ceoP.succ ? G.ceoP.succ.name : '社長').replace(/\{sub\}/g, ctx.sub && typeof ksSubById === 'function' && ksSubById(ctx.sub, G) ? ksSubById(ctx.sub, G).name : '子会社').replace(/\{co\}/g, G.coName);
 }
 /* 起きうる出来事（条件を満たし、前に起きてから間があいているもの） */
 function ksCeoEvEligible(id) {
@@ -413,7 +423,7 @@ function ksCeoEvMonth() {
   P.ev.pend = null; // 答えなかった出来事は流れる
   // 決まった時期・状態で起きるもの
   for (const id of ['shoshin', 'kainin', 'shunto']) if (KS_CEO_EV[id] && KS_CEO_EV[id].force && KS_CEO_EV[id].force() && ksCeoEvEligible(id) && ksCeoEvStart(id)) return;
-  if (G.m - P.ev.last < 2 || !chance2(0.24)) return;
+  if (G.m - P.ev.last < 2 || !chance2(0.3)) return;
   const pool = Object.keys(KS_CEO_EV).filter(id => !KS_CEO_EV[id].force && ksCeoEvEligible(id));
   if (!pool.length) return;
   let r = rand2() * sum(pool, id => KS_CEO_EV[id].w || 1);
@@ -456,8 +466,8 @@ Object.assign(KS_CEO_EV, {
     ctx: () => ({ pay: Math.round(ksPayrollEstimate().total * 12) }),
     d: ctx => `社長、社員の代表から、賃上げの要求が出ました。従業員満足度は${fmtNum(G.hr.es, 0)}点です。人件費は年に${fmtYen(ctx.pay)}（売上の${fmtNum(ctx.pay / Math.max(1, ksAnnualSales()) * 100, 0)}%）。人件費の多い会社ほど、ベア（基本給の引き上げ）は毎年の利益に響きます。`,
     ch: [
-      { l: ctx => `一時金（特別賞与）で応える（一度だけ ${fmtYen(niceAmount(ctx.pay * 0.0125))}）`, ok: { t: '今回は一時金で応えました。職場の空気は、少し明るくなりました。', esM: [2, 12, '特別賞与'], do: ctx => { const amt = niceAmount(ctx.pay * 0.0125); if (amt > 0) ksPayCash('salary', Math.min(amt, Math.max(0, ksB('cash'))), 'evt'); return ['特別賞与（給料手当）', -amt, false, 'yen']; } } },
-      { l: ctx => `ベア0.5%で応じる（人件費が毎年 ${fmtYen(niceAmount(ctx.pay * 0.005))} 増える）`, ok: { t: 'ベアで応じました。人件費は毎年増えますが、「この会社で長く働こう」という声が聞こえます。', wage: 1.005, esM: [2.5, 24, 'ベアに応じた'] } },
+      { l: ctx => `一時金（特別賞与）で応える（一度だけ ${fmtYen(ksCeoYen(ctx.pay * 0.0125))}）`, ok: { t: '今回は一時金で応えました。職場の空気は、少し明るくなりました。', esM: [2, 12, '特別賞与'], do: ctx => { const amt = ksCeoYen(ctx.pay * 0.0125); if (amt > 0) ksPayCash('salary', Math.min(amt, Math.max(0, ksB('cash'))), 'evt'); return ['特別賞与（給料手当）', -amt, false, 'yen']; } } },
+      { l: ctx => `ベア0.5%で応じる（人件費が毎年 ${fmtYen(ksCeoYen(ctx.pay * 0.005))} 増える）`, ok: { t: 'ベアで応じました。人件費は毎年増えますが、「この会社で長く働こう」という声が聞こえます。', wage: 1.005, esM: [2.5, 24, 'ベアに応じた'] } },
       { l: '今回は見送る', ck: { pres: 0.4, trust: 0.3, guts: 0.3 }, df: 52,
         ok: { t: '苦しい事情を自分の言葉で説明し、次の約束をして、理解を得ました。', esM: [-1, 12, '賃上げの見送り'] }, ng: { t: '説明は受け入れられず、職場に不満が広がりました。辞める人も出ています。', esM: [-4, 12, '賃上げの見送り'], dem: [0.99, 3, 'all'] } },
     ] },

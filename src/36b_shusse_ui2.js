@@ -110,7 +110,7 @@ MODALS.sRace = a => {
   const R = a.race;
   const cmp = R.can ? `<div class="sh-race"><div><span class="small muted">あなた</span><b class="num">${shF1(R.mine)}</b></div><div class="sh-race-vs">対</div><div><span class="small muted">${esc(R.rivalName)}</span><b class="num">${shF1(R.rival)}</b></div></div><p class="small muted" style="margin:8px 0 0">実績・推薦の強さ・統率／胆力／企画／政治・評判を合わせた力の比べ合いでした。</p>` : '';
   const body = `<p style="margin:0 0 10px">社長が交代しました。新しい社長は<b>${esc(R.rivalName)}</b>（${esc(G.fac[G.pres.fac].n)}）。任期は${G.pres.term / 12}年ほどです。</p>
-    ${R.can ? `<div class="callout bad">あなたも候補に挙がりましたが、選ばれませんでした。</div>${cmp}` : G.rank >= 8 ? '<p class="small">取締役では、候補に挙がるには実績（4件以上）と強い推薦（68以上）が要ります。常務・専務なら、いつも候補です。</p>' : ''}
+    ${R.can ? `<div class="callout bad">あなたも候補に挙がりましたが、選ばれませんでした。</div>${cmp}` : G.rank >= 8 ? '<p class="small">取締役では、候補に挙がるには実績（9件以上）と強い推薦（72以上）が要ります。常務・専務なら、いつも候補です。</p>' : ''}
     ${G.fac.mine ? (R.cold ? `<div class="callout bad" style="margin-top:10px">${esc(G.fac[G.fac.mine].n)}は負けた側です。役員の覚えが下がり、3年のあいだ、昇格に要るポイントが2割増えます。</div>` : `<div class="callout ok" style="margin-top:10px">${esc(G.fac[G.fac.mine].n)}から社長が出ました。役員の覚えがよくなりました。</div>`) : ''}`;
   return modalFrame('社長の交代', body, btn('次へ', 'closeModal', { force: 1 }, 'primary'), { size: 'narrow' });
 };

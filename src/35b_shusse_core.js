@@ -175,16 +175,18 @@ function shPickEvent() {
   let r = rand() * sum(pool, e => e.w || 1), ev = pool[0];
   for (const e of pool) { r -= e.w || 1; if (r <= 0) { ev = e; break; } }
   const ctx = {};
-  if (ev.id === 'faction') ctx.fac = rand() * 100 < G.fac.A.pow ? 'A' : 'B';
-  if (ev.id === 'transfer') { const ds = Object.keys(SH_DEPT).filter(d => d !== G.dept); ctx.newDept = ds.find(d => !G.depts.includes(d) && rand() < 0.6) || pick(ds); }
-  if (ev.id === 'mentor') ctx.mentor = shPerson();
+  const js = JSON.stringify(ev); // 出来事が使うもの（派閥・異動先・目をかけてくれる人）だけ、決めておく
+  if (ev.id === 'faction' || /joinFac|\{facName\}|\{facHead\}/.test(js) && !G.fac.mine) ctx.fac = rand() * 100 < G.fac.A.pow ? 'A' : 'B';
+  if (/transfer|\{newDept\}/.test(js)) { const ds = Object.keys(SH_DEPT).filter(d => d !== G.dept); ctx.newDept = ds.find(d => !G.depts.includes(d) && rand() < 0.6) || pick(ds); }
+  if (/"mentor"|\{mentor\}/.test(js)) ctx.mentor = shPerson();
   return { id: ev.id, ctx, m: G.m };
 }
 function shEvent(id) { return SH_EVENTS.find(e => e.id === id); }
 function shEvText(s, ctx = {}) {
   const f = ctx.fac || G.fac.mine || 'A';
   return String(s).replace(/\{rival\}/g, shTopRival().name).replace(/\{boss\}/g, G.boss.name).replace(/\{facHead\}/g, G.fac[f].head).replace(/\{facName\}/g, G.fac[f].n)
-    .replace(/\{newDept\}/g, ctx.newDept ? `${SH_DEPT[ctx.newDept].n}部` : '').replace(/\{mentor\}/g, ctx.mentor || '').replace(/\{pres\}/g, G.pres.name);
+    .replace(/\{newDept\}/g, ctx.newDept ? `${SH_DEPT[ctx.newDept].n}部` : '').replace(/\{mentor\}/g, ctx.mentor || '').replace(/\{pres\}/g, G.pres.name)
+    .replace(/\{co\}/g, shCoName()).replace(/\{parent\}/g, G.co.name);
 }
 function shRelOf(k) { return k === 'boss' ? G.boss.rel : k === 'team' ? G.team : G.rel[k] ?? 50; }
 /* 判定の値とむずかしさ、うまくいく見込み（0〜1） */
@@ -215,7 +217,7 @@ function shApplyFx(fx, amp = null, ctx = {}) {
     else if (key === 'boss') shAdd(G.boss, 'rel', v);
     else if (key === 'team') shAdd(G, 'team', v);
     else if (key === 'fat') G.fatigue = clamp(G.fatigue + v, 0, 100);
-    else if (key in G.rel) shAdd(G.rel, key, v);
+    else if (key in G.rel) shAdd(G.rel, key, key === 'top' && v > 0 && G.org === 'sub' ? v * 0.5 : v); // 子会社にいるあいだ、親会社の役員の覚えは上がりにくい
     if (v) out.push([SH_FX_N[key], Math.round(v * 10) / 10, isGood]);
   }
   return out;
@@ -385,8 +387,8 @@ function shTryPromote() {
 function shSubCall() {
   if (!(G.org === 'sub' && G.rank === 7)) return null;
   const yrs = (G.m - G.rankM) / 12;
-  const p = clamp(0.15 + (G.rel.top - 55) / 60 + G.ach.length * 0.03 + (G.rep - 60) / 150, 0.05, 0.85);
-  return { yrs, needY: 3, pts: G.pts, needP: 12, top: G.rel.top, needT: 55, ok: yrs >= 3 && G.pts >= 12 && G.rel.top >= 55 && shAge() < 61, p };
+  const p = clamp(0.08 + (G.rel.top - 58) / 70 + G.ach.length * 0.008 + (G.rep - 60) / 150, 0.04, 0.75);
+  return { yrs, needY: 3, pts: G.pts, needP: 12, top: G.rel.top, needT: 58, ok: yrs >= 3 && G.pts >= 12 && G.rel.top >= 58 && shAge() < 61, p };
 }
 /* ---------- 社長になったとき、会社経営モードに引き継ぐもの ----------
  * 本人（能力・評判・見た目・経歴）と人脈（同期3人・前の社長・前の上司・恩師）。顔（look）は画面の側で足す */
@@ -436,13 +438,13 @@ function shYear(rep) {
 /* 社長の交代 */
 function shSuccession(rep) {
   if (G.org !== 'parent' || G.m < G.pres.m0 + G.pres.term) return;
-  const can = G.rank >= 9 || (G.rank === 8 && G.ach.length >= 4 && shSupport() >= 68);
+  const can = G.rank >= 9 || (G.rank === 8 && G.ach.length >= 9 && shSupport() >= 72);
   const rv = shTopRival();
   const rivalScore = rv.rank >= 9 ? 57 + rv.rank * 1.5 + rand() * 16 - (rv.ally ? 4 : 0) : 64 + rand() * 14;
   let mine = null;
   if (can) {
     const abil = (G.ab.lead + G.ab.guts + G.ab.plan + G.ab.pol) / 4;
-    mine = 0.3 * Math.min(100, G.ach.length * 8 + G.rep * 0.3) + 0.3 * shSupport() + 0.25 * abil + 0.15 * G.rep + (rand() - 0.5) * 12 + (G.rank === 10 ? 4 : 0);
+    mine = 0.3 * Math.min(100, G.ach.length * 3.5 + G.rep * 0.3) + 0.3 * shSupport() + 0.25 * abil + 0.15 * G.rep + (rand() - 0.5) * 12 + (G.rank === 10 ? 4 : 0);
   }
   const old = G.pres.name;
   if (can && mine > rivalScore) {
