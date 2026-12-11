@@ -77,7 +77,20 @@ const SH_IND = {
   con: { n: '建設', ops: '施工', co: ['建設', '組', '工務店'] },
   it: { n: 'IT・サービス', ops: '運用', co: ['システムズ', 'ソリューションズ', 'テクノロジー'] },
   food: { n: '外食', ops: '店舗', co: ['フーズ', '食品', 'ダイニング'] },
+  // 会社の概要をくわしく決めたときだけ（会社経営モードの事業の型から）
+  subs: { n: '会員・利用者のサービス', ops: '運営', co: ['ネットワークス', 'メディア', 'デジタル'], kc: true },
+  cap: { n: '施設・インフラ', ops: '施設', co: ['開発', 'サービス', 'エナジー'], kc: true },
+  trans: { n: '運輸・交通', ops: '運行', co: ['運輸', '交通', '海運'], kc: true },
 };
+/* 会社経営モードの事業の型 → 業種 */
+const SH_ENG_IND = { shop: 'ret', rest: 'food', mfg: 'mfg', build: 'con', trade: 'whl', pro: 'it', subs: 'subs', cap: 'cap', trans: 'trans' };
+/* くわしく決めた会社の大きさ（社員から見た規模）：持株会社・事業が大きい・グループの会社が多いほど大きい */
+function shKcSize(kc) {
+  const sc = (kc.units || []).reduce((a, x) => a + (+x.sc || 1), 0) + (kc.startGroup || []).reduce((a, g) => a + (g.units || []).reduce((b, x) => b + (+x.sc || 1), 0) * 0.7, 0);
+  const hd = kc.custom && kc.custom.form === 'hd';
+  return hd || sc >= 6 || (kc.startGroup || []).length >= 3 ? 'l' : sc >= 1.5 || (kc.startGroup || []).length ? 'm' : 's';
+}
+const SH_KC_PERF = { good: 30, normal: 0, bad: -30 }; // 入社のときの会社の業績
 const SH_SIZE = { s: { n: '中小企業（300人）', emp: 300, pay: 0.72, post: 1.15 }, m: { n: '中堅企業（3,000人）', emp: 3000, pay: 0.9, post: 1 }, l: { n: '大企業（3万人）', emp: 30000, pay: 1.12, post: 0.9 } };
 
 /* 四半期の動き方（3つ選ぶ） */

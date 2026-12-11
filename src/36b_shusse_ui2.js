@@ -148,7 +148,8 @@ const SH_HELP = [
   ['特殊能力', '特殊能力は、C・B・A・S のランクがある特別な力です（S はとんでもない効き目）。12の能力ごとに系統があり、その能力を使う出来事でうまくいったり、動き方（仕事・自己研鑽・付き合い・取引先・部下・派閥）を続けたりすると経験がたまり、能力の値と合わせて C → B → A と上がります。A を持って能力と経験が十分になると、S の特別な出来事が起きます。ほかに、強運・勉強家・大器晩成・ムードメーカー・宴会部長・打たれ強い・国際派・天運などがあります。判定・成果・推薦・能力の伸び・疲れ・人との関係・悪い結果の痛手に効き、社長になっても効き続けます。カスタムモードでは入社のときに自由に選べ、「能力」の画面からいつでも書き換えられます。'],
   ['社内政治', '事業部長から上は、席を争う選考が年に一度（春）あります。選ばれる見込みは、推薦の強さ（役員の覚え・派閥の後ろ盾・評判。役員になると社外取締役の信頼も）と政治の力で決まります。派閥に入ると推薦が強くなりますが、社長の交代で負けた側にいると、しばらく冷や飯を食います。57歳までに役員になれないと、役職定年です。'],
   ['グループ会社から', 'グループ会社（子会社）に入ると、子会社の社長がいちばん上です。親会社へは、出向の公募（部長まで）に通るか、子会社の社長として3年の実績を上げて親会社の役員に呼ばれるかの、どちらかです。親会社の役員の覚えは、子会社にいるあいだは上がりにくくなります。'],
-  ['社長になったら', '社長に就任すると、会社員としての物語は終わりです。そのまま「会社を経営する」モードに移り、同じ会社の社長として、決算書・資金繰り・取締役会・幹部人事・新規事業に取り組めます。'],
+  ['社長になったら', '社長に就任すると、会社員としての物語は終わりです。そのまま「会社を経営する」モードに移り、同じ会社の社長として、決算書・資金繰り・取締役会・幹部人事・新規事業に取り組めます。履歴書で会社の概要を「くわしく」決めていたときは、その事業・会社の形・本社・グループの会社のまま始まり、会社の状態は社長になったときの業績で決まります。'],
+  ['会社の決め方', '履歴書の「会社の決め方」で「くわしく」を選ぶと、入社する会社を「会社を経営する」モードと同じように決められます。事業（業種をいくつでも、それぞれの規模）、入社するときの業績、グループの会社、カスタムスタート（会社の形・本社・資金）。社員から見た会社の規模は、事業の大きさ・持株会社かどうか・グループの会社の数で決まります。途中で転職すると、くわしく決めた会社を離れます。'],
 ];
 MODALS.sHelp = a => {
   const i = a.sec || 0;
@@ -193,8 +194,17 @@ function shCareerPackUI() {
 }
 /* 会社のつくり方：大きな会社は持株会社（ホールディングス）のグループで、本業と、同じ業界のもう一つの事業を子会社に持つ */
 function shKaishaOpts(pack) {
-  const main = KS_LEGACY_TYPE[pack.ind] || KS_LEGACY_TYPE.mfg;
   const coName = /株式会社|有限会社|合同会社/.test(pack.coName) ? pack.coName : `株式会社${pack.coName}`;
+  // 会社の概要をくわしく決めていたら、その会社をそのまま。引き継ぐときの状態は、そのときの業績から
+  if (pack.kc && Array.isArray(pack.kc.units) && pack.kc.units.length) {
+    const o = Object.assign(JSON.parse(JSON.stringify(pack.kc)), { coName, ceo: pack.name, term: 10, seed: pack.seed });
+    o.units = o.units.filter(x => KS_TYPES[x.type]);
+    if (!o.units.length) o.units = [{ type: KS_LEGACY_TYPE.mfg, sc: 1 }];
+    o.cond = (pack.perf || 0) >= 25 ? 'good' : (pack.perf || 0) <= -25 ? 'bad' : 'normal';
+    if (o.form === 'gk') o.coName = coName.replace(/株式会社/, '合同会社'); else if (o.form === 'yk') o.coName = coName.replace(/株式会社/, '有限会社');
+    return o;
+  }
+  const main = pack.type0 && KS_TYPES[pack.type0] ? pack.type0 : KS_LEGACY_TYPE[pack.ind] || KS_LEGACY_TYPE.mfg; // 転職したら、前の会社の主な事業と同じ業種
   const o = { coName, ceo: pack.name, cond: 'normal', term: 10, seed: pack.seed };
   if (pack.size === 'l') {
     const S = KS_TYPES[main];
@@ -222,7 +232,7 @@ function shFixSubNames() {
 
 /* ---------- 開始画面（履歴書） ---------- */
 function shStartDefaults() {
-  if (!UI.start.s) UI.start.s = { name: '', co: '', ind: 'mfg', size: 'm', org: 'parent', origin: 'univ', preset: 'bal', alloc: shPresetAlloc('univ', 'bal'), custom: false, cu: Object.fromEntries(Object.keys(SH_AB).map(k => [k, 40])), face: 0, seed: '' };
+  if (!UI.start.s) UI.start.s = { name: '', co: '', ind: 'mfg', size: 'm', org: 'parent', origin: 'univ', preset: 'bal', alloc: shPresetAlloc('univ', 'bal'), custom: false, cu: Object.fromEntries(Object.keys(SH_AB).map(k => [k, 40])), face: 0, seed: '', kc: false };
   return UI.start.s;
 }
 function shStartStore() {
@@ -234,6 +244,27 @@ function shStartStore() {
 }
 function shStCap(s, k) { const O = SH_ORIGIN[s.origin]; return Math.floor((SH_MAX0 - SH_BASE - ((O.bonus || {})[k] || 0) - ((O.pen || {})[k] || 0)) / SH_PT); }
 function shStLeft(s) { return SH_ORIGIN[s.origin].pts - sum(Object.values(s.alloc), x => x); }
+/* ---------- 会社の概要をくわしく決める（会社経営モードと同じ設定を、開始画面の UI.start.k に持つ） ---------- */
+function shKcCoName(k) { return ksDefaultCoName(k.units[0].type).replace(/株式会社|有限会社|合同会社/g, ''); }
+function shKcDesc(k) { const n = k.units.length; return `${k.units[0].type}${n > 1 ? `ほか${n - 1}事業` : ''}`; }
+function shStKcHtml() {
+  const k = ksStartDefaults();
+  const s = UI.start.s;
+  const condDesc = c => ({ good: '業績がよく、勢いのある会社に入る。', normal: 'ふつうの会社に入る。', bad: '業績が落ちている会社に入る。立て直しの場面が多くなる。' }[c] || '');
+  const co = ksStartCoHtml(k, { condN: '入社するときの会社の業績', condDesc });
+  const kc = ksStartCoOpts(k);
+  const size = shKcSize(kc);
+  const sizeNote = `<div class="field"><span>会社の規模（社員から見て）</span><div><b>${esc(SH_SIZE[size].n)}</b><span class="small muted">　事業の大きさ・会社の形・グループの会社から決まります（年収と、昇格に要る成果が変わります）</span></div></div>`;
+  const sg = typeof ksSgHtml === 'function' ? ksSgHtml(k) : '';
+  const cu = typeof ksCustomHtml === 'function' ? ksCustomHtml(k) : '';
+  const subNote = s.org === 'sub' && !(kc.startGroup || []).length ? '<span class="small muted">グループ会社に入るときは、下の「グループの会社」で子会社を加えると、その会社に入ります（加えないときは、名前を自動で決めます）。</span>' : '';
+  return `${co}${sizeNote}${sg}${subNote}${cu}`;
+}
+/* 出世モードの開始画面にいるあいだは、会社経営モードの部品を押しても、履歴書の入力を消さない */
+{
+  const ksStartStoreSh0 = ksStartStore;
+  ksStartStore = function () { ksStartStoreSh0(); if (UI.start && UI.start.mode === 'shusse' && !G) shStartStore(); };
+}
 function renderStartS() {
   const s = shStartDefaults();
   let meta = null;
@@ -244,8 +275,9 @@ function renderStartS() {
   const setup = `<section class="setup" aria-labelledby="setupTitle">
     <div class="setup-head"><h2 id="setupTitle">始め方</h2>${cont}</div>
     ${startModeSwitch()}
-    <div class="field"><span>会社の業種</span><div class="seg wrap" role="radiogroup">${Object.entries(SH_IND).map(([k, X]) => `<button type="button" data-act="shStInd" data-v="${k}" aria-pressed="${s.ind === k}">${esc(X.n)}</button>`).join('')}</div></div>
-    <div class="field"><span>会社の規模</span><div class="seg wrap" role="radiogroup">${Object.entries(SH_SIZE).map(([k, X]) => `<button type="button" data-act="shStSize" data-v="${k}" aria-pressed="${s.size === k}">${esc(X.n)}</button>`).join('')}</div><span class="small muted">${{ s: '年収は低めで、昇格に要るポイントが15%多い（上のポストが少ない）。', m: '標準的な会社。', l: '年収が高く、昇格に要るポイントが10%少ない（ポストが多い）。' }[s.size]}</span></div>
+    <div class="field"><span>会社の決め方</span><div class="seg wrap" role="radiogroup"><button type="button" data-act="shStKc" data-v="0" aria-pressed="${!s.kc}">かんたん（業種と規模）</button><button type="button" data-act="shStKc" data-v="1" aria-pressed="${!!s.kc}">くわしく（会社経営モードと同じ）</button></div>${s.kc ? '<span class="small muted">事業の業種と大きさ、会社の形、本社の場所、資金、グループの会社まで、「会社を経営する」モードと同じように決めます。社長になると、この会社をそのまま経営できます。</span>' : ''}</div>
+    ${s.kc ? shStKcHtml() : `<div class="field"><span>会社の業種</span><div class="seg wrap" role="radiogroup">${Object.entries(SH_IND).filter(([, X]) => !X.kc).map(([k, X]) => `<button type="button" data-act="shStInd" data-v="${k}" aria-pressed="${s.ind === k}">${esc(X.n)}</button>`).join('')}</div></div>
+    <div class="field"><span>会社の規模</span><div class="seg wrap" role="radiogroup">${Object.entries(SH_SIZE).map(([k, X]) => `<button type="button" data-act="shStSize" data-v="${k}" aria-pressed="${s.size === k}">${esc(X.n)}</button>`).join('')}</div><span class="small muted">${{ s: '年収は低めで、昇格に要るポイントが15%多い（上のポストが少ない）。', m: '標準的な会社。', l: '年収が高く、昇格に要るポイントが10%少ない（ポストが多い）。' }[s.size]}</span></div>`}
     <div class="field"><span>入社する会社</span><div class="seg wrap" role="radiogroup"><button type="button" data-act="shStOrg" data-v="parent" aria-pressed="${s.org === 'parent'}">親会社（本体）</button><button type="button" data-act="shStOrg" data-v="sub" aria-pressed="${s.org === 'sub'}">グループ会社（子会社）</button></div><span class="small muted">${s.org === 'sub' ? '子会社の社員から始めます。いちばん上は子会社の社長。親会社へは、出向の公募か、子会社の社長としての実績で移ります。むずかしい道です。' : '本体に入り、担当から社長まで、まっすぐ階段を上ります。'}</span></div>
     <div class="field"><span>出自（下にあるほど、割り振れるポイントが多い）</span><div class="presets sh-origins">${origins}</div><span class="small muted">${esc(O.d)}</span></div>
     <label class="field"><span>シード（同じ数字なら同じ展開）</span><input type="text" id="sstSeed" value="${esc(s.seed)}" placeholder="空欄でランダム" inputmode="numeric"></label>
@@ -267,13 +299,14 @@ function renderStartS() {
     ? `<div class="row"><span class="small muted">まとめて決める</span>${[30, 45, 60, 75, 90].map(v => `<button type="button" class="chip" data-act="shCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>`
     : `<div class="row"><span class="small muted">ひな形</span>${Object.entries(SH_PRESET).map(([k, P]) => `<button type="button" class="chip${s.preset === k ? ' on' : ''}" data-act="shStPreset" data-v="${k}">${esc(P.n)}</button>`).join('')}<button type="button" class="chip" data-act="shAlClear">すべて戻す</button></div>`;
   const faces = `<div class="sh-faces" role="radiogroup" aria-label="見た目">${SH_FACES.map((F, i) => `<button type="button" class="sh-facebtn${s.face === i ? ' on' : ''}" data-act="shStFace" data-v="${i}" aria-pressed="${s.face === i}" aria-label="見た目 ${i + 1}"><span class="kb-face">${ksFaceSvg(shFaceLook(i, O.age), 'smile')}</span></button>`).join('')}</div>`;
-  const coPh = `${CO_PREFIX[0]}${SH_IND[s.ind].co[0]}`;
+  const kk = s.kc ? ksStartDefaults() : null;
+  const coPh = s.kc ? shKcCoName(kk) : `${CO_PREFIX[0]}${SH_IND[s.ind].co[0]}`;
   const rireki = `<div class="appoint sh-rireki">
     <h1>履歴書</h1><div class="gametitle">会社で出世する ― 新入社員から社長へ</div>
     <table class="sh-rr"><tbody>
       <tr><th scope="row">氏名</th><td><input type="text" id="sstName" value="${esc(s.name)}" placeholder="山田 太郎" maxlength="12" aria-label="氏名"></td><td class="sh-rr-face" rowspan="3">${faces}</td></tr>
       <tr><th scope="row">学歴・職歴</th><td>${esc(O.n)}（${O.age}歳）${O.rank ? `<span class="small muted">　${SH_RANK[O.rank].n}として入社</span>` : ''}</td></tr>
-      <tr><th scope="row">志望</th><td><input type="text" id="sstCo" value="${esc(s.co)}" placeholder="${esc(coPh)}" maxlength="16" aria-label="会社の名前" style="width:10em"><span class="small muted">　${s.org === 'sub' ? 'のグループ会社' : ''}（${esc(SH_IND[s.ind].n)}）</span></td></tr>
+      <tr><th scope="row">志望</th><td><input type="text" id="sstCo" value="${esc(s.co)}" placeholder="${esc(coPh)}" maxlength="16" aria-label="会社の名前" style="width:10em"><span class="small muted">　${s.org === 'sub' ? 'のグループ会社' : ''}（${esc(s.kc ? shKcDesc(kk) : SH_IND[s.ind].n)}）</span></td></tr>
     </tbody></table>
     <div class="sh-rr-h"><h2>自己PR（能力）</h2>${s.custom ? '<span class="sh-left">カスタム：自由に決める</span>' : `<span class="sh-left${left ? '' : ' done'}">残り <b class="num">${left}</b>／${O.pts} ポイント</span>`}</div>
     ${presets}${abTable}
@@ -286,6 +319,7 @@ function renderStartS() {
 }
 Object.assign(ACTIONS, {
   shStInd: d => { shStartStore(); UI.start.s.ind = d.v; render(); },
+  shStKc: d => { shStartStore(); UI.start.s.kc = d.v === '1'; render(); },
   shStSize: d => { shStartStore(); UI.start.s.size = d.v; render(); },
   shStOrg: d => { shStartStore(); UI.start.s.org = d.v; render(); },
   shStOrigin: d => { shStartStore(); const s = UI.start.s; s.origin = d.v; s.alloc = shPresetAlloc(s.origin, s.preset || 'bal'); if (!s.preset) s.preset = 'bal'; render(); },
@@ -311,6 +345,7 @@ Object.assign(ACTIONS, {
     if (!s.custom && left > 0) { toast(`ポイントが${left}残っています。能力に割り振るか、ひな形を選んでください`, 'bad'); return; }
     const seedN = parseInt(String(s.seed).replace(/[^0-9]/g, ''), 10);
     const o = { name: (s.name || '').trim() || '山田 太郎', origin: s.origin, ind: s.ind, size: s.size, org: s.org, coName: (s.co || '').trim(), face: s.face };
+    if (s.kc) { const k = ksStartDefaults(); o.kc = ksStartCoOpts(k); if (!o.coName) o.coName = shKcCoName(k); }
     if (s.custom) { o.custom = Object.assign({}, s.cu); o.toku = (s.tk || []).slice(); } else o.alloc = Object.assign({}, s.alloc);
     if (Number.isFinite(seedN)) o.seed = seedN;
     shNewGame(o);
