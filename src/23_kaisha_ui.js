@@ -1281,13 +1281,10 @@ function ksStartStore() {
   if (seed) k.seed = seed.value;
   if (co) { if (co.value.trim() && co.value.trim() !== ksDefaultCoName(k.units[0].type)) { k.coName = co.value; k.coEdited = true; } else if (!co.value.trim()) { k.coName = ''; k.coEdited = false; } }
 }
-function renderStartK() {
-  const k = ksStartDefaults();
+/* 開始画面：会社の概要（事業・おすすめ・業種を選ぶ・会社の状態）。会社経営モードと出世モード（くわしく決める）の両方で使う。condN：状態の見出し */
+function ksStartCoHtml(k, o = {}) {
   k.units = k.units.filter(x => KS_TYPES[x.type]);
   if (!k.units.length) k.units = [{ type: KS_LEGACY_TYPE.ret, sc: 1 }];
-  let meta = null;
-  try { meta = JSON.parse(lsGet(LSK.meta('a')) || 'null'); } catch (e) { meta = null; }
-  const cont = meta && !meta.over && meta.desc ? btn(`続きから（${esc(meta.co)}・${ymLabel(meta.m)}）`, 'loadAuto') : '';
   const chosen = k.units.map((x, i) => { const S = KS_TYPES[x.type]; const ci = ksCapInfo(x.type); return `<li class="sunit"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><span class="stype-t"><button type="button" class="tname" data-act="kTbInfo" data-ctx="st" data-v="${esc(S.name)}" title="くわしく見る">${esc(S.name)}</button><span class="small muted">${esc(S.d || KS_ENG_INFO[S.eng].desc)}</span><span class="small">${esc(ci.n)} ${fmtNum(ksScToCap(x.type, x.sc || 1), 0)}${esc(ci.u)}${k.cu && k.cu.on && x.g ? `・${esc((KS_GROWTH.find(g => Math.abs(g[0] - x.g) < 1e-9) || [0, ''])[1])}` : ''}</span></span>
     <span class="stype-a"><span class="seg sm" role="radiogroup" aria-label="規模">${[[0.5, '小'], [1, '中'], [2, '大'], [4, '特大']].map(([v, l]) => `<button type="button" data-act="kStSc" data-i="${i}" data-v="${v}" aria-pressed="${x.sc === v}">${l}</button>`).join('')}</span>${k.units.length > 1 ? btn('外す', 'kStDel', { i }, 'sm ghost') : ''}</span></li>`; }).join('');
   // おすすめ：初めは8つ。「ほかのおすすめ」で全部
@@ -1295,14 +1292,32 @@ function renderStartK() {
   const picks = pickAll.slice(0, k.morePicks ? pickAll.length : 8).map(n => `<button type="button" class="chip${k.units.some(x => x.type === n) ? ' on' : ''}" data-act="kStPick" data-v="${esc(n)}">${esc(KS_TYPES[n].icon)} ${esc(n)}</button>`).join('')
     + (pickAll.length > 8 ? `<button type="button" class="chip" data-act="kStMorePicks" aria-expanded="${!!k.morePicks}">${k.morePicks ? 'たたむ' : `ほかのおすすめ（${pickAll.length - 8}）`}</button>` : '');
   const conds = Object.entries(KS_COND).map(([c, C]) => `<button type="button" data-act="kStCond" data-v="${c}" aria-pressed="${k.cond === c}">${C.n}</button>`).join('');
+  return `<div class="field"><span>事業（${fmtNum(KS_TYPE_LIST.length, 0)}の業種から。いくつでも組み合わせられます）</span><ul class="sunits">${chosen}</ul></div>
+    <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
+    <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
+    <div class="field"><span>${esc(o.condN || '引き継ぐ会社の状態')}</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(o.condDesc ? o.condDesc(k.cond) : KS_COND[k.cond].desc)}</span></div>`;
+}
+/* 開始画面の設定から、会社をつくるときの中身（事業・状態・カスタムスタート・グループの会社）。会社の名前・社長・シードは別 */
+function ksStartCoOpts(k) {
+  // 成長（g）はカスタムスタートのときだけ使う。設備の数で決めた規模（sc）はいつも使う
+  const o = { units: k.units.filter(x => KS_TYPES[x.type]).map(x => ({ type: x.type, sc: x.sc, g: k.cu && k.cu.on ? (+x.g || 0) : 0 })), cond: k.cond };
+  if (typeof ksCustomOptions === 'function') Object.assign(o, ksCustomOptions(k));
+  if (typeof ksSgOptions === 'function') { const sg = ksSgOptions(k); if (sg.length) o.startGroup = sg; } // 就任の時点のグループの会社
+  return o;
+}
+function renderStartK() {
+  const k = ksStartDefaults();
+  k.units = k.units.filter(x => KS_TYPES[x.type]);
+  if (!k.units.length) k.units = [{ type: KS_LEGACY_TYPE.ret, sc: 1 }];
+  let meta = null;
+  try { meta = JSON.parse(lsGet(LSK.meta('a')) || 'null'); } catch (e) { meta = null; }
+  const cont = meta && !meta.over && meta.desc ? btn(`続きから（${esc(meta.co)}・${ymLabel(meta.m)}）`, 'loadAuto') : '';
+  const coHtml = ksStartCoHtml(k);
   const terms = [[10, '10年'], [20, '20年'], [0, '定めない']].map(([v, l]) => `<button type="button" data-act="kStTerm" data-v="${v}" aria-pressed="${k.term === v}">${l}</button>`).join('');
   const setup = `<section class="setup" aria-labelledby="setupTitle">
     <div class="setup-head"><h2 id="setupTitle">始め方</h2>${cont}</div>
     ${startModeSwitch()}
-    <div class="field"><span>事業（${fmtNum(KS_TYPE_LIST.length, 0)}の業種から。いくつでも組み合わせられます）</span><ul class="sunits">${chosen}</ul></div>
-    <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
-    <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
-    <div class="field"><span>引き継ぐ会社の状態</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(KS_COND[k.cond].desc)}</span></div>
+    ${coHtml}
     ${typeof ksCeoStartHtml === 'function' ? ksCeoStartHtml(k) : ''}
     ${typeof ksSgHtml === 'function' ? ksSgHtml(k) : ''}
     ${typeof ksCustomHtml === 'function' ? ksCustomHtml(k) : ''}
@@ -1339,11 +1354,8 @@ Object.assign(ACTIONS, {
     let co = (k.coEdited ? k.coName : '').trim() || ksDefaultCoName(k.units[0].type);
     if (!/株式会社|有限会社|合同会社/.test(co)) co = '株式会社' + co;
     const seedN = parseInt(String(k.seed).replace(/[^0-9]/g, ''), 10);
-    // 成長（g）はカスタムスタートのときだけ使う。設備の数で決めた規模（sc）はいつも使う
-    const o = { units: k.units.map(x => ({ type: x.type, sc: x.sc, g: k.cu && k.cu.on ? (+x.g || 0) : 0 })), coName: co, ceo, cond: k.cond, term: k.term };
+    const o = Object.assign(ksStartCoOpts(k), { coName: co, ceo, term: k.term });
     if (Number.isFinite(seedN)) o.seed = seedN;
-    if (typeof ksCustomOptions === 'function') Object.assign(o, ksCustomOptions(k));
-    if (typeof ksSgOptions === 'function') { const sg = ksSgOptions(k); if (sg.length) o.startGroup = sg; } // 就任の時点のグループの会社
     if (typeof KS_ROOT !== 'undefined') KS_ROOT = null;
     if (o.form === 'gk') co = co.replace(/株式会社/, '合同会社'); else if (o.form === 'yk') co = co.replace(/株式会社/, '有限会社');
     o.coName = co;

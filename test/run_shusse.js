@@ -227,5 +227,37 @@ for (const org of ['parent', 'sub']) for (const origin of Object.keys(E.SH_ORIGI
   if (back.some(id => /^nego[123]$/.test(id) && api.G.toku.ban.includes(id))) ng('外した特殊能力が、ひとりでに戻った');
 }
 
+/* 会社の概要をくわしく決めて入社する（会社経営モードと同じ設定） */
+{
+  // ノードでは会社経営モードの業種の一覧を読まないので、使う型だけ入れる
+  E.KS_TYPES = { '食品スーパー': { eng: 'shop' }, 'ラーメン店（個人店）': { eng: 'rest' }, '路線バス': { eng: 'trans' } };
+  const kc = { units: [{ type: '食品スーパー', sc: 3, g: 0 }, { type: 'ラーメン店（個人店）', sc: 1, g: 0 }], cond: 'good', custom: { form: 'hd', pref: 27 }, startGroup: [{ id: 'g1', name: '汐見デリカ株式会社', owner: 'u:食品スーパー', own: 1, units: [{ type: '食品スーパー', sc: 1 }], cond: 'normal' }] };
+  E.shNewGame({ origin: 'univ', seed: 81, org: 'sub', kc });
+  let C = api.G.co;
+  if (C.ind !== 'ret' || C.size !== 'l' || !(C.perf > 0)) ng(`くわしく決めた会社の業種・規模・業績がおかしい（${C.ind}・${C.size}・${C.perf}）`);
+  if (!C.types || C.types.join() !== '食品スーパー,ラーメン店（個人店）') ng('くわしく決めた会社の事業が入っていない');
+  if (C.sub !== '汐見デリカ') ng(`グループ会社に入るのに、決めたグループの会社でない（${C.sub}）`);
+  kc.units[0].sc = 99; if (api.G.co.kc.units[0].sc === 99) ng('くわしい設定が、渡したものと同じものを指している（写していない）');
+  const pk = E.shCareerPack();
+  if (!pk.kc || pk.kc.units.length !== 2 || pk.kc.custom.form !== 'hd' || pk.kc.startGroup.length !== 1 || !(pk.perf > 0)) ng('社長になるときの荷物に、くわしい会社の設定が入っていない');
+  // 規模：小さな1事業なら中小企業、グループの会社があれば中堅
+  E.shNewGame({ origin: 'univ', seed: 82, kc: { units: [{ type: '路線バス', sc: 1 }], cond: 'bad' } });
+  C = api.G.co;
+  if (C.ind !== 'trans' || C.size !== 's' || !(C.perf < 0)) ng(`小さな運輸の会社がおかしい（${C.ind}・${C.size}・${C.perf}）`);
+  if (E.shKcSize({ units: [{ sc: 1 }], startGroup: [{ units: [{ sc: 1 }] }] }) !== 'm') ng('グループの会社があるのに、中堅にならない');
+  if (E.shKcSize({ units: [{ sc: 5 }, { sc: 2 }] }) !== 'l') ng('大きな事業が二つあるのに、大企業にならない');
+  // 転職したら、くわしい設定は持っていかない（主な事業だけ残す）
+  E.shNewGame({ origin: 'univ', seed: 83, kc });
+  E.shSpecial('jump', {});
+  if (api.G.co.kc || api.G.co.types || api.G.co.type0 !== '食品スーパー') ng('転職しても、前の会社のくわしい設定が残っている');
+  if (E.shCareerPack().kc || E.shCareerPack().type0 !== '食品スーパー') ng('転職したあとの荷物がおかしい');
+  // 保存して読み込んでも残る
+  E.shNewGame({ origin: 'univ', seed: 84, kc });
+  const sv = JSON.parse(JSON.stringify(api.G));
+  api.G = sv;
+  if (!api.G.co.kc || api.G.co.kc.startGroup[0].name !== '汐見デリカ株式会社') ng('保存したデータに、くわしい会社の設定がない');
+  delete E.KS_TYPES;
+}
+
 console.log(bad ? `\n問題 ${bad}件` : '\nOK：出世モードのエンジンは正しく動いています');
 process.exit(bad ? 1 : 0);

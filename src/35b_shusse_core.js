@@ -67,7 +67,11 @@ function shNewGame(o) {
   const seed = (o.seed ?? Math.floor(Math.random() * 2 ** 31)) | 0;
   const origin = SH_ORIGIN[o.origin] ? o.origin : 'univ';
   const O = SH_ORIGIN[origin];
-  const ind = SH_IND[o.ind] ? o.ind : 'mfg', size = SH_SIZE[o.size] ? o.size : 'm';
+  // 会社の概要をくわしく決めたとき（o.kc：会社経営モードと同じ設定）は、事業の型から業種と規模を決める
+  const kc = o.kc && Array.isArray(o.kc.units) && o.kc.units.length ? JSON.parse(JSON.stringify(o.kc)) : null;
+  const kcEng = kc && typeof KS_TYPES !== 'undefined' && KS_TYPES[kc.units[0].type] ? KS_TYPES[kc.units[0].type].eng : null;
+  const ind = kc ? SH_ENG_IND[kcEng] || 'mfg' : SH_IND[o.ind] ? o.ind : 'mfg';
+  const size = kc ? shKcSize(kc) : SH_SIZE[o.size] ? o.size : 'm';
   G = { mode: 'shusse', version: SH_SAVE_VERSION, seed, rs: seed, m: 0, name: o.name || '山田 太郎', origin, custom: !!o.custom, age0: O.age, rank: O.rank || 0, rankM: 0, pts: 0, org: o.org === 'sub' ? 'sub' : 'parent',
     rel: { peers: 50, cli: 45, top: 22, out: 30 }, team: 45, fatigue: 15, rep: 40, slots: ['work', 'work', 'study:exec'], q: { sum: 0, n: 0, bonus: 0, last: null }, evals: [], ach: [], flags: {}, hist: [], seen: {}, earned: 0, away: null, pend: null, pendingModals: [], over: null };
   const ab = o.custom ? {} : shAbStart(origin, o.alloc || shPresetAlloc(origin, 'bal'));
@@ -75,7 +79,13 @@ function shNewGame(o) {
   G.ab = ab; G.ab0 = Object.assign({}, ab);
   G.face = Math.max(0, Math.min(5, +o.face || 0));
   const coName = (o.coName || '').trim() || `${pick(CO_PREFIX)}${pick(SH_IND[ind].co)}`;
-  G.co = { name: coName, ind, size, emp: SH_SIZE[size].emp, sales: { s: 80, m: 900, l: 12000 }[size], perf: 0, perfHist: [], sub: `${coName.replace(/(ホールディングス|株式会社)/g, '')}${pick(['サービス', 'テクノ', 'ロジスティクス', '販売', 'エンジニアリング'])}` };
+  G.co = { name: coName, ind, size, emp: SH_SIZE[size].emp, sales: { s: 80, m: 900, l: 12000 }[size], perf: kc ? SH_KC_PERF[kc.cond] || 0 : 0, perfHist: [], sub: `${coName.replace(/(ホールディングス|株式会社)/g, '')}${pick(['サービス', 'テクノ', 'ロジスティクス', '販売', 'エンジニアリング'])}` };
+  if (kc) {
+    G.co.kc = kc;
+    G.co.types = kc.units.map(x => x.type);
+    const g0 = (kc.startGroup || [])[0];
+    if (g0 && g0.name) G.co.sub = String(g0.name).replace(/株式会社|有限会社|合同会社/g, '').trim() || G.co.sub; // グループ会社に入るなら、決めたグループの会社
+  }
   // 向いている部門に配属（成果に効く能力がいちばん高い部門）
   let best = 'sales', bv = -1;
   for (const [k, D] of Object.entries(SH_DEPT)) { const v = sum(Object.keys(D.w), a => D.w[a] * ab[a]) + rand() * 3; if (v > bv) { bv = v; best = k; } }
@@ -242,6 +252,8 @@ function shSpecial(key, ctx) {
   else if (key === 'jump') {
     const old = shCoName();
     G.co.name = `${pick(CO_PREFIX)}${pick(SH_IND[G.co.ind].co)}`; G.org = 'parent';
+    // くわしく決めた会社を辞めたら、その設定は持っていかない（同じ業種のほかの会社。主な事業だけ残す）
+    if (G.co.kc) { G.co.type0 = G.co.kc.units[0].type; delete G.co.kc; delete G.co.types; }
     shSetRank(G.rank < 7 ? G.rank + 1 : G.rank);
     G.pts = 0; G.rel.peers = 40; G.rel.top = 18; G.rel.out = 25; G.team = 45; G.rep = 45; G.fac.mine = null; G.fac.loy = 0;
     G.fac.A.head = shPerson(); G.fac.B.head = shPerson(); G.pres = { name: shPerson(), m0: G.m - Math.floor(rand() * 48), term: 72, fac: chance(0.5) ? 'A' : 'B' };
@@ -417,6 +429,7 @@ function shCareerPack() {
     ach: G.ach.slice(), evals: cnt, path, depts: G.depts.map(d => SH_DEPT[d].n), hist: G.hist.map(x => ({ age: shAge(x.m), t: x.t, k: x.k })),
     ab: Object.assign({}, G.ab), ab0: Object.assign({}, G.ab0 || G.ab), rep: G.rep, raceRival: G.flags.raceRival || null,
     seed: G.seed, pay: G.pay, earned: G.earned || 0, ind: G.co.ind, size: G.co.size, coName: G.co.name, people,
+    kc: G.co.kc ? JSON.parse(JSON.stringify(G.co.kc)) : null, type0: G.co.type0 || null, perf: Math.round(G.co.perf || 0),
   };
 }
 /* 年度の変わり目：年収・派閥の力・隠した不正・定年 */
