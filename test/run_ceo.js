@@ -204,6 +204,11 @@ function careerPack(seed) {
     else if (t.id === 'tenun') { E.tkGive(T, 'kyoun', api.G.m, ''); T.low = 20; }
     else { for (const id of ['nego3', 'pres3', 'lead3']) E.tkGive(T, id, api.G.m, ''); P.m0 = api.G.m - 12 * 8; P.rep = 80; E.ksCeoTkState(T); }
   };
+  // 能力の上限の壁：能力を上限まで上げておく
+  for (const k of Object.keys(E.KS_CEO_AB)) {
+    SETUP[`abcap_${k}_1`] = () => { const P = api.G.ceoP; P.abCap = Object.assign({}, P.abCap); delete P.abCap[k]; P.abCapTry = {}; P.ab[k] = 99; };
+    SETUP[`abcap_${k}_2`] = () => { const P = api.G.ceoP; P.abCap = Object.assign({}, P.abCap, { [k]: 110 }); P.abCapTry = {}; P.ab[k] = 110; };
+  }
   let tried = 0, skipped = [];
   const used = { pres: 0, presC: 0, chair: 0, hd: 0, hdChair: 0 };
   for (const [id, ev] of Object.entries(E.KS_CEO_EV)) {

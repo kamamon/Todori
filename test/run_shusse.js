@@ -66,7 +66,7 @@ const pct = x => `${Math.round(x * 100)}%`.padStart(4);
       }
       for (const fx of [ch.ok, ch.ng]) for (const k of Object.keys(fx || {})) {
         if (!FX.has(k)) ng(`${ev.id}：知らない結果の項目 ${k}`);
-        if (k === 'do' && !DO.has(fx[k]) && !String(fx[k]).startsWith('tkS:')) ng(`${ev.id}：知らない処理 ${fx[k]}`);
+        if (k === 'do' && !DO.has(fx[k]) && !/^(tkS|abcap|abcapTry):/.test(String(fx[k]))) ng(`${ev.id}：知らない処理 ${fx[k]}`);
         if (k === 'xp') for (const a of Object.keys(fx.xp)) if (!E.SH_AB[a]) ng(`${ev.id}：知らない能力（伸び） ${a}`);
       }
     }

@@ -112,7 +112,7 @@ function ksCeoLadderHtml(P) {
 }
 function ksCeoAbHtml(P) {
   const C = P.career;
-  const row = ([k, [n, d]]) => { const v = P.ab[k]; return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b></div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${v}%"></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
+  const row = ([k, [n, d]]) => { const v = P.ab[k], cap = ksCeoCap(k); return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b>${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}</div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
   return `<ul class="sh-abs ceo-abs">${Object.entries(KS_CEO_AB).map(row).join('')}</ul><p class="small muted" style="margin:10px 0 0">社長の出来事の成り行き、社長の時間・社長の一手の効き目に加えて、いつも経営そのものに効きます（「経営への効き目」）。出来事でうまくいくと、使った能力が少し伸びます。${C ? '細い線は、入社のときの値です。' : ''}</p>`;
 }
 /* 能力が経営に与える効き目（いつも効く） */

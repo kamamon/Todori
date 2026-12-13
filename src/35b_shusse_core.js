@@ -15,6 +15,8 @@
 const SH_SAVE_VERSION = 1;
 function isS() { return !!(G && G.mode === 'shusse'); }
 const shG = x => Math.max(0.08, 1 - x / 150); // 能力は高いほど伸びにくい
+/* 能力の上限（初め99。出来事で110・120に上がる。34v_abcap.js） */
+function shCap(k) { return typeof abCapOf === 'function' && G ? abCapOf(G.abCap, k) : 99; }
 function shAge(m = G.m) { return G.age0 + Math.floor(m / 12); }
 function shRankName(r = G.rank, org = G.org) { return org === 'sub' && SH_RANK_SUB[r] ? SH_RANK_SUB[r] : SH_RANK[r].n; }
 function shCoName() { return G.org === 'sub' ? G.co.sub : G.co.name; }
@@ -133,6 +135,12 @@ function shExpect() {
   return { parts, total: sum(parts, p => p[1]), line: shLine() };
 }
 function shGradeOf(diff) { return diff >= 14 ? 'S' : diff >= 6 ? 'A' : diff >= -2 ? 'B' : diff >= -10 ? 'C' : 'D'; }
+/* 評価で得る昇格ポイント（見習いの割引の前）。S で期待の線との差が SH_OVER.at を超えると、5.0を超える。{ base, over, pts } */
+function shGradePts(g, diff) {
+  const base = SH_GRADE[g][0];
+  const over = g === 'S' && diff > SH_OVER.at ? Math.min(SH_OVER.cap - base, (diff - SH_OVER.at) * SH_OVER.per) : 0;
+  return { base, over: Math.round(over * 100) / 100, pts: base + Math.round(over * 100) / 100 };
+}
 /* 役員への推薦（役員の覚え・派閥・社外取締役・評判） */
 function shFacScore() { return G.fac.mine ? clamp(G.fac[G.fac.mine].pow + G.fac.loy * 0.3, 0, 100) : 40; }
 function shSupportParts() {
@@ -216,7 +224,7 @@ function shApplyFx(fx, amp = null, ctx = {}) {
   if (!fx) return out;
   for (const key of Object.keys(fx)) {
     const v0 = fx[key];
-    if (key === 'xp') { for (const a of Object.keys(v0)) { const g = v0[a] * (amp === 'good' ? 1.2 : 1) * shG(G.ab[a]); G.ab[a] = Math.min(99, G.ab[a] + g); out.push([`${SH_AB[a].n}の力`, Math.round(g * 10) / 10, true]); } continue; }
+    if (key === 'xp') { for (const a of Object.keys(v0)) { const g = v0[a] * (amp === 'good' ? 1.2 : 1) * shG(G.ab[a]); G.ab[a] = Math.min(shCap(a), G.ab[a] + g); out.push([`${SH_AB[a].n}の力`, Math.round(g * 10) / 10, true]); } continue; }
     if (key === 'ach') { if (!G.ach.includes(v0)) { G.ach.push(v0); shHist(`実績：${v0}`, 'ach'); out.push([`実績「${v0}」`, null, true]); } continue; }
     if (key === 'do') { shSpecial(v0, ctx); continue; }
     const isGood = (v0 > 0) === (key !== 'fat');
@@ -348,7 +356,7 @@ function shAdvance() {
     if (rep.eval) rep.promo = shTryPromote();
     if (!G.over) shSuccession(rep);
   }
-  for (const k of Object.keys(SH_AB)) { G.ab[k] = clamp(G.ab[k], 1, 99); const d = G.ab[k] - ab0[k]; if (Math.abs(d) >= 0.05) rep.gains[k] = d; }
+  for (const k of Object.keys(SH_AB)) { G.ab[k] = clamp(G.ab[k], 1, shCap(k)); const d = G.ab[k] - ab0[k]; if (Math.abs(d) >= 0.05) rep.gains[k] = d; }
   // 次の四半期の出来事
   if (!G.over) G.pend = shPickEvent();
   return rep;
@@ -361,19 +369,22 @@ function shEval() {
   G.q.sum = 0; G.q.n = 0;
   // 22歳になるまでは見習いの扱いで、昇格ポイントはたまりにくい（高卒・短大卒・高専卒の、早く入社したぶんの年数）
   const young = shAge(G.m - 1) < SH_FULL_AGE;
-  const pts = SH_GRADE[g][0] * (young && SH_GRADE[g][0] > 0 ? 0.3 : 1);
+  const GP = shGradePts(g, diff);
+  const yf = young && GP.pts > 0 ? 0.3 : 1;
+  const pts = GP.pts * yf, over = GP.over * yf;
   G.pts = Math.max(-3, G.pts + pts);
   shAdd(G, 'rep', { S: 5, A: 3, B: 0.5, C: -2, D: -4 }[g]);
   G.rep = clamp(G.rep - (G.rep - 50) * 0.03, 0, 100); // 評判は、少しずつ真ん中に戻る
   shAdd(G.boss, 'rel', { S: 4, A: 2, B: 0, C: -2, D: -4 }[g]);
-  G.evals.push({ m: G.m, g, rank: G.rank, avg: Math.round(avg * 10) / 10 });
+  G.evals.push({ m: G.m, g, rank: G.rank, avg: Math.round(avg * 10) / 10, p: Math.round(pts * 10) / 10 });
+  if (over >= 1) shHist(`半期の評価で、突き抜けた成果（昇格ポイント${fmtNum(pts, 1)}）`, 'ach');
   if (G.evals.length > 120) G.evals.shift();
   // ライバルも評価を受ける
   for (const r of G.rivals) {
     r.pts += r.pow * (1.5 + rand() * 1.8);
     if (r.rank < 10) { const N = SH_RANK[r.rank + 1]; if (r.pts >= N.pts && (G.m - r.rankM) / 12 >= N.yrs && (!N.sup || rand() < (N.top ? 0.3 : 0.45))) { r.rank++; r.rankM = G.m; r.pts = 0; } }
   }
-  return { g, avg, diff, pts, young };
+  return { g, avg, diff, pts, over, young };
 }
 function shTryPromote() {
   const I = shPromoInfo();
@@ -504,7 +515,8 @@ function shDeserialize(s) {
 }
 function shCheck() {
   const out = [];
-  for (const k of Object.keys(SH_AB)) if (!(G.ab[k] >= 1 && G.ab[k] <= 99)) out.push(`能力が範囲の外 ${k} ${G.ab[k]}`);
+  for (const k of Object.keys(SH_AB)) if (!(G.ab[k] >= 1 && G.ab[k] <= shCap(k) + 1e-9)) out.push(`能力が範囲の外 ${k} ${G.ab[k]}`);
+  for (const [k, v] of Object.entries(G.abCap || {})) if (!SH_AB[k] || !(v >= 99 && v <= 120)) out.push(`能力の上限がおかしい ${k} ${v}`);
   for (const [k, v] of Object.entries(G.rel)) if (!(v >= 0 && v <= 100)) out.push(`関係が範囲の外 ${k} ${v}`);
   for (const [k, v] of [['boss', G.boss.rel], ['team', G.team], ['fatigue', G.fatigue], ['rep', G.rep]]) if (!(v >= 0 && v <= 100)) out.push(`${k} が範囲の外 ${v}`);
   if (!(G.rank >= 0 && G.rank <= 11)) out.push('職位が範囲の外');

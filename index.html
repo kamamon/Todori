@@ -1842,6 +1842,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-grade { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-family: var(--f-doc); font-weight: 700; font-size: 17px; line-height: 1; border: 2px solid currentColor; }
 .sh-grade.sm { width: 22px; height: 22px; font-size: 13px; border-width: 1.5px; }
 .sh-grade.gS { background: var(--brass); border-color: var(--brass); color: var(--sheet); }
+.sh-grade.gSp { background: linear-gradient(135deg, var(--brass), var(--shu)); border-color: var(--shu); color: var(--sheet); }
 .sh-grade.gA { background: var(--vault); border-color: var(--vault); color: var(--on-vault); }
 .sh-grade.gB { color: var(--ink-2); background: var(--sheet); }
 .sh-grade.gC { color: var(--warn); background: var(--warn-soft); }
@@ -1871,6 +1872,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-g-z.gB { background: var(--sheet-3); }
 .sh-g-z.gA { background: var(--vault-soft); }
 .sh-g-z.gS { background: var(--brass-soft); }
+.sh-g-z.gSp { background: linear-gradient(90deg, var(--brass-soft), var(--shu-soft)); }
 .sh-g-luck { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .sh-g-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink-2); transform: translateX(-1px); }
 .sh-g-mark { position: absolute; top: -1px; bottom: -1px; width: 4px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); box-shadow: 0 0 0 2px var(--sheet); }
@@ -1921,6 +1923,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-ab-bar { grid-area: bar; position: relative; height: 12px; border-radius: 6px; background: var(--sheet-3); }
 .sh-ab-bar i { display: block; height: 100%; border-radius: 6px; background: var(--s2); }
 .sh-ab.key .sh-ab-bar i { background: var(--vault); }
+.sh-ab-bar i.over, .sh-ab.key .sh-ab-bar i.over, .sh-al-track i.over { background: linear-gradient(90deg, var(--vault), var(--brass)); }
 .sh-ab-bar u { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px solid var(--ink-2); text-decoration: none; }
 .sh-ab-bar s { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--shu); text-decoration: none; }
 .sh-ab-v { grid-area: v; text-align: right; font-size: 18px; font-weight: 700; display: flex; gap: 4px; justify-content: flex-end; align-items: baseline; }
@@ -1977,6 +1980,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-eval-t { font-size: 15px; }
 .sh-stamp { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; border: 3px double currentColor; font-family: var(--f-doc); font-weight: 700; font-size: 36px; line-height: 1; transform: rotate(-8deg); background: var(--sheet); }
 .sh-stamp.gS { color: var(--brass); }
+.sh-stamp.gSp { color: var(--shu); }
 .sh-stamp.gA { color: var(--vault); }
 .sh-stamp.gB { color: var(--ink-2); }
 .sh-stamp.gC { color: var(--warn); }
@@ -2238,6 +2242,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
   .gy-log li .gy-stamp { grid-column: 2; justify-self: start; }
   .gy-why { flex-basis: 100%; text-align: left; order: -1; }
 }
+.btn.brass { border-color: var(--brass); color: var(--brass); background: var(--brass-soft); }
 
 </style>
 </head>
@@ -53992,36 +53997,38 @@ MODALS.tkGet = a => {
 
 /* 遊んでいる途中の編集（カスタム）：能力と特殊能力。会社員は本人、会社経営は社長 */
 function tkEdTarget() {
-  if (isS()) return { ab: G.ab, T: G.toku ? tkFix(G.toku) : tkNew(), who: G.name, names: Object.fromEntries(Object.keys(SH_AB).map(k => [k, SH_AB[k].n])) };
+  if (isS()) return { ab: G.ab, cap: G.abCap || {}, T: G.toku ? tkFix(G.toku) : tkNew(), who: G.name, names: Object.fromEntries(Object.keys(SH_AB).map(k => [k, SH_AB[k].n])) };
   const P = G.ceoP;
-  return P ? { ab: P.ab, T: ksCeoTk(), who: P.name, names: Object.fromEntries(Object.keys(KS_CEO_AB).map(k => [k, KS_CEO_AB[k][0]])) } : null;
+  return P ? { ab: P.ab, cap: P.abCap || {}, T: ksCeoTk(), who: P.name, names: Object.fromEntries(Object.keys(KS_CEO_AB).map(k => [k, KS_CEO_AB[k][0]])) } : null;
 }
 MODALS.tkEdit = () => {
   const X = tkEdTarget();
   if (!X) return modalFrame('能力と特殊能力', '<div class="empty">編集できる人がいません</div>', btn('閉じる', 'closeModal', {}, 'primary'));
-  const E = UI.tkEd = UI.tkEd || { ab: Object.fromEntries(Object.keys(X.names).map(k => [k, Math.floor(X.ab[k])])), ids: X.T.have.slice() };
-  const rows = Object.keys(X.names).map(k => `<tr><th scope="row">${X.names[k]}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${E.ab[k]}%"></i></span></td><td class="sh-al-v num">${E.ab[k]}</td>
-    <td class="sh-al-btn">${btn('−5', 'tkEdAb', { k, d: -5 }, 'sm', { disabled: E.ab[k] <= 1, 'aria-label': `${X.names[k]}を5下げる` })}${btn('＋5', 'tkEdAb', { k, d: 5 }, 'sm', { disabled: E.ab[k] >= 99, 'aria-label': `${X.names[k]}を5上げる` })}</td></tr>`).join('');
+  const E = UI.tkEd = UI.tkEd || { ab: Object.fromEntries(Object.keys(X.names).map(k => [k, Math.floor(X.ab[k])])), cap: Object.fromEntries(Object.keys(X.names).map(k => [k, abCapOf(X.cap, k)])), ids: X.T.have.slice() };
+  const rows = Object.keys(X.names).map(k => `<tr><th scope="row">${X.names[k]}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${Math.min(100, E.ab[k])}%"${E.ab[k] > 99 ? ' class="over"' : ''}></i></span></td><td class="sh-al-v num">${E.ab[k]}</td>
+    <td class="sh-al-btn">${btn('−5', 'tkEdAb', { k, d: -5 }, 'sm', { disabled: E.ab[k] <= 1, 'aria-label': `${X.names[k]}を5下げる` })}${btn('＋5', 'tkEdAb', { k, d: 5 }, 'sm', { disabled: E.ab[k] >= E.cap[k], 'aria-label': `${X.names[k]}を5上げる` })}${btn(`上限${E.cap[k]}`, 'tkEdCap', { k }, `sm${E.cap[k] > 99 ? ' brass' : ' ghost'}`, { 'aria-label': `${X.names[k]}の上限（いま${E.cap[k]}。押すと99・110・120と切り替わる）` })}</td></tr>`).join('');
   const body = `<p class="small" style="margin:0 0 8px">${esc(X.who)}の能力と特殊能力を、自由に書き換えます（カスタム）。${isS() ? '書き換えると、経歴に「カスタム」と残ります。' : ''}</p>
-    <h3 class="sh-h3">能力</h3><table class="sh-al">${rows}</table>
+    <h3 class="sh-h3">能力</h3><p class="small muted" style="margin:0 0 6px">「上限」を押すと、能力の上限が99・110・120と切り替わります（ふつうは、壁の出来事を越えると上がります）。</p><table class="sh-al">${rows}</table>
     <h3 class="sh-h3">特殊能力 <span class="small muted">${E.ids.length}個</span></h3>${tkPickHtml(E.ids, 'tkEdTk')}`;
   return modalFrame('能力と特殊能力を編集', body, btn('やめる', 'tkEdCancel') + btn('この内容にする', 'tkEdSave', {}, 'primary'), { size: 'wide' });
 };
 Object.assign(ACTIONS, {
   tkEdOpen: () => { UI.tkEd = null; showModal('tkEdit'); },
-  tkEdAb: d => { const E = UI.tkEd; if (!E) return; E.ab[d.k] = clamp((E.ab[d.k] || 50) + +d.d, 1, 99); drawModal(); },
+  tkEdAb: d => { const E = UI.tkEd; if (!E) return; E.ab[d.k] = clamp((E.ab[d.k] || 50) + +d.d, 1, E.cap[d.k] || 99); drawModal(); },
+  tkEdCap: d => { const E = UI.tkEd; if (!E) return; const c = E.cap[d.k] || 99; E.cap[d.k] = abCapNext(c) || AB_CAP0; E.ab[d.k] = Math.min(E.ab[d.k], E.cap[d.k]); drawModal(); },
   tkEdTk: d => { const E = UI.tkEd; if (!E) return; E.ids = tkToggle(E.ids, d.v); drawModal(); },
   tkEdCancel: () => { UI.tkEd = null; closeModal(true); },
   tkEdSave: () => {
     const E = UI.tkEd;
     if (!E) return;
     if (isS()) {
-      for (const k of Object.keys(E.ab)) G.ab[k] = clamp(E.ab[k], 1, 99);
+      G.abCap = Object.fromEntries(Object.entries(E.cap).filter(([, v]) => v > AB_CAP0));
+      for (const k of Object.keys(E.ab)) G.ab[k] = clamp(E.ab[k], 1, shCap(k));
       G.toku = tkSet(G.toku ? tkFix(G.toku) : tkNew(), E.ids, G.m);
       G.custom = true;
       shHist('能力と特殊能力をカスタムで書き換える', 'note');
     } else {
-      const r = ksCeoTkEdit(E.ab, E.ids);
+      const r = ksCeoTkEdit(E.ab, E.ids, E.cap);
       if (!r.ok) { toast(r.why, 'bad'); return; }
     }
     UI.tkEd = null;
@@ -54030,6 +54037,79 @@ Object.assign(ACTIONS, {
     render(); autosave();
   },
 });
+
+/* ---- 34v_abcap.js ---- */
+/* =========================================================
+ *  34v_abcap.js : 能力の上限の解放（限界突破）。会社員（出世モード）と社長・会長（会社経営モード）の12の能力
+ *   上限は初め99。能力が上限の近くまで届くと、その能力の「壁」の出来事が起きる。挑んで乗り越えると、
+ *   その能力の上限が110に、もう一度乗り越えると120に上がる（失敗しても、2年半たてばまた巡ってくる）。
+ *   上限は能力ごと（cap：{ 能力: 上限 }）。社長になると、会社経営モードに持ち越す。
+ *   出来事は 35h_shusse_abcap.js（会社員）・34z_kaisha_ceo_abcap.js（社長・会長）でつくる。ここは画面に依存しない
+ * ========================================================= */
+const AB_CAP0 = 99, AB_CAP_MAX = 120;
+const AB_CAP_STEP = [99, 110, 120];
+function abCapOf(cap, k) { return (cap && cap[k]) || AB_CAP0; }
+function abCapNext(c) { return AB_CAP_STEP.find(x => x > c) || null; }
+function abCapTier(c) { return c >= 110 ? 1 : 0; }
+/* 壁の出来事が起きる能力：上限まであと1.5以内で、まだ上げられる。tried：最後に挑んだ月（能力ごと） */
+function abCapReady(ab, cap, tried, m) { return Object.keys(ab).filter(k => ab[k] >= abCapOf(cap, k) - 1.5 && abCapOf(cap, k) < AB_CAP_MAX && !(tried && tried[k] !== undefined && m - tried[k] < 30)); }
+/* 上限を1段上げる。返り値：新しい上限（上げられなければ null） */
+function abCapRaise(cap, k) { const n = abCapNext(abCapOf(cap, k)); if (!n) return null; cap[k] = n; return n; }
+/* 上限が解放された能力の一覧（画面用） */
+function abCapList(cap) { return Object.entries(cap || {}).filter(([, v]) => v > AB_CAP0); }
+
+/* 出来事の文（能力ごと。[1つ目の壁, 2つ目の壁]）。{cap}：新しい上限 */
+const AB_CAP_TXT = {
+  plan: [
+    { t: '企画の壁', d: 'どれだけ考えても、これまでの延長の案しか出てこない。前例のない構想をまとめ上げられれば、企画の力が一段上に届きそうだ。', l: '寝食を忘れて、前例のない構想に挑む', ok: '誰も思いつかなかった構想がまとまり、周りをうならせた。', ng: '構想はまとまらなかった。だが、壁の向こうは確かに見えた。' },
+    { t: '企画の極み', d: '業界の常識そのものを変える構想が、頭の中で形になりかけている。描ききれれば、企画の力は極みに届く。', l: '業界の常識を変える構想を描ききる', ok: '業界の常識を塗り替える構想を描ききった。', ng: 'あと一歩、描ききれなかった。' },
+  ],
+  anal: [
+    { t: '分析の壁', d: '数字の山の奥に、まだ誰も気づいていない筋が隠れている気がする。見抜ければ、分析の力が一段上に届きそうだ。', l: '何日も数字と向き合い、隠れた筋を探す', ok: '誰も気づかなかった筋を見つけ出し、判断の確かさが一段上がった。', ng: '筋は見えなかった。だが、見方は確かに深まった。' },
+    { t: '分析の極み', d: '先の先まで読み切れそうな手ごたえがある。読み切れれば、分析の力は極みに届く。', l: '先の先まで読み切る', ok: '数字の向こうの未来まで、くっきり読めるようになった。', ng: '読み切るには、まだ足りなかった。' },
+  ],
+  exec: [
+    { t: '実行の壁', d: '誰もが無理だと言う期日と規模の仕事が来た。やり遂げれば、実行の力が一段上に届きそうだ。', l: '無理と言われた仕事を、やり遂げてみせる', ok: '誰もが無理だと言った仕事を、期日どおりにやり遂げた。', ng: 'やり遂げられなかった。だが、自分の限界の先が少し見えた。' },
+    { t: '実行の極み', d: '会社の命運を左右する大仕事の総指揮を任された。やり遂げれば、実行の力は極みに届く。', l: '大仕事の総指揮を、やり遂げる', ok: '大仕事を一分の狂いもなくやり遂げた。', ng: 'あと一歩、届かなかった。' },
+  ],
+  tech: [
+    { t: '専門の壁', d: '専門の分野で、これまでの知識では解けない難題に出会った。解き明かせれば、専門の力が一段上に届きそうだ。', l: '難題に、とことん向き合う', ok: '難題を解き明かし、その道の第一人者と呼ばれるようになった。', ng: '解けなかった。だが、難題の輪郭ははっきりした。' },
+    { t: '専門の極み', d: 'その道の第一人者たちと肩を並べて議論する場に招かれた。認められれば、専門の力は極みに届く。', l: '第一人者たちに、自分の考えをぶつける', ok: '第一人者たちに認められ、その道を極めた。', ng: '認められるには、まだ足りなかった。' },
+  ],
+  nego: [
+    { t: '交渉の壁', d: '手ごわい相手との交渉で、これまでの駆け引きがまったく通じない。この相手を動かせれば、交渉の力が一段上に届きそうだ。', l: '真正面から、手ごわい相手に挑む', ok: '誰も動かせなかった相手を動かし、交渉の力が一段上がった。', ng: '相手は動かなかった。だが、駆け引きの奥深さを知った。' },
+    { t: '交渉の極み', d: '海外の巨大企業との、業界の行方を決める交渉の席に着く。まとめられれば、交渉の力は極みに届く。', l: '業界の行方を決める交渉をまとめる', ok: '世界が注目する交渉をまとめ上げた。', ng: 'まとめきれなかった。' },
+  ],
+  pres: [
+    { t: '発信の壁', d: '大勢の前で話す機会が来た。言葉で人の心を動かせれば、発信の力が一段上に届きそうだ。', l: '自分の言葉で、大勢の心を動かしにいく', ok: '会場が静まり返り、やがて大きな拍手が起きた。', ng: '心を動かすには、まだ足りなかった。' },
+    { t: '発信の極み', d: '世の中に向けて、自分の言葉で語る大舞台が用意された。人の心を動かせれば、発信の力は極みに届く。', l: '世の中に向けて、語りかける', ok: 'その言葉は世の中に広まり、語り草になった。', ng: '大舞台の重さに、少し飲まれた。' },
+  ],
+  trust: [
+    { t: '人望の壁', d: '立場も考えも違う人たちが、こじれた関係のまま集まった。まとめられれば、人望の力が一段上に届きそうだ。', l: '一人ひとりと向き合い、皆の心をつなぐ', ok: '「あの人の言うことなら」と、皆が心を一つにした。', ng: '心はつながらなかった。だが、人の重みを知った。' },
+    { t: '人望の極み', d: '社内外の多くの人が、あなたを頼ってくる。その期待に応えきれれば、人望の力は極みに届く。', l: '頼ってくる人すべての期待に応える', ok: '多くの人に慕われ、人望の力を極めた。', ng: '応えきれない人がいた。' },
+  ],
+  coach: [
+    { t: '育成の壁', d: '誰もがさじを投げた問題児を預かった。この人を育て上げられれば、育成の力が一段上に届きそうだ。', l: 'さじを投げられた人を、育て上げる', ok: '問題児と呼ばれた人が、見違えるほど育った。', ng: '育てきれなかった。だが、人を育てる難しさを知った。' },
+    { t: '育成の極み', d: '次の世代の幹部候補をまとめて育てる役を任された。育て上げれば、育成の力は極みに届く。', l: '次の世代を、まとめて育て上げる', ok: '育てた人たちが、それぞれの場で花開いた。', ng: '思うようには育たなかった。' },
+  ],
+  lead: [
+    { t: '統率の壁', d: '寄せ集めの大きなチームを率いて、難しい仕事に挑むことになった。一つにまとめ上げられれば、統率の力が一段上に届きそうだ。', l: '寄せ集めのチームを、一つにまとめ上げる', ok: 'チームは一つになり、誰も見たことのない力を発揮した。', ng: 'チームはまとまらなかった。だが、率いる手ごたえはつかんだ。' },
+    { t: '統率の極み', d: '何千人もの組織を一つの方向に動かす役を担う。動かせれば、統率の力は極みに届く。', l: '何千人もの組織を、一つの方向に動かす', ok: '組織全体が、一つの生き物のように動き出した。', ng: '組織は動ききらなかった。' },
+  ],
+  pol: [
+    { t: '政治の壁', d: '利害の入り組んだ社内の力関係の真ん中に立たされた。まとめきれれば、政治の力が一段上に届きそうだ。', l: '入り組んだ利害を、まとめきる', ok: 'どの陣営も納得する形で、話をまとめきった。', ng: 'まとめきれなかった。だが、力の流れは見えた。' },
+    { t: '政治の極み', d: '会社の外の大きな力（業界・行政）まで巻き込む調整を任された。まとめきれれば、政治の力は極みに届く。', l: '会社の外の力まで、まとめきる', ok: '業界も行政も巻き込んで、大きな流れをつくった。', ng: 'まとめきれなかった。' },
+  ],
+  guts: [
+    { t: '胆力の壁', d: '誰もが逃げ出したくなる修羅場に、立たされた。逃げずに踏みとどまれれば、胆力が一段上に届きそうだ。', l: '逃げずに、修羅場の真ん中に立つ', ok: '修羅場を踏みとどまり、周りの見る目が変わった。', ng: '踏みとどまりきれなかった。だが、肝は少し据わった。' },
+    { t: '胆力の極み', d: '会社の存亡がかかった決断を、ただ一人で下すときが来た。迷わず決められれば、胆力は極みに届く。', l: 'ただ一人で、存亡のかかった決断を下す', ok: '静かに決断を下し、すべてを背負いきった。', ng: '決断に、わずかな迷いが出た。' },
+  ],
+  stam: [
+    { t: '体力の壁', d: 'これまでにない長丁場の仕事が待っている。乗り切れれば、体力が一段上に届きそうだ。', l: '体を鍛え直し、長丁場を乗り切る', ok: '長丁場を乗り切り、むしろ前より元気になった。', ng: '乗り切れなかった。だが、体の使い方は分かってきた。' },
+    { t: '体力の極み', d: '年を重ねても衰えない体をつくれれば、体力は極みに届く。', l: '年を重ねても衰えない体をつくる', ok: '年齢を感じさせない体と気力を手に入れた。', ng: 'あと一歩、届かなかった。' },
+  ],
+};
+function abCapText(k, cap) { const L = AB_CAP_TXT[k]; return L ? L[abCapTier(abCapOf(cap, k))] : null; }
 
 /* ---- 34x_kaisha_ceo.js ---- */
 /* =========================================================
@@ -54272,6 +54352,8 @@ function ksCeoBoardExtra(it) {
   });
 }
 /* 出世モードの経歴を引き継ぐ。c：36b_shusse_ui2.js の shCareerPack() がつくる */
+/* 社長の能力の上限（初め99。出来事で110・120に上がる。34v_abcap.js） */
+function ksCeoCap(k) { return typeof abCapOf === 'function' && G && G.ceoP ? abCapOf(G.ceoP.abCap, k) : 99; }
 function ksCeoAdopt(c) {
   if (!ksCeoOn() || !c) return null;
   G.ceoP = null;
@@ -54279,7 +54361,8 @@ function ksCeoAdopt(c) {
   P.name = c.name || G.ceo;
   P.age0 = c.age || P.age0;
   P.face = c.face ?? null;
-  for (const k of Object.keys(KS_CEO_AB)) if (isFinite(c.ab && c.ab[k])) P.ab[k] = clamp(Math.round(c.ab[k] * 10) / 10, 1, 99);
+  P.abCap = Object.assign({}, c.abCap || {});
+  for (const k of Object.keys(KS_CEO_AB)) if (isFinite(c.ab && c.ab[k])) P.ab[k] = clamp(Math.round(c.ab[k] * 10) / 10, 1, ksCeoCap(k));
   P.rep = clamp(c.rep ?? 55, 20, 95);
   P.fat = 15;
   P.career = { origin: c.origin, originN: c.originN, custom: !!c.custom, age: c.age, age0: c.age0, years: c.years, startOrg: c.startOrg, startCo: c.startCo, fac: c.fac || null,
@@ -54412,7 +54495,7 @@ function ksCeoFx(fx, ctx) {
   }
   if (fx.ally) { const x = ksCeoPerson(ctx.p); if (x && !x.ally) { x.ally = true; out.push([`${x.name}が味方になる`, null, true]); } }
   if (fx.out) { const x = ksCeoPerson(ctx.p); if (x) { const kp = x.kid && typeof ksKanbuById === 'function' ? ksKanbuById(x.kid) : null; if (kp) { ksKanbuVacate(kp, null, 0); kp.gone = G.m; kp.log.push([G.m, fx.out]); x.kid = null; } x.seat = 'out'; x.gone = true; x.goneWhy = fx.out; out.push([`${x.name}は${fx.out}`, null, false]); } }
-  if (fx.xp) for (const [k, v] of Object.entries(fx.xp)) { const g = v * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, 99); out.push([`社長の${KS_CEO_AB[k][0]}`, Math.round(g * 10) / 10, true]); }
+  if (fx.xp) for (const [k, v] of Object.entries(fx.xp)) { const g = v * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, ksCeoCap(k)); out.push([`社長の${KS_CEO_AB[k][0]}`, Math.round(g * 10) / 10, true]); }
   if (fx.do) { const r = fx.do(ctx); if (r) out.push(r); }
   return out;
 }
@@ -54472,7 +54555,7 @@ function ksCeoEvChoose(i) {
   const ok = C ? rand2() < C.p : true;
   const R = ok ? ch.ok : ch.ng;
   const changes = ksCeoFx(R, pend.ctx);
-  if (C && ok) { const k = Object.keys(ch.ck).sort((a, b) => ch.ck[b] - ch.ck[a])[0]; const g = 0.5 * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, 99); }
+  if (C && ok) { const k = Object.keys(ch.ck).sort((a, b) => ch.ck[b] - ch.ck[a])[0]; const g = 0.5 * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, ksCeoCap(k)); }
   const res = { id: pend.id, out: C ? (ok ? 'ok' : 'ng') : 'sure', title: E.t, label: ksCeoEvCtxText(ch.l, pend.ctx), text: ksCeoEvCtxText(R.t, pend.ctx), changes, p: C ? C.p : null, m: G.m };
   P.ev.log.unshift({ m: G.m, id: pend.id, t: E.t, label: res.label, out: res.out, text: res.text });
   if (P.ev.log.length > 40) P.ev.log.length = 40;
@@ -54785,7 +54868,7 @@ function ksCeoMonth() {
     }
     const t = ksCeoPlanV('board'); if (t) ksCeoTrust(t);
     const g = ksCeoPlanN('gaibu'); if (g && P.rep < 85) P.rep = clamp(P.rep + 0.25 * ksCeoNEff(g), 0, 100);
-    const d = ksCeoPlanV('desk'); if (d) for (const key of ['plan', 'anal']) P.ab[key] = clamp(P.ab[key] + d * Math.max(0.1, 1 - P.ab[key] / 120), 1, 99);
+    const d = ksCeoPlanV('desk'); if (d) for (const key of ['plan', 'anal']) P.ab[key] = clamp(P.ab[key] + d * Math.max(0.1, 1 - P.ab[key] / 120), 1, ksCeoCap(key));
     P.fat = ksCeoFatNext();
   }
   P.rep = clamp(P.rep + (50 - P.rep) * 0.01, 0, 100);
@@ -54805,7 +54888,8 @@ function ksCeoMonth() {
 function ksCeoCheck() {
   const e = [], P = G.ceoP;
   if (!P) return e;
-  for (const k of Object.keys(KS_CEO_AB)) if (!(P.ab[k] >= 1 && P.ab[k] <= 99)) e.push(`社長の能力 ${k} が範囲の外（${P.ab[k]}）`);
+  for (const k of Object.keys(KS_CEO_AB)) if (!(P.ab[k] >= 1 && P.ab[k] <= ksCeoCap(k) + 1e-9)) e.push(`社長の能力 ${k} が範囲の外（${P.ab[k]}）`);
+  for (const [k, v] of Object.entries(P.abCap || {})) if (!KS_CEO_AB[k] || !(v >= 99 && v <= 120)) e.push(`社長の能力の上限がおかしい ${k} ${v}`);
   if (!(P.fat >= 0 && P.fat <= 100)) e.push(`社長の疲れが範囲の外（${P.fat}）`);
   if (!(P.rep >= 0 && P.rep <= 100)) e.push(`世間の評判が範囲の外（${P.rep}）`);
   if (P.plan.length !== 2 || P.plan.some(a => !KS_CEO_ACT[a])) e.push('社長の時間がおかしい');
@@ -55114,7 +55198,7 @@ function ksCeoLadderHtml(P) {
 }
 function ksCeoAbHtml(P) {
   const C = P.career;
-  const row = ([k, [n, d]]) => { const v = P.ab[k]; return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b></div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${v}%"></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
+  const row = ([k, [n, d]]) => { const v = P.ab[k], cap = ksCeoCap(k); return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b>${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}</div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
   return `<ul class="sh-abs ceo-abs">${Object.entries(KS_CEO_AB).map(row).join('')}</ul><p class="small muted" style="margin:10px 0 0">社長の出来事の成り行き、社長の時間・社長の一手の効き目に加えて、いつも経営そのものに効きます（「経営への効き目」）。出来事でうまくいくと、使った能力が少し伸びます。${C ? '細い線は、入社のときの値です。' : ''}</p>`;
 }
 /* 能力が経営に与える効き目（いつも効く） */
@@ -56300,7 +56384,7 @@ if (typeof ksCeoEvChoose === 'function') {
     if (!res) return res;
     const T = ksCeoTk();
     const xp = tkMul(T, 'xp');
-    if (xp !== 1) for (const k of Object.keys(P.ab)) { const d = P.ab[k] - ab0[k]; if (d > 0) P.ab[k] = clamp(P.ab[k] + d * (xp - 1), 1, 99); }
+    if (xp !== 1) for (const k of Object.keys(P.ab)) { const d = P.ab[k] - ab0[k]; if (d > 0) P.ab[k] = clamp(P.ab[k] + d * (xp - 1), 1, ksCeoCap(k)); }
     if (C && ch.ck) {
       tkAfterCheck(T, ch.ck, res.out === 'ok', C.p);
       if (res.out === 'ok' && /海外/.test(E.t + (typeof E.d === 'string' ? E.d : ''))) T.act.intl = (T.act.intl || 0) + 1;
@@ -56325,7 +56409,7 @@ if (typeof ksCeoMonth === 'function') {
     if (!P || !G.ceoP) return;
     const T = ksCeoTk();
     const xp = tkMul(T, 'xp');
-    if (xp !== 1) for (const k of Object.keys(P.ab)) { const d = P.ab[k] - ab0[k]; if (d > 0) P.ab[k] = clamp(P.ab[k] + d * (xp - 1), 1, 99); }
+    if (xp !== 1) for (const k of Object.keys(P.ab)) { const d = P.ab[k] - ab0[k]; if (d > 0) P.ab[k] = clamp(P.ab[k] + d * (xp - 1), 1, ksCeoCap(k)); }
     if (working) for (const a of plan) {
       const A = KS_CEO_ACT[a];
       if (!A) continue;
@@ -56358,10 +56442,11 @@ if (typeof ksCeoSetup === 'function') {
   };
 }
 /* 遊んでいる途中の編集（能力と特殊能力）。ab：能力、ids：持つ特能 */
-function ksCeoTkEdit(ab, ids) {
+function ksCeoTkEdit(ab, ids, cap) {
   const P = G.ceoP;
   if (!P) return { ok: false, why: '社長がいません' };
-  if (ab) for (const k of Object.keys(KS_CEO_AB)) if (isFinite(ab[k])) P.ab[k] = clamp(Math.round(+ab[k]), 1, 99);
+  if (cap) P.abCap = Object.fromEntries(Object.entries(cap).filter(([k, v]) => KS_CEO_AB[k] && AB_CAP_STEP.includes(+v) && v > AB_CAP0).map(([k, v]) => [k, +v]));
+  if (ab) for (const k of Object.keys(KS_CEO_AB)) if (isFinite(ab[k])) P.ab[k] = clamp(Math.round(+ab[k]), 1, ksCeoCap(k));
   if (ids) tkSet(ksCeoTk(), ids, G.m);
   P.edited = true;
   return { ok: true };
@@ -56380,6 +56465,35 @@ for (const t of TK_LIST.filter(x => x.r === 3)) {
       { l: '今はまだ、そのときではない', ok: { t: '機会を見送りました。条件がそろっていれば、またいつか巡ってきます。' } },
     ],
   };
+}
+
+/* ---------- 能力の上限の解放（社長・会長のとき。仕組みと文は 34v_abcap.js） ---------- */
+for (const k of Object.keys(AB_CAP_TXT)) {
+  AB_CAP_TXT[k].forEach((T, tier) => {
+    const from = AB_CAP_STEP[tier], to = AB_CAP_STEP[tier + 1];
+    KS_CEO_EV[`abcap_${k}_${tier + 1}`] = {
+      t: T.t, who: 'banto', w: 8, cd: 30, d: `社長、${T.d}`,
+      cond: () => !!G.ceoP && abCapOf(G.ceoP.abCap, k) === from && abCapReady(G.ceoP.ab, G.ceoP.abCap, G.ceoP.abCapTry, G.m).includes(k),
+      ch: [
+        { l: T.l, ck: { [k]: 1 }, df: from - 4,
+          ok: { t: `${T.ok}（${KS_CEO_AB[k][0]}の上限が${to}に上がりました）`, rep: 3, do: () => ksCeoCapUp(k, true) },
+          ng: { t: `${T.ng}（2年半たてば、また挑めます）`, fat: 6, do: () => ksCeoCapUp(k, false) } },
+        { l: '今はまだ、そのときではない', ok: { t: '機会を見送りました。2年半たてば、また巡ってきます。', do: () => ksCeoCapUp(k, false) } },
+      ],
+    };
+  });
+}
+/* 上限を上げる（ok）・挑んだ月だけ残す（ng・見送り）。返り値：効き目の一覧に出す行 */
+function ksCeoCapUp(k, ok) {
+  const P = G.ceoP; if (!P) return null;
+  P.abCap = P.abCap || {}; P.abCapTry = P.abCapTry || {};
+  P.abCapTry[k] = G.m;
+  if (!ok) return null;
+  const n = abCapRaise(P.abCap, k);
+  if (!n) return null;
+  P.ab[k] = Math.min(n, P.ab[k] + 1);
+  if (typeof ksNews === 'function') ksNews(`【限界突破】社長の${KS_CEO_AB[k][0]}の上限が${n}に上がりました`, 'good');
+  return [`${KS_CEO_AB[k][0]}の上限`, n, true];
 }
 
 /* ---- 35_shusse_data.js ---- */
@@ -56490,6 +56604,8 @@ const SH_ACT = {
 const SH_FULL_AGE = 22; // この年齢になるまでは見習いの扱い（昇格ポイントが3割しかたまらない）
 const SH_YAKUTEI = 57; // 役職定年：この年齢までに役員（取締役）になれなければ、そこから上には上がれない
 const SH_GRADE = { S: [5, '抜群'], A: [3.5, '優秀'], B: [2, '標準'], C: [0.5, 'もう一歩'], D: [-1, '不十分'] };
+/* 突き抜けた成果：期待の線との差が at を超えると、超えた1につき per ポイントを S の5.0に上乗せ（合わせて cap まで） */
+const SH_OVER = { at: 18, per: 0.25, cap: 10 };
 
 /* ---------- 出来事 ----------
  * min・max：出る職位。w：出やすさ。cond：出る条件（G を見る関数）。org：'sub' ならグループ会社にいるときだけ
@@ -56665,6 +56781,8 @@ const SH_EVENTS = [
 const SH_SAVE_VERSION = 1;
 function isS() { return !!(G && G.mode === 'shusse'); }
 const shG = x => Math.max(0.08, 1 - x / 150); // 能力は高いほど伸びにくい
+/* 能力の上限（初め99。出来事で110・120に上がる。34v_abcap.js） */
+function shCap(k) { return typeof abCapOf === 'function' && G ? abCapOf(G.abCap, k) : 99; }
 function shAge(m = G.m) { return G.age0 + Math.floor(m / 12); }
 function shRankName(r = G.rank, org = G.org) { return org === 'sub' && SH_RANK_SUB[r] ? SH_RANK_SUB[r] : SH_RANK[r].n; }
 function shCoName() { return G.org === 'sub' ? G.co.sub : G.co.name; }
@@ -56783,6 +56901,12 @@ function shExpect() {
   return { parts, total: sum(parts, p => p[1]), line: shLine() };
 }
 function shGradeOf(diff) { return diff >= 14 ? 'S' : diff >= 6 ? 'A' : diff >= -2 ? 'B' : diff >= -10 ? 'C' : 'D'; }
+/* 評価で得る昇格ポイント（見習いの割引の前）。S で期待の線との差が SH_OVER.at を超えると、5.0を超える。{ base, over, pts } */
+function shGradePts(g, diff) {
+  const base = SH_GRADE[g][0];
+  const over = g === 'S' && diff > SH_OVER.at ? Math.min(SH_OVER.cap - base, (diff - SH_OVER.at) * SH_OVER.per) : 0;
+  return { base, over: Math.round(over * 100) / 100, pts: base + Math.round(over * 100) / 100 };
+}
 /* 役員への推薦（役員の覚え・派閥・社外取締役・評判） */
 function shFacScore() { return G.fac.mine ? clamp(G.fac[G.fac.mine].pow + G.fac.loy * 0.3, 0, 100) : 40; }
 function shSupportParts() {
@@ -56866,7 +56990,7 @@ function shApplyFx(fx, amp = null, ctx = {}) {
   if (!fx) return out;
   for (const key of Object.keys(fx)) {
     const v0 = fx[key];
-    if (key === 'xp') { for (const a of Object.keys(v0)) { const g = v0[a] * (amp === 'good' ? 1.2 : 1) * shG(G.ab[a]); G.ab[a] = Math.min(99, G.ab[a] + g); out.push([`${SH_AB[a].n}の力`, Math.round(g * 10) / 10, true]); } continue; }
+    if (key === 'xp') { for (const a of Object.keys(v0)) { const g = v0[a] * (amp === 'good' ? 1.2 : 1) * shG(G.ab[a]); G.ab[a] = Math.min(shCap(a), G.ab[a] + g); out.push([`${SH_AB[a].n}の力`, Math.round(g * 10) / 10, true]); } continue; }
     if (key === 'ach') { if (!G.ach.includes(v0)) { G.ach.push(v0); shHist(`実績：${v0}`, 'ach'); out.push([`実績「${v0}」`, null, true]); } continue; }
     if (key === 'do') { shSpecial(v0, ctx); continue; }
     const isGood = (v0 > 0) === (key !== 'fat');
@@ -56998,7 +57122,7 @@ function shAdvance() {
     if (rep.eval) rep.promo = shTryPromote();
     if (!G.over) shSuccession(rep);
   }
-  for (const k of Object.keys(SH_AB)) { G.ab[k] = clamp(G.ab[k], 1, 99); const d = G.ab[k] - ab0[k]; if (Math.abs(d) >= 0.05) rep.gains[k] = d; }
+  for (const k of Object.keys(SH_AB)) { G.ab[k] = clamp(G.ab[k], 1, shCap(k)); const d = G.ab[k] - ab0[k]; if (Math.abs(d) >= 0.05) rep.gains[k] = d; }
   // 次の四半期の出来事
   if (!G.over) G.pend = shPickEvent();
   return rep;
@@ -57011,19 +57135,22 @@ function shEval() {
   G.q.sum = 0; G.q.n = 0;
   // 22歳になるまでは見習いの扱いで、昇格ポイントはたまりにくい（高卒・短大卒・高専卒の、早く入社したぶんの年数）
   const young = shAge(G.m - 1) < SH_FULL_AGE;
-  const pts = SH_GRADE[g][0] * (young && SH_GRADE[g][0] > 0 ? 0.3 : 1);
+  const GP = shGradePts(g, diff);
+  const yf = young && GP.pts > 0 ? 0.3 : 1;
+  const pts = GP.pts * yf, over = GP.over * yf;
   G.pts = Math.max(-3, G.pts + pts);
   shAdd(G, 'rep', { S: 5, A: 3, B: 0.5, C: -2, D: -4 }[g]);
   G.rep = clamp(G.rep - (G.rep - 50) * 0.03, 0, 100); // 評判は、少しずつ真ん中に戻る
   shAdd(G.boss, 'rel', { S: 4, A: 2, B: 0, C: -2, D: -4 }[g]);
-  G.evals.push({ m: G.m, g, rank: G.rank, avg: Math.round(avg * 10) / 10 });
+  G.evals.push({ m: G.m, g, rank: G.rank, avg: Math.round(avg * 10) / 10, p: Math.round(pts * 10) / 10 });
+  if (over >= 1) shHist(`半期の評価で、突き抜けた成果（昇格ポイント${fmtNum(pts, 1)}）`, 'ach');
   if (G.evals.length > 120) G.evals.shift();
   // ライバルも評価を受ける
   for (const r of G.rivals) {
     r.pts += r.pow * (1.5 + rand() * 1.8);
     if (r.rank < 10) { const N = SH_RANK[r.rank + 1]; if (r.pts >= N.pts && (G.m - r.rankM) / 12 >= N.yrs && (!N.sup || rand() < (N.top ? 0.3 : 0.45))) { r.rank++; r.rankM = G.m; r.pts = 0; } }
   }
-  return { g, avg, diff, pts, young };
+  return { g, avg, diff, pts, over, young };
 }
 function shTryPromote() {
   const I = shPromoInfo();
@@ -57154,7 +57281,8 @@ function shDeserialize(s) {
 }
 function shCheck() {
   const out = [];
-  for (const k of Object.keys(SH_AB)) if (!(G.ab[k] >= 1 && G.ab[k] <= 99)) out.push(`能力が範囲の外 ${k} ${G.ab[k]}`);
+  for (const k of Object.keys(SH_AB)) if (!(G.ab[k] >= 1 && G.ab[k] <= shCap(k) + 1e-9)) out.push(`能力が範囲の外 ${k} ${G.ab[k]}`);
+  for (const [k, v] of Object.entries(G.abCap || {})) if (!SH_AB[k] || !(v >= 99 && v <= 120)) out.push(`能力の上限がおかしい ${k} ${v}`);
   for (const [k, v] of Object.entries(G.rel)) if (!(v >= 0 && v <= 100)) out.push(`関係が範囲の外 ${k} ${v}`);
   for (const [k, v] of [['boss', G.boss.rel], ['team', G.team], ['fatigue', G.fatigue], ['rep', G.rep]]) if (!(v >= 0 && v <= 100)) out.push(`${k} が範囲の外 ${v}`);
   if (!(G.rank >= 0 && G.rank <= 11)) out.push('職位が範囲の外');
@@ -58123,7 +58251,7 @@ function shTkCheck() { const T = shTk(); T.age = shAge(); return shTkGot(tkCheck
     if (!rep) return rep;
     // 能力の伸び（勉強家・大器晩成）
     const xp = tkMul(T, 'xp');
-    if (xp !== 1) for (const k of Object.keys(G.ab)) { const d = G.ab[k] - ab0[k]; if (d > 0) { G.ab[k] = clamp(G.ab[k] + d * (xp - 1), 1, 99); rep.gains[k] = G.ab[k] - ab0[k]; } }
+    if (xp !== 1) for (const k of Object.keys(G.ab)) { const d = G.ab[k] - ab0[k]; if (d > 0) { G.ab[k] = clamp(G.ab[k] + d * (xp - 1), 1, shCap(k)); rep.gains[k] = G.ab[k] - ab0[k]; } }
     // 動き方の経験
     for (const s of slots) {
       const [a, k] = String(s).split(':');
@@ -58305,7 +58433,7 @@ function shGyApply(t, q, dq) {
   const tot = sum(Object.keys(F.ab), k => F.ab[k]) || 1;
   for (const k of Object.keys(F.ab)) {
     const g = (dq === null ? 0 : 0.16 * (0.5 + dq)) * F.ab[k] / tot * shG(G.ab[k]);
-    G.ab[k] = Math.min(99, G.ab[k] + g);
+    G.ab[k] = Math.min(shCap(k), G.ab[k] + g);
     if (dq !== null && g >= 0.05) out.push([`${SH_AB[k].n}の力`, Math.round(g * 10) / 10, true]);
   }
   return out;
@@ -58344,6 +58472,51 @@ function shGyCheck() {
   return e;
 }
 
+/* ---- 35h_shusse_abcap.js ---- */
+/* =========================================================
+ *  35h_shusse_abcap.js : 出世モード（会社員）の能力の上限の解放（仕組みと文は 34v_abcap.js）
+ *   能力が上限（初め99）の近くまで届くと、その能力の「壁」の出来事が起きる。挑んで乗り越えると上限が110、もう一度で120に上がる。
+ *   失敗しても、2年半たてばまた巡ってくる。社長になると、上限は会社経営モードに持ち越す
+ * ========================================================= */
+
+/* 壁の出来事（能力ごとに、1つ目の壁・2つ目の壁）。職位が上がっても、むずかしさは上限だけで決まる */
+for (const k of Object.keys(AB_CAP_TXT)) {
+  AB_CAP_TXT[k].forEach((T, tier) => {
+    const from = AB_CAP_STEP[tier], to = AB_CAP_STEP[tier + 1];
+    SH_EVENTS.push({
+      id: `abcap_${k}_${tier + 1}`, t: T.t, min: 0, max: 10, w: 14, d: T.d,
+      cond: () => abCapOf(G.abCap, k) === from && abCapReady(G.ab, G.abCap, G.abCapTry, G.m).includes(k),
+      ch: [
+        { l: T.l, ck: { [k]: 1 }, get df() { return from - 4 - (G ? G.rank : 0) * 1.2; }, ok: { rep: 3, do: `abcap:${k}` }, ng: { fat: 6, do: `abcapTry:${k}` }, t: [`${T.ok}（${SH_AB[k].n}の上限が${to}に上がりました）`, `${T.ng}（2年半たてば、また挑めます）`] },
+        { l: '今はまだ、そのときではない', ok: { do: `abcapTry:${k}` }, t: ['機会を見送りました。2年半たてば、また巡ってきます。'] },
+      ],
+    });
+  });
+}
+{
+  const shSpecialCap0 = shSpecial;
+  shSpecial = function (key, ctx) {
+    const s = String(key);
+    if (s.startsWith('abcap:') || s.startsWith('abcapTry:')) {
+      const k = s.slice(s.indexOf(':') + 1);
+      if (!SH_AB[k]) return;
+      G.abCap = G.abCap || {}; G.abCapTry = G.abCapTry || {};
+      G.abCapTry[k] = G.m;
+      if (s.startsWith('abcap:')) {
+        const n = abCapRaise(G.abCap, k);
+        if (n) { G.ab[k] = Math.min(n, G.ab[k] + 1); shHist(`${SH_AB[k].n}の壁を越え、能力の上限が${n}に上がる`, 'ach'); }
+      }
+      return;
+    }
+    return shSpecialCap0(key, ctx);
+  };
+}
+/* 社長になったとき、会社経営モードに持ち越す */
+{
+  const shCareerPackCap0 = shCareerPack;
+  shCareerPack = function () { const c = shCareerPackCap0(); c.abCap = Object.assign({}, G.abCap || {}); return c; };
+}
+
 /* ---- 36_shusse_ui.js ---- */
 /* =========================================================
  *  36_shusse_ui.js : 出世モード（入社から社長へ）の画面
@@ -58356,7 +58529,7 @@ const SH_SCREENS = {};
 Object.assign(UI, { sHist: 'all' });
 const SH_TABS = [['s_desk', 'デスク'], ['s_abil', '能力'], ['s_rel', '人と社内政治'], ['s_co', '会社と出世の道'], ['s_hist', '経歴']];
 const SH_ACT_S = { work: '仕事', study: '研鑽', net: '社内', client: '取引先', team: '部下', fac: '派閥', rest: '休む' };
-const SH_GRADE_CLS = { S: 'gS', A: 'gA', B: 'gB', C: 'gC', D: 'gD' };
+const SH_GRADE_CLS = { 'S+': 'gSp', S: 'gS', A: 'gA', B: 'gB', C: 'gC', D: 'gD' };
 
 /* ---------- 小物 ---------- */
 function shQLabel(m = G.m) { const { y, mo } = ymOf(m); return `${y}年${mo}〜${mo + 2}月`; }
@@ -58398,7 +58571,11 @@ function shGradeChip(g, cls = '') { return `<span class="sh-grade ${SH_GRADE_CLS
 function shForecast(ex = shExpect()) {
   const first = G.q.n === 0;
   const avg = first ? ex.total : (G.q.sum + ex.total) / (G.q.n + 1);
-  return { avg, diff: avg - ex.line, g: shGradeOf(avg - ex.line), first };
+  const g = shGradeOf(avg - ex.line), GP = shGradePts(g, avg - ex.line);
+  // 見習い（22歳まで）は3割。評価は半期の終わり（いまが半期の前半なら2つ先、後半なら次の四半期のあと）
+  const toEval = calMonth(G.m) === 4 || calMonth(G.m) === 10 ? 6 : 3;
+  const yf = shAge(G.m + toEval - 1) < SH_FULL_AGE && GP.pts > 0 ? 0.3 : 1;
+  return { avg, diff: avg - ex.line, g, first, pts: GP.pts * yf, over: GP.over * yf };
 }
 /* 次の社長交代までの年数 */
 function shPresLeft() { return Math.max(0, (G.pres.m0 + G.pres.term - G.m) / 12); }
@@ -58435,7 +58612,7 @@ function shStrip() {
     ['職位', esc(shRankName()), `<span class="muted">${G.rank >= 11 ? '代表取締役' : G.rank >= 8 ? '役員' : G.org === 'sub' && G.rank >= 6 ? '子会社の役員' : `${esc(SH_DEPT[G.dept].n)}部門`}${G.away ? '・赴任中' : ''}</span>`],
     ['昇格ポイント', I.top ? '―' : `${shF1(Math.max(0, G.pts))}<span class="unit">／${shF1(I.need)}</span>`, `<span class="muted">${G.rank >= 11 ? '頂上' : I.top ? (G.rank >= 10 && !I.capped ? '次は社長' : I.capped ? '役職定年' : '親会社の役員へ') : `次は${esc(shRankName(I.next))}`}</span>`],
     ['今期の成果の見込み', `<span class="${ex.total < ex.line - 2 ? 'neg' : ''}">${shF1(ex.total)}</span>`, `<span class="muted">期待の線 ${shF1(ex.line)}</span>`],
-    ['半期の評価の見込み', shGradeChip(fc.g, 'sm'), `<span class="muted">${SH_GRADE[fc.g][1]}</span>`],
+    ['半期の評価の見込み', shGradeChip(fc.over > 0 ? 'S+' : fc.g, 'sm'), `<span class="muted">${fc.over > 0 ? `ポイント${shF1(fc.pts)}` : SH_GRADE[fc.g][1]}</span>`],
     ['評判', fmtNum(G.rep, 0), `<span class="muted">${G.rep >= 75 ? '社内で名が通る' : G.rep >= 55 ? '評価は上々' : G.rep >= 40 ? 'ふつう' : '信用を落としている'}</span>`],
     ['疲れ', `<span class="${G.fatigue >= 70 ? 'neg' : ''}">${fmtNum(G.fatigue, 0)}</span>`, `<span class="muted">${G.fatigue >= 80 ? '倒れる寸前' : G.fatigue >= 55 ? '成果が落ち始める' : '余力あり'}</span>`],
     ['年収', `${fmtNum(G.pay || 0, 0)}<span class="unit">万円</span>`, `<span class="muted">実績 ${G.ach.length}件</span>`],
@@ -58475,12 +58652,12 @@ function shSlotRow(i) {
   const abSel = a === 'study' ? `<label class="sh-study"><span class="small muted">伸ばす能力</span><select data-ch="shStudySel" data-i="${i}">${Object.entries(SH_AB_G).map(([g, gn]) => `<optgroup label="${gn}">${Object.entries(SH_AB).filter(([, A]) => A.g === g).map(([key, A]) => `<option value="${key}"${key === k ? ' selected' : ''}>${A.n}（${Math.floor(G.ab[key])}）</option>`).join('')}</optgroup>`).join('')}</select></label>` : '';
   return `<div class="sh-slot"><span class="sh-slot-n" aria-hidden="true">${i + 1}</span><div class="sh-slot-m"><div class="seg sm wrap" role="radiogroup" aria-label="動き方 ${i + 1}">${btns}</div>${abSel}<div class="small muted">${esc(SH_ACT[a].d)}</div></div></div>`;
 }
-/* 成果の目盛り：期待の線との差（−16〜＋20）に、評価の帯を重ねる */
+/* 成果の目盛り：期待の線との差（−16〜＋30）に、評価の帯を重ねる。S＋は、昇格ポイントが5.0を超える突き抜けた成果 */
 function shGauge(total, line, o = {}) {
-  const lo = -16, hi = 20, span = hi - lo;
+  const lo = -16, hi = 30, span = hi - lo;
   const pos = v => clamp((v - lo) / span * 100, 0, 100);
   const diff = total - line;
-  const zones = [['D', lo, -10], ['C', -10, -2], ['B', -2, 6], ['A', 6, 14], ['S', 14, hi]];
+  const zones = [['D', lo, -10], ['C', -10, -2], ['B', -2, 6], ['A', 6, 14], ['S', 14, SH_OVER.at], ['S+', SH_OVER.at, hi]];
   const band = o.luck ? `<i class="sh-g-luck" style="left:${pos(diff - 7)}%;width:${pos(diff + 7) - pos(diff - 7)}%"></i>` : '';
   return `<div class="sh-gauge" role="img" aria-label="${esc(`成果 ${shF1(total)}、期待の線 ${shF1(line)}、差 ${diff >= 0 ? '+' : '−'}${shF1(Math.abs(diff))}`)}">
     <div class="sh-g-track">${zones.map(([g, a, b]) => `<span class="sh-g-z ${SH_GRADE_CLS[g]}" style="width:${(b - a) / span * 100}%"><b>${g}</b></span>`).join('')}${band}<i class="sh-g-line" style="left:${pos(0)}%"></i><i class="sh-g-mark" style="left:${pos(diff)}%"></i></div>
@@ -58541,7 +58718,7 @@ SH_SCREENS.s_desk = () => {
     <h3 class="sh-h3">今期の成果の見込み<span class="small muted">運で±7ほど動きます（薄い帯）</span></h3>
     ${shGauge(ex.total, ex.line, { luck: true })}
     <details class="sh-det"><summary>見込みの中身</summary>${shPartsList(ex.parts)}<p class="small muted" style="margin:6px 0 0">${G.rank >= 3 ? '管理職の成果は、自分の力（45%）とチーム（55%：チームの力と、統率・育成・人望）で決まります。' : `${SH_DEPT[G.dept].n}部門では、${Object.entries(SH_DEPT[G.dept].w).sort((a, b) => b[1] - a[1]).map(([k]) => SH_AB[k].n).join('・')}の力が成果に効きます。`}</p></details>
-    <div class="sh-fore"><span>半期の評価の見込み</span>${shGradeChip(fc.g)}<span class="small muted">${SH_GRADE[fc.g][1]}（${half}）</span></div>
+    <div class="sh-fore"><span>半期の評価の見込み</span>${shGradeChip(fc.over > 0 ? 'S+' : fc.g)}<span class="small muted">${fc.over > 0 ? `突き抜けた成果。昇格ポイント${shF1(fc.pts)}の見込み` : SH_GRADE[fc.g][1]}（${half}）</span></div>
     <div class="row" style="margin-top:12px">${btn(G.over ? '結果を見る' : G.pend ? '出来事に対応する' : 'この四半期を進める', 'advance', {}, 'primary')}<label class="small muted sh-every"><input type="checkbox" data-ch="setting" data-key="sEvery"${UI.settings.sEvery ? ' checked' : ''}> 評価のない四半期も、結果をくわしく見る</label></div>`, { aside: shQLabel() });
   const promo = panel(shPromoInfo().top ? 'この先' : `次の職位：${esc(shRankName(shPromoInfo().next))}`, shPromoHtml());
   const fatN = shFatNext();
@@ -58561,10 +58738,10 @@ SH_SCREENS.s_abil = () => {
   const need = {};
   for (let r = G.rank + 1; r < SH_RANK.length; r++) for (const [k, v] of Object.entries(SH_RANK[r].req || {})) if (!need[k]) need[k] = { v, r };
   const row = ([k, A]) => {
-    const v = G.ab[k], v0 = (G.ab0 || G.ab)[k], d = v - v0;
+    const v = G.ab[k], v0 = (G.ab0 || G.ab)[k], d = v - v0, cap = shCap(k);
     const n = need[k];
-    return `<li class="sh-ab${W[k] ? ' key' : ''}"><div class="sh-ab-n"><b>${A.n}</b>${W[k] ? `<span class="tag solid" data-tip="いまの仕事の成果に、この割合で効きます">成果に${Math.round(W[k] * 100)}%</span>` : ''}${n ? `<span class="tag ${v >= n.v ? 'ok' : 'warn'}" data-tip="この職位に上がるのに要る値">${esc(shRankName(n.r))}に${n.v}</span>` : ''}</div>
-      <div class="sh-ab-bar" role="img" aria-label="${esc(`${A.n} ${Math.floor(v)}（入社のとき ${Math.floor(v0)}）`)}"><i style="width:${v}%"></i><u style="left:${v0}%" data-tip="入社のとき ${Math.floor(v0)}"></u>${n ? `<s style="left:${n.v}%"></s>` : ''}</div>
+    return `<li class="sh-ab${W[k] ? ' key' : ''}"><div class="sh-ab-n"><b>${A.n}</b>${W[k] ? `<span class="tag solid" data-tip="いまの仕事の成果に、この割合で効きます">成果に${Math.round(W[k] * 100)}%</span>` : ''}${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}${n ? `<span class="tag ${v >= n.v ? 'ok' : 'warn'}" data-tip="この職位に上がるのに要る値">${esc(shRankName(n.r))}に${n.v}</span>` : ''}</div>
+      <div class="sh-ab-bar" role="img" aria-label="${esc(`${A.n} ${Math.floor(v)}（入社のとき ${Math.floor(v0)}）`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i><u style="left:${v0}%" data-tip="入社のとき ${Math.floor(v0)}"></u>${n ? `<s style="left:${n.v}%"></s>` : ''}</div>
       <div class="sh-ab-v num">${Math.floor(v)}<span class="small ${d >= 0.5 ? 'pos' : 'muted'}">${d >= 0.5 ? `+${Math.floor(d)}` : ''}</span></div>
       <div class="sh-ab-d small muted">${esc(A.d)}</div></li>`;
   };
@@ -58639,7 +58816,7 @@ SH_SCREENS.s_hist = () => {
   // 評価の記録（職位ごとにまとめる）
   const byRank = [];
   for (const e of ev) { const last = byRank[byRank.length - 1]; if (last && last.rank === e.rank) last.list.push(e); else byRank.push({ rank: e.rank, list: [e] }); }
-  const evals = ev.length ? `<div class="sh-evals">${byRank.map(b => `<div class="sh-evrow"><span class="small muted">${esc(SH_RANK[b.rank].n)}</span><span class="sh-evchips">${b.list.map(e => `<span class="sh-grade sm ${SH_GRADE_CLS[e.g]}" data-tip="${esc(`${ymLabel(e.m)}までの半期：${e.g}（${SH_GRADE[e.g][1]}）`)}">${e.g}</span>`).join('')}</span></div>`).join('')}</div>` : '<div class="empty sm">初めの評価は、9月の終わりです</div>';
+  const evals = ev.length ? `<div class="sh-evals">${byRank.map(b => `<div class="sh-evrow"><span class="small muted">${esc(SH_RANK[b.rank].n)}</span><span class="sh-evchips">${b.list.map(e => `<span class="sh-grade sm ${SH_GRADE_CLS[e.p > 5 ? 'S+' : e.g]}" data-tip="${esc(`${ymLabel(e.m)}までの半期：${e.g}（${SH_GRADE[e.g][1]}）${e.p !== undefined ? `・昇格ポイント${shF1(e.p)}` : ''}`)}">${e.p > 5 ? 'S+' : e.g}</span>`).join('')}</span></div>`).join('')}</div>` : '<div class="empty sm">初めの評価は、9月の終わりです</div>';
   const ach = G.ach.length ? `<ul class="sh-ach">${G.ach.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<div class="empty sm">まだありません。大きな仕事の出来事を成功させると、実績になります</div>';
   const F = UI.sHist;
   const flt = h => F === 'all' || (F === 'promo' ? h.k === 'promo' || h.k === 'start' || h.k === 'move' || h.k === 'end' : F === 'ach' ? h.k === 'ach' : h.k === 'ev' || h.k === 'bad' || h.k === 'fac');
@@ -58743,9 +58920,10 @@ MODALS.sQuarter = a => {
   const rep = a.rep;
   const gains = Object.entries(rep.gains || {}).filter(([, v]) => Math.abs(v) >= 0.1).sort((x, y) => y[1] - x[1]);
   const E = rep.eval;
-  const evalHtml = E ? `<div class="sh-eval"><div class="sh-stamp ${SH_GRADE_CLS[E.g]}" aria-label="評価 ${E.g}">${E.g}</div><div><div class="sh-eval-t">半期の評価：<b>${SH_GRADE[E.g][1]}</b></div>
+  const gE = E && E.over > 0 ? 'S+' : E ? E.g : '';
+  const evalHtml = E ? `<div class="sh-eval"><div class="sh-stamp ${SH_GRADE_CLS[gE]}" aria-label="評価 ${gE}">${gE}</div><div><div class="sh-eval-t">半期の評価：<b>${SH_GRADE[E.g][1]}${E.over > 0 ? '（突き抜けた成果）' : ''}</b></div>
       <div class="small">半期の成果の平均 ${shF1(E.avg)}（期待の線との差 ${E.diff >= 0 ? '+' : MINUS}${shF1(Math.abs(E.diff))}）</div>
-      <div class="small">昇格ポイント <b class="${E.pts < 0 ? 'neg' : 'pos'}">${E.pts >= 0 ? '+' : MINUS}${shF1(Math.abs(E.pts))}</b>${E.young ? `<span class="muted">（${SH_FULL_AGE}歳までは見習いの扱いで、3割）</span>` : ''}　→　いま ${shF1(Math.max(0, G.pts))}</div></div></div>` : '';
+      <div class="small">昇格ポイント <b class="${E.pts < 0 ? 'neg' : 'pos'}">${E.pts >= 0 ? '+' : MINUS}${shF1(Math.abs(E.pts))}</b>${E.over > 0 ? `<span class="pos">（突き抜けた成果で+${shF1(E.over)}）</span>` : ''}${E.young ? `<span class="muted">（${SH_FULL_AGE}歳までは見習いの扱いで、3割）</span>` : ''}　→　いま ${shF1(Math.max(0, G.pts))}</div></div></div>` : '';
   const P = rep.promo;
   const lost = P && P.lost ? `<div class="callout bad" style="margin-top:12px"><b>${esc(shRankName(P.to))}の選考</b>：今回は、${esc(P.rival)}${P.isRival ? '（同期）' : ''}が選ばれました（あなたの見込みは${Math.round(P.p * 100)}%でした）。次の春は、少し有利になります。</div>` : '';
   const notes = [
@@ -58807,7 +58985,8 @@ MODALS.sEnd = a => {
 const SH_HELP = [
   ['流れ', '入社から定年（60歳。役員は65歳）まで、四半期（3か月）ごとに進みます。デスクで動き方を3つ決め、右上のボタンで進めます。ときどき出来事が起き、どう動くかを選びます。半期ごとに評価が出て昇格ポイントになり、ポイント・年数・能力がそろうと昇格します。役員まで上りつめ、社長の交代のときに選ばれれば社長です。'],
   ['出自と能力', '出自（高卒・短大卒・高専卒・大卒・院卒・海外大卒・中途）ごとに、初めに割り振れるポイントが違います（下にあるほど多い）。1ポイントで能力が2上がります。高卒・短大卒・高専卒は早く働き始められますが、22歳までは見習いの扱いで、昇格ポイントがたまりにくくなります。カスタムモードでは、能力を自由に決められます。能力は12あり、仕事の成果、出来事の成り行き、社内政治、取引先との関係を決めます。'],
-  ['成果と評価', '成果は、自分の力（部門ごとに効く能力が違う）・仕事に使った時間・上司や取引先との関係・疲れ・出来事で決まります。課長からは、チームの力が半分以上を占めます。半期の成果の平均が、職位ごとの「期待の線」をどれだけ超えたかで、S〜Dの評価になります。同じ職位に長くいると、期待の線も少し上がります。'],
+  ['成果と評価', '成果は、自分の力（部門ごとに効く能力が違う）・仕事に使った時間・上司や取引先との関係・疲れ・出来事で決まります。課長からは、チームの力が半分以上を占めます。半期の成果の平均が、職位ごとの「期待の線」をどれだけ超えたかで、S〜Dの評価になります（昇格ポイントは S 5.0・A 3.5・B 2.0・C 0.5・D −1.0）。期待の線を18より大きく超える突き抜けた成果（S+）は、超えた1につき0.25ずつ上乗せされ、昇格ポイントが5.0を超えます（最大10.0）。同じ職位に長くいると、期待の線も少し上がります。'],
+  ['能力の上限', '能力の上限は初め99です。能力が上限の近くまで伸びると、その能力の「壁」の出来事が起きます（企画の壁・交渉の壁・体力の壁…）。挑んで乗り越えると上限が110に、もう一度「極み」の出来事を乗り越えると120に上がります。失敗や見送りのあとも、2年半たてばまた巡ってきます。上限を超えて伸びた能力は、成果・判定・業務にそのまま効き、社長になると会社経営モードに持ち越します。'],
   ['動き方', '仕事に打ち込む：成果が上がり、使う能力が伸びる（2つ目・3つ目は効きが小さい）。自己研鑽：選んだ能力が伸びる。社内の付き合い：上司・同僚・役員との関係と、政治の力。取引先まわり：取引先との関係と、交渉の力。部下の面倒（主任から）：チームの力と、育成・人望。派閥の集まり（派閥に入ってから）：派閥の中の立場と、役員の覚え。休む：疲れが取れる。'],
   ['出来事', '選択肢ごとに、判定に使う能力と、うまくいく見込み（%）が出ます。能力が高いほど見込みが上がり、成功すると成果・評判・関係・昇格ポイント・実績が得られます。失敗すると失うものもあります。確実な選択肢は、得るものも小さめです。'],
   ['特殊能力', '特殊能力は、C・B・A・S のランクがある特別な力です（S はとんでもない効き目）。12の能力ごとに系統があり、その能力を使う出来事でうまくいったり、動き方（仕事・自己研鑽・付き合い・取引先・部下・派閥）を続けたりすると経験がたまり、能力の値と合わせて C → B → A と上がります。A を持って能力と経験が十分になると、S の特別な出来事が起きます。ほかに、強運・勉強家・大器晩成・ムードメーカー・宴会部長・打たれ強い・国際派・天運などがあります。判定・成果・推薦・能力の伸び・疲れ・人との関係・悪い結果の痛手に効き、社長になっても効き続けます。カスタムモードでは入社のときに自由に選べ、「能力」の画面からいつでも書き換えられます。'],
