@@ -104,7 +104,7 @@ function shTkCheck() { const T = shTk(); T.age = shAge(); return shTkGot(tkCheck
     if (!rep) return rep;
     // 能力の伸び（勉強家・大器晩成）
     const xp = tkMul(T, 'xp');
-    if (xp !== 1) for (const k of Object.keys(G.ab)) { const d = G.ab[k] - ab0[k]; if (d > 0) { G.ab[k] = clamp(G.ab[k] + d * (xp - 1), 1, 99); rep.gains[k] = G.ab[k] - ab0[k]; } }
+    if (xp !== 1) for (const k of Object.keys(G.ab)) { const d = G.ab[k] - ab0[k]; if (d > 0) { G.ab[k] = clamp(G.ab[k] + d * (xp - 1), 1, shCap(k)); rep.gains[k] = G.ab[k] - ab0[k]; } }
     // 動き方の経験
     for (const s of slots) {
       const [a, k] = String(s).split(':');

@@ -1829,6 +1829,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-grade { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-family: var(--f-doc); font-weight: 700; font-size: 17px; line-height: 1; border: 2px solid currentColor; }
 .sh-grade.sm { width: 22px; height: 22px; font-size: 13px; border-width: 1.5px; }
 .sh-grade.gS { background: var(--brass); border-color: var(--brass); color: var(--sheet); }
+.sh-grade.gSp { background: linear-gradient(135deg, var(--brass), var(--shu)); border-color: var(--shu); color: var(--sheet); }
 .sh-grade.gA { background: var(--vault); border-color: var(--vault); color: var(--on-vault); }
 .sh-grade.gB { color: var(--ink-2); background: var(--sheet); }
 .sh-grade.gC { color: var(--warn); background: var(--warn-soft); }
@@ -1858,6 +1859,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-g-z.gB { background: var(--sheet-3); }
 .sh-g-z.gA { background: var(--vault-soft); }
 .sh-g-z.gS { background: var(--brass-soft); }
+.sh-g-z.gSp { background: linear-gradient(90deg, var(--brass-soft), var(--shu-soft)); }
 .sh-g-luck { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .sh-g-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink-2); transform: translateX(-1px); }
 .sh-g-mark { position: absolute; top: -1px; bottom: -1px; width: 4px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); box-shadow: 0 0 0 2px var(--sheet); }
@@ -1908,6 +1910,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-ab-bar { grid-area: bar; position: relative; height: 12px; border-radius: 6px; background: var(--sheet-3); }
 .sh-ab-bar i { display: block; height: 100%; border-radius: 6px; background: var(--s2); }
 .sh-ab.key .sh-ab-bar i { background: var(--vault); }
+.sh-ab-bar i.over, .sh-ab.key .sh-ab-bar i.over, .sh-al-track i.over { background: linear-gradient(90deg, var(--vault), var(--brass)); }
 .sh-ab-bar u { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px solid var(--ink-2); text-decoration: none; }
 .sh-ab-bar s { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--shu); text-decoration: none; }
 .sh-ab-v { grid-area: v; text-align: right; font-size: 18px; font-weight: 700; display: flex; gap: 4px; justify-content: flex-end; align-items: baseline; }
@@ -1964,6 +1967,7 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-eval-t { font-size: 15px; }
 .sh-stamp { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; border: 3px double currentColor; font-family: var(--f-doc); font-weight: 700; font-size: 36px; line-height: 1; transform: rotate(-8deg); background: var(--sheet); }
 .sh-stamp.gS { color: var(--brass); }
+.sh-stamp.gSp { color: var(--shu); }
 .sh-stamp.gA { color: var(--vault); }
 .sh-stamp.gB { color: var(--ink-2); }
 .sh-stamp.gC { color: var(--warn); }
@@ -2225,3 +2229,4 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
   .gy-log li .gy-stamp { grid-column: 2; justify-self: start; }
   .gy-why { flex-basis: 100%; text-align: left; order: -1; }
 }
+.btn.brass { border-color: var(--brass); color: var(--brass); background: var(--brass-soft); }

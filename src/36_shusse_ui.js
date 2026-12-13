@@ -10,7 +10,7 @@ const SH_SCREENS = {};
 Object.assign(UI, { sHist: 'all' });
 const SH_TABS = [['s_desk', 'デスク'], ['s_abil', '能力'], ['s_rel', '人と社内政治'], ['s_co', '会社と出世の道'], ['s_hist', '経歴']];
 const SH_ACT_S = { work: '仕事', study: '研鑽', net: '社内', client: '取引先', team: '部下', fac: '派閥', rest: '休む' };
-const SH_GRADE_CLS = { S: 'gS', A: 'gA', B: 'gB', C: 'gC', D: 'gD' };
+const SH_GRADE_CLS = { 'S+': 'gSp', S: 'gS', A: 'gA', B: 'gB', C: 'gC', D: 'gD' };
 
 /* ---------- 小物 ---------- */
 function shQLabel(m = G.m) { const { y, mo } = ymOf(m); return `${y}年${mo}〜${mo + 2}月`; }
@@ -52,7 +52,11 @@ function shGradeChip(g, cls = '') { return `<span class="sh-grade ${SH_GRADE_CLS
 function shForecast(ex = shExpect()) {
   const first = G.q.n === 0;
   const avg = first ? ex.total : (G.q.sum + ex.total) / (G.q.n + 1);
-  return { avg, diff: avg - ex.line, g: shGradeOf(avg - ex.line), first };
+  const g = shGradeOf(avg - ex.line), GP = shGradePts(g, avg - ex.line);
+  // 見習い（22歳まで）は3割。評価は半期の終わり（いまが半期の前半なら2つ先、後半なら次の四半期のあと）
+  const toEval = calMonth(G.m) === 4 || calMonth(G.m) === 10 ? 6 : 3;
+  const yf = shAge(G.m + toEval - 1) < SH_FULL_AGE && GP.pts > 0 ? 0.3 : 1;
+  return { avg, diff: avg - ex.line, g, first, pts: GP.pts * yf, over: GP.over * yf };
 }
 /* 次の社長交代までの年数 */
 function shPresLeft() { return Math.max(0, (G.pres.m0 + G.pres.term - G.m) / 12); }
@@ -89,7 +93,7 @@ function shStrip() {
     ['職位', esc(shRankName()), `<span class="muted">${G.rank >= 11 ? '代表取締役' : G.rank >= 8 ? '役員' : G.org === 'sub' && G.rank >= 6 ? '子会社の役員' : `${esc(SH_DEPT[G.dept].n)}部門`}${G.away ? '・赴任中' : ''}</span>`],
     ['昇格ポイント', I.top ? '―' : `${shF1(Math.max(0, G.pts))}<span class="unit">／${shF1(I.need)}</span>`, `<span class="muted">${G.rank >= 11 ? '頂上' : I.top ? (G.rank >= 10 && !I.capped ? '次は社長' : I.capped ? '役職定年' : '親会社の役員へ') : `次は${esc(shRankName(I.next))}`}</span>`],
     ['今期の成果の見込み', `<span class="${ex.total < ex.line - 2 ? 'neg' : ''}">${shF1(ex.total)}</span>`, `<span class="muted">期待の線 ${shF1(ex.line)}</span>`],
-    ['半期の評価の見込み', shGradeChip(fc.g, 'sm'), `<span class="muted">${SH_GRADE[fc.g][1]}</span>`],
+    ['半期の評価の見込み', shGradeChip(fc.over > 0 ? 'S+' : fc.g, 'sm'), `<span class="muted">${fc.over > 0 ? `ポイント${shF1(fc.pts)}` : SH_GRADE[fc.g][1]}</span>`],
     ['評判', fmtNum(G.rep, 0), `<span class="muted">${G.rep >= 75 ? '社内で名が通る' : G.rep >= 55 ? '評価は上々' : G.rep >= 40 ? 'ふつう' : '信用を落としている'}</span>`],
     ['疲れ', `<span class="${G.fatigue >= 70 ? 'neg' : ''}">${fmtNum(G.fatigue, 0)}</span>`, `<span class="muted">${G.fatigue >= 80 ? '倒れる寸前' : G.fatigue >= 55 ? '成果が落ち始める' : '余力あり'}</span>`],
     ['年収', `${fmtNum(G.pay || 0, 0)}<span class="unit">万円</span>`, `<span class="muted">実績 ${G.ach.length}件</span>`],
@@ -129,12 +133,12 @@ function shSlotRow(i) {
   const abSel = a === 'study' ? `<label class="sh-study"><span class="small muted">伸ばす能力</span><select data-ch="shStudySel" data-i="${i}">${Object.entries(SH_AB_G).map(([g, gn]) => `<optgroup label="${gn}">${Object.entries(SH_AB).filter(([, A]) => A.g === g).map(([key, A]) => `<option value="${key}"${key === k ? ' selected' : ''}>${A.n}（${Math.floor(G.ab[key])}）</option>`).join('')}</optgroup>`).join('')}</select></label>` : '';
   return `<div class="sh-slot"><span class="sh-slot-n" aria-hidden="true">${i + 1}</span><div class="sh-slot-m"><div class="seg sm wrap" role="radiogroup" aria-label="動き方 ${i + 1}">${btns}</div>${abSel}<div class="small muted">${esc(SH_ACT[a].d)}</div></div></div>`;
 }
-/* 成果の目盛り：期待の線との差（−16〜＋20）に、評価の帯を重ねる */
+/* 成果の目盛り：期待の線との差（−16〜＋30）に、評価の帯を重ねる。S＋は、昇格ポイントが5.0を超える突き抜けた成果 */
 function shGauge(total, line, o = {}) {
-  const lo = -16, hi = 20, span = hi - lo;
+  const lo = -16, hi = 30, span = hi - lo;
   const pos = v => clamp((v - lo) / span * 100, 0, 100);
   const diff = total - line;
-  const zones = [['D', lo, -10], ['C', -10, -2], ['B', -2, 6], ['A', 6, 14], ['S', 14, hi]];
+  const zones = [['D', lo, -10], ['C', -10, -2], ['B', -2, 6], ['A', 6, 14], ['S', 14, SH_OVER.at], ['S+', SH_OVER.at, hi]];
   const band = o.luck ? `<i class="sh-g-luck" style="left:${pos(diff - 7)}%;width:${pos(diff + 7) - pos(diff - 7)}%"></i>` : '';
   return `<div class="sh-gauge" role="img" aria-label="${esc(`成果 ${shF1(total)}、期待の線 ${shF1(line)}、差 ${diff >= 0 ? '+' : '−'}${shF1(Math.abs(diff))}`)}">
     <div class="sh-g-track">${zones.map(([g, a, b]) => `<span class="sh-g-z ${SH_GRADE_CLS[g]}" style="width:${(b - a) / span * 100}%"><b>${g}</b></span>`).join('')}${band}<i class="sh-g-line" style="left:${pos(0)}%"></i><i class="sh-g-mark" style="left:${pos(diff)}%"></i></div>
@@ -195,7 +199,7 @@ SH_SCREENS.s_desk = () => {
     <h3 class="sh-h3">今期の成果の見込み<span class="small muted">運で±7ほど動きます（薄い帯）</span></h3>
     ${shGauge(ex.total, ex.line, { luck: true })}
     <details class="sh-det"><summary>見込みの中身</summary>${shPartsList(ex.parts)}<p class="small muted" style="margin:6px 0 0">${G.rank >= 3 ? '管理職の成果は、自分の力（45%）とチーム（55%：チームの力と、統率・育成・人望）で決まります。' : `${SH_DEPT[G.dept].n}部門では、${Object.entries(SH_DEPT[G.dept].w).sort((a, b) => b[1] - a[1]).map(([k]) => SH_AB[k].n).join('・')}の力が成果に効きます。`}</p></details>
-    <div class="sh-fore"><span>半期の評価の見込み</span>${shGradeChip(fc.g)}<span class="small muted">${SH_GRADE[fc.g][1]}（${half}）</span></div>
+    <div class="sh-fore"><span>半期の評価の見込み</span>${shGradeChip(fc.over > 0 ? 'S+' : fc.g)}<span class="small muted">${fc.over > 0 ? `突き抜けた成果。昇格ポイント${shF1(fc.pts)}の見込み` : SH_GRADE[fc.g][1]}（${half}）</span></div>
     <div class="row" style="margin-top:12px">${btn(G.over ? '結果を見る' : G.pend ? '出来事に対応する' : 'この四半期を進める', 'advance', {}, 'primary')}<label class="small muted sh-every"><input type="checkbox" data-ch="setting" data-key="sEvery"${UI.settings.sEvery ? ' checked' : ''}> 評価のない四半期も、結果をくわしく見る</label></div>`, { aside: shQLabel() });
   const promo = panel(shPromoInfo().top ? 'この先' : `次の職位：${esc(shRankName(shPromoInfo().next))}`, shPromoHtml());
   const fatN = shFatNext();
@@ -215,10 +219,10 @@ SH_SCREENS.s_abil = () => {
   const need = {};
   for (let r = G.rank + 1; r < SH_RANK.length; r++) for (const [k, v] of Object.entries(SH_RANK[r].req || {})) if (!need[k]) need[k] = { v, r };
   const row = ([k, A]) => {
-    const v = G.ab[k], v0 = (G.ab0 || G.ab)[k], d = v - v0;
+    const v = G.ab[k], v0 = (G.ab0 || G.ab)[k], d = v - v0, cap = shCap(k);
     const n = need[k];
-    return `<li class="sh-ab${W[k] ? ' key' : ''}"><div class="sh-ab-n"><b>${A.n}</b>${W[k] ? `<span class="tag solid" data-tip="いまの仕事の成果に、この割合で効きます">成果に${Math.round(W[k] * 100)}%</span>` : ''}${n ? `<span class="tag ${v >= n.v ? 'ok' : 'warn'}" data-tip="この職位に上がるのに要る値">${esc(shRankName(n.r))}に${n.v}</span>` : ''}</div>
-      <div class="sh-ab-bar" role="img" aria-label="${esc(`${A.n} ${Math.floor(v)}（入社のとき ${Math.floor(v0)}）`)}"><i style="width:${v}%"></i><u style="left:${v0}%" data-tip="入社のとき ${Math.floor(v0)}"></u>${n ? `<s style="left:${n.v}%"></s>` : ''}</div>
+    return `<li class="sh-ab${W[k] ? ' key' : ''}"><div class="sh-ab-n"><b>${A.n}</b>${W[k] ? `<span class="tag solid" data-tip="いまの仕事の成果に、この割合で効きます">成果に${Math.round(W[k] * 100)}%</span>` : ''}${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}${n ? `<span class="tag ${v >= n.v ? 'ok' : 'warn'}" data-tip="この職位に上がるのに要る値">${esc(shRankName(n.r))}に${n.v}</span>` : ''}</div>
+      <div class="sh-ab-bar" role="img" aria-label="${esc(`${A.n} ${Math.floor(v)}（入社のとき ${Math.floor(v0)}）`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i><u style="left:${v0}%" data-tip="入社のとき ${Math.floor(v0)}"></u>${n ? `<s style="left:${n.v}%"></s>` : ''}</div>
       <div class="sh-ab-v num">${Math.floor(v)}<span class="small ${d >= 0.5 ? 'pos' : 'muted'}">${d >= 0.5 ? `+${Math.floor(d)}` : ''}</span></div>
       <div class="sh-ab-d small muted">${esc(A.d)}</div></li>`;
   };
@@ -293,7 +297,7 @@ SH_SCREENS.s_hist = () => {
   // 評価の記録（職位ごとにまとめる）
   const byRank = [];
   for (const e of ev) { const last = byRank[byRank.length - 1]; if (last && last.rank === e.rank) last.list.push(e); else byRank.push({ rank: e.rank, list: [e] }); }
-  const evals = ev.length ? `<div class="sh-evals">${byRank.map(b => `<div class="sh-evrow"><span class="small muted">${esc(SH_RANK[b.rank].n)}</span><span class="sh-evchips">${b.list.map(e => `<span class="sh-grade sm ${SH_GRADE_CLS[e.g]}" data-tip="${esc(`${ymLabel(e.m)}までの半期：${e.g}（${SH_GRADE[e.g][1]}）`)}">${e.g}</span>`).join('')}</span></div>`).join('')}</div>` : '<div class="empty sm">初めの評価は、9月の終わりです</div>';
+  const evals = ev.length ? `<div class="sh-evals">${byRank.map(b => `<div class="sh-evrow"><span class="small muted">${esc(SH_RANK[b.rank].n)}</span><span class="sh-evchips">${b.list.map(e => `<span class="sh-grade sm ${SH_GRADE_CLS[e.p > 5 ? 'S+' : e.g]}" data-tip="${esc(`${ymLabel(e.m)}までの半期：${e.g}（${SH_GRADE[e.g][1]}）${e.p !== undefined ? `・昇格ポイント${shF1(e.p)}` : ''}`)}">${e.p > 5 ? 'S+' : e.g}</span>`).join('')}</span></div>`).join('')}</div>` : '<div class="empty sm">初めの評価は、9月の終わりです</div>';
   const ach = G.ach.length ? `<ul class="sh-ach">${G.ach.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '<div class="empty sm">まだありません。大きな仕事の出来事を成功させると、実績になります</div>';
   const F = UI.sHist;
   const flt = h => F === 'all' || (F === 'promo' ? h.k === 'promo' || h.k === 'start' || h.k === 'move' || h.k === 'end' : F === 'ach' ? h.k === 'ach' : h.k === 'ev' || h.k === 'bad' || h.k === 'fac');

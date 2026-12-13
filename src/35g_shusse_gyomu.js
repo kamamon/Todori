@@ -134,7 +134,7 @@ function shGyApply(t, q, dq) {
   const tot = sum(Object.keys(F.ab), k => F.ab[k]) || 1;
   for (const k of Object.keys(F.ab)) {
     const g = (dq === null ? 0 : 0.16 * (0.5 + dq)) * F.ab[k] / tot * shG(G.ab[k]);
-    G.ab[k] = Math.min(99, G.ab[k] + g);
+    G.ab[k] = Math.min(shCap(k), G.ab[k] + g);
     if (dq !== null && g >= 0.05) out.push([`${SH_AB[k].n}の力`, Math.round(g * 10) / 10, true]);
   }
   return out;

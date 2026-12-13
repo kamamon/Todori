@@ -239,6 +239,8 @@ function ksCeoBoardExtra(it) {
   });
 }
 /* 出世モードの経歴を引き継ぐ。c：36b_shusse_ui2.js の shCareerPack() がつくる */
+/* 社長の能力の上限（初め99。出来事で110・120に上がる。34v_abcap.js） */
+function ksCeoCap(k) { return typeof abCapOf === 'function' && G && G.ceoP ? abCapOf(G.ceoP.abCap, k) : 99; }
 function ksCeoAdopt(c) {
   if (!ksCeoOn() || !c) return null;
   G.ceoP = null;
@@ -246,7 +248,8 @@ function ksCeoAdopt(c) {
   P.name = c.name || G.ceo;
   P.age0 = c.age || P.age0;
   P.face = c.face ?? null;
-  for (const k of Object.keys(KS_CEO_AB)) if (isFinite(c.ab && c.ab[k])) P.ab[k] = clamp(Math.round(c.ab[k] * 10) / 10, 1, 99);
+  P.abCap = Object.assign({}, c.abCap || {});
+  for (const k of Object.keys(KS_CEO_AB)) if (isFinite(c.ab && c.ab[k])) P.ab[k] = clamp(Math.round(c.ab[k] * 10) / 10, 1, ksCeoCap(k));
   P.rep = clamp(c.rep ?? 55, 20, 95);
   P.fat = 15;
   P.career = { origin: c.origin, originN: c.originN, custom: !!c.custom, age: c.age, age0: c.age0, years: c.years, startOrg: c.startOrg, startCo: c.startCo, fac: c.fac || null,
@@ -379,7 +382,7 @@ function ksCeoFx(fx, ctx) {
   }
   if (fx.ally) { const x = ksCeoPerson(ctx.p); if (x && !x.ally) { x.ally = true; out.push([`${x.name}が味方になる`, null, true]); } }
   if (fx.out) { const x = ksCeoPerson(ctx.p); if (x) { const kp = x.kid && typeof ksKanbuById === 'function' ? ksKanbuById(x.kid) : null; if (kp) { ksKanbuVacate(kp, null, 0); kp.gone = G.m; kp.log.push([G.m, fx.out]); x.kid = null; } x.seat = 'out'; x.gone = true; x.goneWhy = fx.out; out.push([`${x.name}は${fx.out}`, null, false]); } }
-  if (fx.xp) for (const [k, v] of Object.entries(fx.xp)) { const g = v * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, 99); out.push([`社長の${KS_CEO_AB[k][0]}`, Math.round(g * 10) / 10, true]); }
+  if (fx.xp) for (const [k, v] of Object.entries(fx.xp)) { const g = v * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, ksCeoCap(k)); out.push([`社長の${KS_CEO_AB[k][0]}`, Math.round(g * 10) / 10, true]); }
   if (fx.do) { const r = fx.do(ctx); if (r) out.push(r); }
   return out;
 }
@@ -439,7 +442,7 @@ function ksCeoEvChoose(i) {
   const ok = C ? rand2() < C.p : true;
   const R = ok ? ch.ok : ch.ng;
   const changes = ksCeoFx(R, pend.ctx);
-  if (C && ok) { const k = Object.keys(ch.ck).sort((a, b) => ch.ck[b] - ch.ck[a])[0]; const g = 0.5 * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, 99); }
+  if (C && ok) { const k = Object.keys(ch.ck).sort((a, b) => ch.ck[b] - ch.ck[a])[0]; const g = 0.5 * Math.max(0.1, 1 - P.ab[k] / 130); P.ab[k] = clamp(P.ab[k] + g, 1, ksCeoCap(k)); }
   const res = { id: pend.id, out: C ? (ok ? 'ok' : 'ng') : 'sure', title: E.t, label: ksCeoEvCtxText(ch.l, pend.ctx), text: ksCeoEvCtxText(R.t, pend.ctx), changes, p: C ? C.p : null, m: G.m };
   P.ev.log.unshift({ m: G.m, id: pend.id, t: E.t, label: res.label, out: res.out, text: res.text });
   if (P.ev.log.length > 40) P.ev.log.length = 40;
@@ -752,7 +755,7 @@ function ksCeoMonth() {
     }
     const t = ksCeoPlanV('board'); if (t) ksCeoTrust(t);
     const g = ksCeoPlanN('gaibu'); if (g && P.rep < 85) P.rep = clamp(P.rep + 0.25 * ksCeoNEff(g), 0, 100);
-    const d = ksCeoPlanV('desk'); if (d) for (const key of ['plan', 'anal']) P.ab[key] = clamp(P.ab[key] + d * Math.max(0.1, 1 - P.ab[key] / 120), 1, 99);
+    const d = ksCeoPlanV('desk'); if (d) for (const key of ['plan', 'anal']) P.ab[key] = clamp(P.ab[key] + d * Math.max(0.1, 1 - P.ab[key] / 120), 1, ksCeoCap(key));
     P.fat = ksCeoFatNext();
   }
   P.rep = clamp(P.rep + (50 - P.rep) * 0.01, 0, 100);
@@ -772,7 +775,8 @@ function ksCeoMonth() {
 function ksCeoCheck() {
   const e = [], P = G.ceoP;
   if (!P) return e;
-  for (const k of Object.keys(KS_CEO_AB)) if (!(P.ab[k] >= 1 && P.ab[k] <= 99)) e.push(`社長の能力 ${k} が範囲の外（${P.ab[k]}）`);
+  for (const k of Object.keys(KS_CEO_AB)) if (!(P.ab[k] >= 1 && P.ab[k] <= ksCeoCap(k) + 1e-9)) e.push(`社長の能力 ${k} が範囲の外（${P.ab[k]}）`);
+  for (const [k, v] of Object.entries(P.abCap || {})) if (!KS_CEO_AB[k] || !(v >= 99 && v <= 120)) e.push(`社長の能力の上限がおかしい ${k} ${v}`);
   if (!(P.fat >= 0 && P.fat <= 100)) e.push(`社長の疲れが範囲の外（${P.fat}）`);
   if (!(P.rep >= 0 && P.rep <= 100)) e.push(`世間の評判が範囲の外（${P.rep}）`);
   if (P.plan.length !== 2 || P.plan.some(a => !KS_CEO_ACT[a])) e.push('社長の時間がおかしい');
