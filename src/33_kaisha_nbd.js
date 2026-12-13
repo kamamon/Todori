@@ -63,7 +63,8 @@ function ksNbdFind() {
   const lead = ksNbdLeadScore();
   for (let tries = 0; tries < 6; tries++) {
     const r = rand2();
-    const pool = r < 0.55 ? KS_TYPE_LIST.filter(S => secs.has(S.sec)) : r < 0.8 ? KS_TYPE_LIST.filter(S => engs.has(S.eng)) : KS_TYPE_LIST;
+    const open = KS_TYPE_LIST.filter(S => ksTypeOpen(S)); // まだ生まれていない先進事業・終わった業種は除く
+    const pool = r < 0.55 ? open.filter(S => secs.has(S.sec)) : r < 0.8 ? open.filter(S => engs.has(S.eng)) : open;
     const S = pool[Math.floor(rand2() * pool.length)];
     if (!S || have.has(S.name)) continue;
     const fit = secs.has(S.sec) ? 0.8 : engs.has(S.eng) ? 0.5 : 0.2;

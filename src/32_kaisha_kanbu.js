@@ -139,8 +139,8 @@ function ksKanbuAdj(u) {
   }
   return f;
 }
-/* ポストに就ける。years：グループ会社への出向の年数 */
-function ksKanbuAssign(pid, key, years = 2) {
+/* ポストに就ける。years：グループ会社への出向の年数。o.quiet：知らせを出さない（自動人事はまとめて知らせる） */
+function ksKanbuAssign(pid, key, years = 2, o = {}) {
   const p = ksKanbuById(pid), P = ksKanbuPost(key);
   if (!p || !P) return { ok: false, why: 'その人かポストが見つかりません' };
   if (p.loan && p.loan.to === 'out') return { ok: false, why: '社外へ出向中です。呼び戻してから異動します' };
@@ -153,9 +153,9 @@ function ksKanbuAssign(pid, key, years = 2) {
   p.loan = P.t === 'sub' ? { to: P.id, m1: G.m + clamp(Math.round(years), 1, 5) * 12 } : null;
   const stretch = p.rk < P.need;
   p.mot = clamp(p.mot + (stretch ? 10 : p.rk > P.need ? -4 : 5), 0, 100);
-  p.log.push([G.m, `${P.n}に就く${stretch ? '（背伸びのポスト）' : ''}`]);
+  p.log.push([G.m, `${P.n}に就く${stretch ? '（背伸びのポスト）' : ''}${o.quiet ? '（自動人事）' : ''}`]);
   ksKanbuSync();
-  ksNews(`人事：${p.name}（${KS_KANBU_RANK[p.rk].n}）を${P.n}に${P.t === 'sub' ? `出向させました（${Math.round((p.loan.m1 - G.m) / 12)}年）` : '就けました'}${stretch ? '。背伸びのポストで、早く育つことを期待します' : ''}`, 'info');
+  if (!o.quiet) ksNews(`人事：${p.name}（${KS_KANBU_RANK[p.rk].n}）を${P.n}に${P.t === 'sub' ? `出向させました（${Math.round((p.loan.m1 - G.m) / 12)}年）` : '就けました'}${stretch ? '。背伸びのポストで、早く育つことを期待します' : ''}`, 'info');
   return { ok: true };
 }
 /* ポストを外す（人事部付に） */
@@ -205,7 +205,7 @@ function ksKanbuPromoInfo(p) {
   if (p.rk + 1 >= 3 && ksHeadcount() < 80) return { can: false, why: '事業部長より上の職位は、従業員80人以上の会社から' };
   return { can: true, fast: ten < need, need, ten };
 }
-function ksKanbuPromote(pid) {
+function ksKanbuPromote(pid, o = {}) {
   const p = ksKanbuById(pid);
   if (!p) return { ok: false, why: 'その人が見つかりません' };
   const I = ksKanbuPromoInfo(p);
@@ -220,21 +220,21 @@ function ksKanbuPromote(pid) {
   }
   p.rk++; p.rkM = G.m;
   p.mot = clamp(p.mot + (I.fast ? 18 : 12), 0, 100);
-  p.log.push([G.m, `${KS_KANBU_RANK[p.rk].n}に昇格${I.fast ? '（抜擢）' : ''}`]);
-  ksNews(`人事：${p.name}を${KS_KANBU_RANK[p.rk].n}に${I.fast ? `抜擢しました（在級${fmtNum(I.ten, 1)}年）${hurt ? `。追い越された${hurt}人のやる気が少し下がりました` : ''}` : '昇格させました'}`, 'info');
+  p.log.push([G.m, `${KS_KANBU_RANK[p.rk].n}に昇格${I.fast ? '（抜擢）' : ''}${o.quiet ? '（自動人事）' : ''}`]);
+  if (!o.quiet) ksNews(`人事：${p.name}を${KS_KANBU_RANK[p.rk].n}に${I.fast ? `抜擢しました（在級${fmtNum(I.ten, 1)}年）${hurt ? `。追い越された${hurt}人のやる気が少し下がりました` : ''}` : '昇格させました'}`, 'info');
   ksKanbuSync();
   return { ok: true, fast: I.fast, hurt };
 }
 /* 社外への出向（取引先・関係会社で経験を積ませる）。ポストは外れる */
-function ksKanbuLoanOut(pid, years) {
+function ksKanbuLoanOut(pid, years, o = {}) {
   const p = ksKanbuById(pid);
   if (!p) return { ok: false, why: 'その人が見つかりません' };
   if (p.loan) return { ok: false, why: 'すでに出向中です' };
   ksKanbuVacate(p, null, 0);
   p.loan = { to: 'out', m1: G.m + clamp(Math.round(years), 1, 3) * 12 };
   p.mot = clamp(p.mot + 4, 0, 100);
-  p.log.push([G.m, `社外へ出向（${Math.round((p.loan.m1 - G.m) / 12)}年）`]);
-  ksNews(`人事：${p.name}を社外へ出向させました（${Math.round((p.loan.m1 - G.m) / 12)}年。取引先で経験を積みます）`, 'info');
+  p.log.push([G.m, `社外へ出向（${Math.round((p.loan.m1 - G.m) / 12)}年）${o.quiet ? '（自動人事）' : ''}`]);
+  if (!o.quiet) ksNews(`人事：${p.name}を社外へ出向させました（${Math.round((p.loan.m1 - G.m) / 12)}年。取引先で経験を積みます）`, 'info');
   return { ok: true };
 }
 /* 出向から呼び戻す */

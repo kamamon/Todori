@@ -1292,7 +1292,7 @@ function ksStartCoHtml(k, o = {}) {
   const picks = pickAll.slice(0, k.morePicks ? pickAll.length : 8).map(n => `<button type="button" class="chip${k.units.some(x => x.type === n) ? ' on' : ''}" data-act="kStPick" data-v="${esc(n)}">${esc(KS_TYPES[n].icon)} ${esc(n)}</button>`).join('')
     + (pickAll.length > 8 ? `<button type="button" class="chip" data-act="kStMorePicks" aria-expanded="${!!k.morePicks}">${k.morePicks ? 'たたむ' : `ほかのおすすめ（${pickAll.length - 8}）`}</button>` : '');
   const conds = Object.entries(KS_COND).map(([c, C]) => `<button type="button" data-act="kStCond" data-v="${c}" aria-pressed="${k.cond === c}">${C.n}</button>`).join('');
-  return `<div class="field"><span>事業（${fmtNum(KS_TYPE_LIST.length, 0)}の業種から。いくつでも組み合わせられます）</span><ul class="sunits">${chosen}</ul></div>
+  return `<div class="field"><span>事業（${fmtNum(KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます）</span><ul class="sunits">${chosen}</ul></div>
     <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
     <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
     <div class="field"><span>${esc(o.condN || '引き継ぐ会社の状態')}</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(o.condDesc ? o.condDesc(k.cond) : KS_COND[k.cond].desc)}</span></div>`;

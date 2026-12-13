@@ -1,0 +1,181 @@
+// 会社経営モード：時代の流れ（先進事業の実用化・衰えていく業種）を確かめる
+//   node test/run_era.js [all]
+//   ・先進事業は100以上。受け継ぐ業種・設備・名前に不備がない。実用化の年は2027年より後で、どの会社でも同じ
+//   ・就任の時点（2027年1月）では、先進事業は選べず、M&A・子会社・新規事業の種の候補にも出ない
+//   ・実用化の月になると選べるようになり、知らせが出る。生まれたばかりの市場は小さく（0.8倍）、10年ほどで育つ
+//   ・衰える業種は、減り始めの年から需要が減り、終わりの年には新しく始められなくなる。発電所は利用率が下がる
+//   ・先進事業をそれぞれ始めて動かしても、帳簿の整合性が崩れず、売上が立つ（all：全部。ふだんは4つに1つ）
+const { loadKaisha } = require('./load_kaisha');
+const E = loadKaisha();
+const api = E.__api;
+const all = process.argv.includes('all');
+let bad = 0;
+const ng = m => { bad++; if (bad <= 40) console.log('  NG', m); };
+const step = () => {
+  const G = api.G;
+  for (const u of E.ksActiveUnits()) { G.curU = u.id; E.KS_ENGINE[E.ksS(u).eng].auto(u); G.curU = null; }
+  E.ksAutoFinance();
+  E.ksAdvance();
+  if (G.closing) E.ksAutoClose();
+  G.pendingModals = [];
+};
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, sc }], coName: 'テスト株式会社', ceo: 'テスト 太郎', seed, cond: 'normal', term: 10 }); return api.G; };
+
+/* 1. データ */
+{
+  start('食品スーパー');
+  const e = E.ksEraCheck();
+  if (e.length) ng('データの不備：' + e.slice(0, 4).join(' / '));
+  const L = E.KS_ERA_LIST;
+  if (L.length < 100) ng(`先進事業が100に足りない（${L.length}）`);
+  const fields = {};
+  for (const S of L) fields[S.era.f] = (fields[S.era.f] || 0) + 1;
+  for (const [f, n] of Object.entries(fields)) if (n < 8) ng(`分野 ${f} の先進事業が少ない（${n}）`);
+  for (const S of L) {
+    if (!(S.d && S.d.length > 30)) ng(`説明が短い ${S.name}`);
+    if (!S.prod.length || !S.cust.length) ng(`商品かお客さまがない ${S.name}`);
+    if (!S.roles.length) ng(`職種がない ${S.name}`);
+    if (E.ksEraBornM(S) < 1) ng(`開始の前に実用化される ${S.name}`);
+  }
+  for (const k of ['核融合発電所の運営（商用炉）', '誤り耐性量子コンピューターの計算サービス（実用の大規模機）', '量子コンピューターの量産（企業向けの汎用機）']) if (!E.KS_TYPES[k] || !E.KS_TYPES[k].era) ng(`先進事業がない ${k}`);
+  const fadeN = sum(E.KS_ERA_FADE, D => D.names.length);
+  if (fadeN < 40) ng(`衰える業種が少ない（${fadeN}）`);
+  console.log(`先進事業 ${L.length}（${Object.entries(fields).map(([f, n]) => `${E.KS_ERA_FIELDS[f].n}${n}`).join('・')}）・衰える業種 ${fadeN}（${E.KS_ERA_FADE.length}のまとまり）・実用化 ${E.ymLabel(E.ksEraBornM(L[0]))}〜${E.ymLabel(E.ksEraBornM(L[L.length - 1]))}`);
+}
+
+/* 2. 就任の時点（2027年1月）：先進事業は選べず、候補にも出ない。まだ衰えていない */
+{
+  const G = start('食品スーパー', 9);
+  const base = E.KS_TYPE_LIST.filter(S => !S.era).length;
+  if (E.KS_TYPE_LIST.filter(S => E.ksTypeOpen(S)).length !== base) ng('開始の時点で、先進事業が始められる');
+  const sk = E.ksEraSkip('st', null), sk2 = E.ksEraSkip('nu', null);
+  for (const S of E.KS_ERA_LIST) { if (!sk.has(S.name)) ng(`開始の画面で先進事業が出る ${S.name}`); if (!sk2.has(S.name)) ng(`新しい事業の画面で、まだ生まれていない先進事業が出る ${S.name}`); }
+  const r = E.ksTypeFind('核融合', { skip: sk });
+  if (r.list.some(S => S.era)) ng('探しても、まだ生まれていない先進事業が出る');
+  // M&A・新規事業の種の候補
+  E.ksGrowEnsure && E.ksGrowEnsure();
+  for (let i = 0; i < 8; i++) {
+    if (typeof E.ksMaFind === 'function' && G.grow) { const L = E.ksMaFind(); if (L.some(c => E.KS_TYPES[c.type].era)) ng('M&Aの候補に、まだ生まれていない先進事業'); }
+  }
+  // 時代の流れの数（2026年）
+  const C = E.ksEraCounts();
+  if (C.born || C.fading || C.gone) ng(`就任の時点なのに、実用化・衰えがある ${JSON.stringify(C)}`);
+  // 開始の時点のグループ（就任の時点の業種）にも出ない
+  if (E.KS_TYPE_LIST.filter(S => !S.era).length !== E.KS_TYPE_LIST.length - E.KS_ERA_LIST.length) ng('先進事業の数が合わない');
+}
+
+/* 3. 年が進むと：実用化・知らせ・市場の育ち・衰え */
+{
+  const G = start('食品スーパー', 11);
+  E.ksEraEnsure();
+  const L = E.KS_ERA_LIST;
+  // 月だけを進めて、知らせを確かめる（事業は動かさない）
+  const S0 = L[0], bm = E.ksEraBornM(S0);
+  if (E.ksTypeOpen(S0)) ng('実用化の前に始められる');
+  while (G.m < bm) { E.ksEraMonth(); G.m++; }
+  if (!E.ksTypeOpen(S0)) ng('実用化の月なのに始められない');
+  if (!G.news.some(n => n.t.includes(S0.name) && n.t.includes('実用化'))) ng('実用化の知らせが出ない');
+  if (E.ksEraSkip('nu', null).has(S0.name)) ng('実用化されたのに、新しい事業の一覧に出ない');
+  // 市場の育ち：0.8倍から、10年で1.1倍を超える。1.2倍を超えない
+  const f0 = E.ksEraAdvF(S0, bm), f10 = E.ksEraAdvF(S0, bm + 120), f40 = E.ksEraAdvF(S0, bm + 480);
+  if (Math.abs(f0 - 0.8) > 1e-9 || !(f10 > 1.1) || !(f40 <= 1.2)) ng(`市場の育ちがおかしい ${f0} ${f10} ${f40}`);
+  // 衰える業種：減り始めの前は1、途中で下がり、終わりの年に fl、そのあとも fl の6割を下回らない
+  for (const D of E.KS_ERA_FADE) {
+    const { m0, m1 } = E.ksEraFadeM(D);
+    const a = E.ksEraFadeF(D, m0 - 1), b = E.ksEraFadeF(D, Math.round((m0 + m1) / 2)), c = E.ksEraFadeF(D, m1), d = E.ksEraFadeF(D, m1 + 600);
+    if (a !== 1 || !(b < 1 && b > D.fl) || Math.abs(c - D.fl) > 0.02 || d < D.fl * 0.6 - 1e-9) ng(`衰えの曲線がおかしい ${D.id} ${a} ${b} ${c} ${d}`);
+  }
+  // 2045年まで月を進める：知らせ・数・終わった業種は始められない
+  const end = E.ksEraMOfYear(2046);
+  while (G.m < end) { E.ksEraMonth(); G.m++; }
+  const C = E.ksEraCounts();
+  const expBorn = L.filter(S => E.ksEraBornM(S) <= G.m).length;
+  if (C.born !== expBorn) ng(`実用化の数が合わない ${C.born} ${expBorn}`);
+  const announced = Object.keys(G.era.ann).length;
+  if (announced < expBorn) ng(`実用化の記録が足りない ${announced} ${expBorn}`);
+  const hanko = E.KS_TYPES['印章店（はんこ屋）'];
+  if (E.ksTypeOpen(hanko)) ng('終わった業種（はんこ）が始められる');
+  if (!E.ksEraSkip('nu', null).has('印章店（はんこ屋）')) ng('終わった業種が新しい事業の一覧に出る');
+  if (E.ksEraSkip('st', null).has('印章店（はんこ屋）')) ng('開始の画面で、衰える業種が消えている（就任の時点の姿のはず）');
+  console.log(`2046年1月：実用化 ${C.born}／${C.all}・衰退期 ${C.fadeTypes}業種・終わった ${C.goneTypes}業種・新しく始められる業種 ${E.ksEraOpenCount()}`);
+  // 同じ年なら、どの会社でも同じ実用化の月
+  const g2 = start('ソフトウェア受託開発', 999);
+  if (L.some(S => E.ksEraBornM(S) !== E.ksEraBornM(E.KS_TYPES[S.name]))) ng('実用化の月が会社で違う');
+  void g2;
+}
+
+/* 4. 衰える業種を続けると需要が減る（ガソリンスタンド・2031年〜）。同じ種の、時代の流れなしとくらべる */
+{
+  const run = era => {
+    const G = start('ガソリンスタンド（セルフ式）', 21);
+    const save = E.ksEraF;
+    if (!era) E.ksEraF = () => 1;
+    try {
+      const end = E.ksEraMOfYear(2041) + 3;
+      while (G.m < end && !G.over) step();
+      const e = E.ksCheck();
+      if (e.length) ng(`ガソリンスタンド：整合性 ${e.slice(0, 2).join(' / ')}`);
+      return sum(G.months.slice(-12), x => x.mg.sales);
+    } finally { E.ksEraF = save; }
+  };
+  const a = run(true), b = run(false);
+  console.log(`ガソリンスタンド 2040年度の売上：時代の流れあり ${Math.round(a / 1e4)}万円・なし ${Math.round(b / 1e4)}万円（${(a / b * 100).toFixed(0)}%）`);
+  if (!(a < b * 0.9)) ng('衰える業種なのに、売上が減らない');
+  // 発電所：ガス火力は2040年から利用率が下がる（ksEraGridF）
+  const G = start('ガス火力発電事業（IPP）', 3);
+  const u = E.ksActiveUnits()[0];
+  G.m = E.ksEraMOfYear(2050);
+  if (!(E.ksEraGridF(u) < 0.8)) ng('ガス火力の利用率が下がらない');
+  G.m = 0;
+}
+
+/* 5. 先進事業を始めて動かす（途中から始める事業と同じ：キャリブレーション → 立ち上げの投資 → 24か月）
+      売上が立たないときは、受け継いだ業種を同じ手順で動かしてくらべる（人の採用や広告が要る型は、どちらも0のことがある） */
+{
+  const runUnit = type => {
+    const S = E.KS_TYPES[type];
+    const G = start('食品スーパー', 31);
+    const u = { id: 'U' + (G.useq + 1), type, n: null, sc: 1, op: {}, staff: {}, invB: {}, kpi: {}, startM: G.m };
+    E.KS_ENGINE[S.eng].fresh(u);
+    E.ksCalibFresh(u);
+    const pl = E.KS_ENGINE[S.eng].plan(u);
+    if (!pl || !Array.isArray(pl.items)) return { err: '立ち上げの計画がない' };
+    G.useq++;
+    G.units.push(u);
+    if (typeof E.ksLawAddUnit === 'function') E.ksLawAddUnit(u);
+    // 立ち上げの投資（足りない分は増資で入れる）。新しい事業の画面の「投資を実行する」と同じ
+    const need = sum(pl.items, x => x.cost) + (pl.deposit || 0);
+    if (E.ksB('cash') < need * 1.5) { const add = Math.round(need * 1.5 - E.ksB('cash')); E.ksPost('test', [['cash', add, 0], ['capital', 0, add]], { u: 'HQ', cf: 'equity', desc: 'テストの増資' }); }
+    pl.items.forEach((x, i) => E.ksBuyAsset(Object.assign({}, x, { u: u.id }, i === 0 && pl.deposit ? { deposit: pl.deposit } : {})));
+    if (!pl.items.length && pl.deposit) E.ksPost('deposit', [['deposit', pl.deposit, 0], ['cash', 0, pl.deposit]], { cf: 'capex', u: u.id });
+    const f0 = E.ksEraF(u);
+    let sales = 0;
+    for (let i = 0; i < 24 && !G.over; i++) { step(); const x = G.months[G.months.length - 1]; sales += ((x.flowU || {})[u.id] || {}).sales || 0; }
+    const e = E.ksCheck();
+    if (e.length) return { err: '整合性 ' + e.slice(0, 2).join(' / ') };
+    const cur = E.ksUnit(u.id);
+    if (!cur || cur.closedM) return { err: '事業がなくなった' };
+    if (Object.values(cur.kpi || {}).some(v => typeof v === 'number' && Number.isNaN(v))) return { err: '数字が壊れている（NaN）' };
+    return { sales, f0 };
+  };
+  const L = E.KS_ERA_LIST.filter((S, i) => all || i % 4 === 0);
+  let ok = 0, wait = 0;
+  const t0 = Date.now();
+  for (const S of L) {
+    try {
+      const r = runUnit(S.name);
+      if (r.err) { ng(`${S.name}：${r.err}`); continue; }
+      if (S.era && Math.abs(r.f0 - 0.8) > 0.01) ng(`${S.name}：始めたときの市場の倍率が0.8でない（${r.f0}）`);
+      if (!(r.sales > 0)) {
+        const b = runUnit(S.era.base === S.name ? S.name : (E.KS_ERA_FIX[S.name] || {}).base || S.era.base);
+        if (b.sales > 0) ng(`${S.name}：売上が立たない（受け継いだ業種は立つ）`); else wait++;
+      }
+      ok++;
+    } catch (err) { ng(`${S.name}：エラー ${err.message}`); }
+  }
+  console.log(`先進事業を${L.length}業種始めて24か月：${ok}業種が動いた（うち${wait}業種は、人の採用や広告を決めるまで売上が立たない型）・${((Date.now() - t0) / 1000).toFixed(1)}秒`);
+}
+
+console.log(bad ? `NG ${bad}件` : 'OK');
+process.exit(bad ? 1 : 0);

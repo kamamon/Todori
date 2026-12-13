@@ -15,7 +15,7 @@ function ksUName(u) { return u.n || ksS(u).name; }
 function ksHasEng(eng) { return ksActiveUnits().some(u => ksS(u).eng === eng); }
 function ksUnitsOf(eng) { return ksActiveUnits().filter(u => ksS(u).eng === eng); }
 /* 成長の要素（20e・29）からの倍率。まだ無いときは1 */
-function ksUpF(u) { return (typeof ksUpgradeF === 'function' ? ksUpgradeF(u, 'demand') : 1) * (typeof ksLawDemandF === 'function' ? ksLawDemandF(u) : 1) * (typeof ksTrendF === 'function' ? ksTrendF(u) : 1); }
+function ksUpF(u) { return (typeof ksUpgradeF === 'function' ? ksUpgradeF(u, 'demand') : 1) * (typeof ksLawDemandF === 'function' ? ksLawDemandF(u) : 1) * (typeof ksTrendF === 'function' ? ksTrendF(u) : 1) * (typeof ksEraF === 'function' ? ksEraF(u) : 1); }
 function ksShrinkF(u) { return typeof ksUpgradeF === 'function' ? ksUpgradeF(u, 'shrink') : 1; }
 function ksEnF(u) { return typeof ksUpgradeF === 'function' ? ksUpgradeF(u, 'energy') : 1; }
 function ksFuelF(u) { return typeof ksUpgradeF === 'function' ? ksUpgradeF(u, 'fuel') : 1; }
@@ -388,7 +388,7 @@ KS_ENGINE.cap = {
     if (P.per === 'mwh') {
       // 原子力は、13か月ごとの定期検査と、規制・裁判による長い停止のあいだ発電しない
       off = P.nuke ? this.nukeOff(u) : 0;
-      occ = off ? 0 : clamp(P.occ * ctx.season * ksNoise(P.nuke ? 0.02 : 0.08), 0.02, 0.97);
+      occ = off ? 0 : clamp(P.occ * ctx.season * ksNoise(P.nuke ? 0.02 : 0.08) * (typeof ksEraGridF === 'function' ? ksEraGridF(u) : 1), 0.02, 0.97); // 時代の流れで、発電所の利用率が下がることがある
       // 市場で売る電気（elastic が大きい）は、燃料の値段につれて単価が動く
       const mkt = (0.75 + 0.25 * G.eco.matIdx) * (1 + (P.elastic || 0) * 0.5 * ((G.eco.oil || 1) - 1));
       // 基本料金（容量の対価）：発電しなくても、契約した相手から毎月受け取る

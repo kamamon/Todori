@@ -438,7 +438,7 @@ function ksUnitBar() {
   const us = ksActiveUnits();
   const cur = ksCurUnit();
   const chips = us.map(u => { const S = ksS(u); const k = ksKpiU(u); return `<button type="button" class="unitchip${u === cur ? ' on' : ''}" data-act="kUnitSel" data-u="${u.id}" aria-pressed="${u === cur}"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><span><b>${esc(ksUName(u))}</b><span class="small muted">${esc(KS_ENG_INFO[S.eng].n)}${k.sales ? `・月${fmtYen(k.sales)}` : ''}</span></span></button>`; }).join('');
-  return `<div class="unitbar" role="tablist" aria-label="事業">${chips}<button type="button" class="unitchip add" data-act="kNewUnit"><span class="indico" aria-hidden="true">＋</span><span><b>新しい事業を始める</b><span class="small muted">${fmtNum(KS_TYPE_LIST.length, 0)}業種から選ぶ</span></span></button></div>`;
+  return `<div class="unitbar" role="tablist" aria-label="事業">${chips}<button type="button" class="unitchip add" data-act="kNewUnit"><span class="indico" aria-hidden="true">＋</span><span><b>新しい事業を始める</b><span class="small muted">${fmtNum(ksEraOpenCount(), 0)}業種から選ぶ</span></span></button></div>`;
 }
 function ksUnitHeadHtml(u) {
   const S = ksS(u);
@@ -978,7 +978,7 @@ MODALS.kNewUnit = () => {
   }
   const body = `<div class="nuwrap"><div class="nuleft">${ksTbHtml('nu', { tall: true })}</div>
     <div class="nuright">${detail}</div></div>`;
-  return modalFrame('新しい事業を始める', body, btn('やめる', 'closeModal') + (N.sel ? btn('この事業の投資を検討する', 'kNUGo', {}, 'primary') : ''), { size: 'wide', sub: `${fmtNum(KS_TYPE_LIST.length, 0)}の業種から選んで、立ち上げの投資をします` });
+  return modalFrame('新しい事業を始める', body, btn('やめる', 'closeModal') + (N.sel ? btn('この事業の投資を検討する', 'kNUGo', {}, 'primary') : ''), { size: 'wide', sub: `${fmtNum(ksEraOpenCount(), 0)}の業種から選んで、立ち上げの投資をします` });
 };
 /* 立ち上げの計画（下書きの事業をつくって計画を出す。まだ会社には加えない） */
 function ksNUDraft() {

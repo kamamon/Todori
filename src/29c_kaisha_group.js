@@ -512,8 +512,9 @@ function ksGroupFindTargets() {
   const annual = Math.max(5e8, ksAnnualSales() || sum(ksSubs(), s => ksWith(s.st, ksAnnualSales)));
   const list = [];
   for (let i = 0; i < 4; i++) {
-    const near = chance(0.6) && secs.length ? KS_TYPE_LIST.filter(S => secs.includes(S.sec)) : KS_TYPE_LIST;
-    const S = pick(near.length ? near : KS_TYPE_LIST);
+    const open = KS_TYPE_LIST.filter(S => ksTypeOpen(S)); // まだ生まれていない先進事業・終わった業種は除く
+    const near = chance(0.6) && secs.length ? open.filter(S => secs.includes(S.sec)) : open;
+    const S = pick(near.length ? near : open);
     const target = annual * uni(0.1, 0.6);
     g.seq++;
     list.push({ id: 'T' + g.seq, type: S.name, target, seed: (G.rs ^ (g.seq * 2654435761)) | 0, co: `株式会社${pick(CO_PREFIX)}${pick(KS_CO_CORE[S.eng] || ['産業'])}`, cond: wpick(['good', 'normal', 'bad'], [0.3, 0.5, 0.2]), m: G.m });
@@ -1157,6 +1158,8 @@ function ksExtMonth(ctx, res) {
   if (typeof ksNbdMonth === 'function') ksNbdMonth(); // 新規事業開発の部門（探す・調査・実証）
   if (typeof ksBoardMonth === 'function') ksBoardMonth(); // 取締役会（案件の進み・新しい議案）
   if (typeof ksKanbuMonth === 'function') ksKanbuMonth(); // 幹部人事（育つ・やる気・定年・新しい課長）
+  if (typeof ksKanbuAutoMonth === 'function') ksKanbuAutoMonth(); // 幹部の自動人事（空席の補充・4月と10月の定期人事）
+  if (typeof ksEraMonth === 'function') ksEraMonth(); // 時代の流れ（先進事業の実用化・衰える業種）
   if (typeof ksCeoMonth === 'function') ksCeoMonth(); // 社長の時間・体調・人脈・社長の出来事
   if (typeof ksGyMonth === 'function') ksGyMonth(); // 業務（判断しなかった業務を任せる・値段と原価の効き目・あとで出る損）
   if (typeof ksLaw2Month === 'function' && G.law) ksLaw2Month(ctx, res);

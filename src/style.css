@@ -1796,6 +1796,48 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .kb-posts td { vertical-align: middle; }
 @media (max-width: 640px) { .kb-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kb-grid { grid-template-columns: minmax(0, 1fr); } .kb-posts thead { display: none; } .kb-posts tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 12px; border-bottom: 1px solid var(--rule); } .kb-posts td { border: 0; padding: 2px 14px !important; } .kb-posts td:first-child { padding-top: 10px !important; } .kb-posts td:last-child { padding-bottom: 10px !important; } .kb-posts td:nth-child(1), .kb-posts td:nth-child(3) { grid-column: 1 / -1; } }
 
+/* 自動人事（32b・32c） */
+.kb-auto.on { border-left: 3px solid var(--vault); padding-left: 10px; margin-left: -13px; }
+.kb-aopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+.kb-aopt { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.kb-aopt input { margin-top: 3px; flex: none; }
+.kb-aopt > span { display: flex; flex-direction: column; }
+.kb-aopt input:disabled + span { opacity: .55; }
+.kb-alog { display: grid; gap: 8px; }
+.kb-alog > li { background: var(--sheet-2); border-radius: var(--r-s); padding: 8px 10px; }
+.kb-alh { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 2px; }
+.kb-alines { font-size: 13px; }
+.kb-alines li { padding: 1px 0; }
+.kb-alines li::before { content: "・"; color: var(--ink-3); }
+.kb-plan { margin: 0; padding-left: 1.6em; display: grid; gap: 4px; font-size: 14px; }
+
+/* ---------- 時代の流れ（33c_kaisha_era_ui.js） ---------- */
+.ke-note { margin: 0 0 10px; }
+.ke-note.adv { border-left-color: var(--vault); background: var(--vault-soft); }
+.ke-note.fade { border-left-color: var(--warn); background: var(--warn-soft); }
+.ke-list { display: grid; gap: 0; }
+.ke-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--rule); }
+.ke-item:last-child { border-bottom: 0; }
+.ke-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ke-acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex: none; }
+.ke-nm { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.ke-grow { display: grid; grid-template-columns: auto 160px 3em; justify-content: start; gap: 8px; align-items: center; font-size: 11px; color: var(--ink-3); }
+.ke-grow i { display: block; height: 6px; border-radius: 3px; background: var(--sheet-3); overflow: hidden; }
+.ke-grow i b { display: block; height: 100%; background: var(--vault); border-radius: 3px; }
+.ke-grow em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.ke-soon { display: grid; gap: 6px; }
+.ke-soon li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; }
+.ke-soon .ke-y { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.ke-sn { min-width: 0; }
+.ke-fade td { vertical-align: top; }
+.ke-fade tr.ke-mine td { background: var(--warn-soft); }
+@media (max-width: 640px) {
+  .ke-item { flex-wrap: wrap; }
+  .ke-acts { flex-direction: row; width: 100%; justify-content: flex-end; }
+  .ke-soon li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kb-auto.on { margin-left: 0; padding-left: 8px; }
+}
+
 /* ---------- 取締役会（34b_kaisha_board_ui.js） ---------- */
 .bd-list { display: grid; gap: 10px; }
 .bd-item { border: 1px solid var(--rule); border-left: 4px solid var(--brass); border-radius: var(--r-m); padding: 10px 12px; background: var(--sheet); }
