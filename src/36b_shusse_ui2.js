@@ -211,7 +211,7 @@ function shKaishaOpts(pack) {
   const o = { coName, ceo: pack.name, cond: 'normal', term: 10, seed: pack.seed };
   if (pack.size === 'l') {
     const S = KS_TYPES[main];
-    const rel = KS_TYPE_LIST.filter(T => T.sec === S.sec && (T.id || T.name) !== main);
+    const rel = KS_TYPE_LIST.filter(T => T.sec === S.sec && (T.id || T.name) !== main && !T.era); // 先進事業（これから生まれる業種）は除く
     const second = rel.length ? rel[Math.floor(ksRvHash(`shHD|${pack.seed}`) * rel.length)] : null;
     o.units = [{ type: main, sc: 5 }].concat(second ? [{ type: second.id || second.name, sc: 2 }] : []);
     o.custom = { form: 'hd' };

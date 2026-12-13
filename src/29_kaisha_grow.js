@@ -269,7 +269,7 @@ function ksMaFind() {
   const us = ksActiveUnits();
   const secs = [...new Set(us.map(u => ksS(u).sec))];
   const annual = Math.max(3e8, ksAnnualSales());
-  const pool = KS_TYPE_LIST.filter(S => !us.some(u => u.type === S.name));
+  const pool = KS_TYPE_LIST.filter(S => !us.some(u => u.type === S.name) && ksTypeOpen(S)); // まだ生まれていない先進事業・終わった業種は除く
   const list = [];
   for (let i = 0; i < 4 && pool.length; i++) {
     const near = chance(0.6) ? pool.filter(S => secs.includes(S.sec)) : pool;

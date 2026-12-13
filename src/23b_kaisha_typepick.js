@@ -111,7 +111,7 @@ function ksTbRow(ctx, S, lv) {
 function ksTbKeep(T, skip) { return S => (!T.eng || S.eng === T.eng) && !(skip && skip.has(S.name)); }
 function ksTbBody(ctx) {
   const T = ksTb(ctx), C = KS_TB_CTX[ctx];
-  const skip = C.skip ? C.skip() : null;
+  const skip = ksEraSkip(ctx, C.skip ? C.skip() : null); // まだ生まれていない先進事業・終わった業種は出さない
   const q = (T.q || '').trim();
   if (q) {
     const r = ksTypeFind(q, { eng: T.eng, limit: T.lim, skip });
