@@ -29,7 +29,14 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   E.shNewGame({ name: 'テスト 太郎', ind: 'mfg', size: 'm', org: 'parent', origin: 'hs', seed: 6 });
   api.G.q.sum = E.shLine() + 30; api.G.q.n = 1; api.G.pts = 0;
   const ev2 = E.shEval();
-  if (!(ev2.young && near(ev2.pts, (5 + 3) * 0.3))) ng(`見習いの突き抜けた成果が3割にならない（${ev2.pts}）`);
+  // 見習いの3割は基本の5.0だけ。上乗せ（差30なら3.0）はそのまま → 1.5＋3.0＝4.5（1.5を超える）
+  if (!(ev2.young && near(ev2.pts, 5 * 0.3 + 3) && near(ev2.over, 3))) ng(`見習いの突き抜けた成果が、基本の3割＋上乗せにならない（${ev2.pts}）`);
+  if (!(api.G.pts > 1.5)) ng('見習いのとき、突き抜けた成果でも1.5を超えない');
+  // 見習いの S（突き抜けていない）は1.5のまま
+  E.shNewGame({ name: 'テスト 太郎', ind: 'mfg', size: 'm', org: 'parent', origin: 'hs', seed: 8 });
+  api.G.q.sum = E.shLine() + 16; api.G.q.n = 1; api.G.pts = 0;
+  const ev3 = E.shEval();
+  if (!(ev3.young && near(ev3.pts, 1.5))) ng(`見習いの S（差16）が1.5でない（${ev3.pts}）`);
   // 3. 能力の上限
   E.shNewGame({ name: 'テスト 太郎', ind: 'mfg', size: 'm', org: 'parent', origin: 'univ', seed: 7 });
   const H = api.G;
