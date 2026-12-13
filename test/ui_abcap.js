@@ -44,6 +44,12 @@ if (doShots && !fs.existsSync(out)) fs.mkdirSync(out);
   if (!/S\+/.test(q1) || !/突き抜けた成果で\+2\.0/.test(q1)) errors.push(`半期の評価の知らせに、5.0を超えたポイントが出ない`);
   await shot('quarter');
   await closeAll();
+  // 見習い（3割）でも、突き抜けた成果の上乗せはそのまま（1.5を超える）
+  await page.evaluate(() => { window.Toudori.show('sQuarter', { rep: { eval: { g: 'S', avg: 80, diff: 26, pts: 3.5, over: 2, young: true }, gains: {}, parts: [], total: 80, line: 54 } }); });
+  await wait(150);
+  const q2 = await page.evaluate(() => document.querySelector('.modal') ? document.querySelector('.modal').textContent : '');
+  if (!/\+3\.5/.test(q2) || !/上乗せはそのまま/.test(q2)) errors.push('見習いの半期の評価で、上乗せがそのまま入ることが出ない');
+  await closeAll();
   // 3. 能力の上限
   await page.evaluate(() => { const T = window.Toudori; T.G.abCap = { nego: 110 }; T.G.ab.nego = 104; T.ui().tab = 's_abil'; T.render(); });
   await wait(120);

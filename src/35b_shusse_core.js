@@ -370,8 +370,9 @@ function shEval() {
   // 22歳になるまでは見習いの扱いで、昇格ポイントはたまりにくい（高卒・短大卒・高専卒の、早く入社したぶんの年数）
   const young = shAge(G.m - 1) < SH_FULL_AGE;
   const GP = shGradePts(g, diff);
-  const yf = young && GP.pts > 0 ? 0.3 : 1;
-  const pts = GP.pts * yf, over = GP.over * yf;
+  // 見習いの割引（3割）は、S までの基本の分だけ。突き抜けた成果の上乗せは、見習いでもそのまま
+  const yf = young && GP.base > 0 ? 0.3 : 1;
+  const over = GP.over, pts = GP.base * yf + over;
   G.pts = Math.max(-3, G.pts + pts);
   shAdd(G, 'rep', { S: 5, A: 3, B: 0.5, C: -2, D: -4 }[g]);
   G.rep = clamp(G.rep - (G.rep - 50) * 0.03, 0, 100); // 評判は、少しずつ真ん中に戻る

@@ -55,8 +55,8 @@ function shForecast(ex = shExpect()) {
   const g = shGradeOf(avg - ex.line), GP = shGradePts(g, avg - ex.line);
   // 見習い（22歳まで）は3割。評価は半期の終わり（いまが半期の前半なら2つ先、後半なら次の四半期のあと）
   const toEval = calMonth(G.m) === 4 || calMonth(G.m) === 10 ? 6 : 3;
-  const yf = shAge(G.m + toEval - 1) < SH_FULL_AGE && GP.pts > 0 ? 0.3 : 1;
-  return { avg, diff: avg - ex.line, g, first, pts: GP.pts * yf, over: GP.over * yf };
+  const yf = shAge(G.m + toEval - 1) < SH_FULL_AGE && GP.base > 0 ? 0.3 : 1;
+  return { avg, diff: avg - ex.line, g, first, pts: GP.base * yf + GP.over, over: GP.over };
 }
 /* 次の社長交代までの年数 */
 function shPresLeft() { return Math.max(0, (G.pres.m0 + G.pres.term - G.m) / 12); }
