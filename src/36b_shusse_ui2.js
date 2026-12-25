@@ -142,7 +142,7 @@ MODALS.sEnd = a => {
 };
 const SH_HELP = [
   ['流れ', '入社から定年（60歳。役員は65歳）まで、四半期（3か月）ごとに進みます。デスクで動き方を3つ決め、右上のボタンで進めます。ときどき出来事が起き、どう動くかを選びます。半期ごとに評価が出て昇格ポイントになり、ポイント・年数・能力がそろうと昇格します。役員まで上りつめ、社長の交代のときに選ばれれば社長です。'],
-  ['出自と能力', '出自（高卒・短大卒・高専卒・大卒・院卒・海外大卒・中途）ごとに、初めに割り振れるポイントが違います（下にあるほど多い）。1ポイントで能力が2上がります。高卒・短大卒・高専卒は早く働き始められますが、22歳までは見習いの扱いで、昇格ポイントがたまりにくくなります。カスタムモードでは、能力を自由に決められます。能力は12あり、仕事の成果、出来事の成り行き、社内政治、取引先との関係を決めます。'],
+  ['出自と能力', '出自（高卒・短大卒・高専卒・大卒・院卒・海外大卒・中途）ごとに、初めに割り振れるポイントが違います（下にあるほど多い）。1ポイントで能力が2上がります。高卒・短大卒・高専卒は早く働き始められますが、22歳までは見習いの扱いで、昇格ポイントがたまりにくくなります。カスタムモードでは、能力を1〜120のあいだで自由に決められます（100を超える能力は、上限を110・120に解放した形で始まります）。遊んでいる途中でも、「能力」の画面かメニューの「能力と特殊能力を編集」から、いつでも書き換えられます。能力は12あり、仕事の成果、出来事の成り行き、社内政治、取引先との関係を決めます。'],
   ['成果と評価', '成果は、自分の力（部門ごとに効く能力が違う）・仕事に使った時間・上司や取引先との関係・疲れ・出来事で決まります。課長からは、チームの力が半分以上を占めます。半期の成果の平均が、職位ごとの「期待の線」をどれだけ超えたかで、S〜Dの評価になります（昇格ポイントは S 5.0・A 3.5・B 2.0・C 0.5・D −1.0）。期待の線を18より大きく超える突き抜けた成果（S+）は、超えた1につき0.25ずつ上乗せされ、昇格ポイントが5.0を超えます（最大10.0）。22歳までの見習いの3割は基本の分だけで、上乗せはそのまま入ります（見習いでも1.5を超えます）。同じ職位に長くいると、期待の線も少し上がります。'],
   ['能力の上限', '能力の上限は初め99です。能力が上限の近くまで伸びると、その能力の「壁」の出来事が起きます（企画の壁・交渉の壁・体力の壁…）。挑んで乗り越えると上限が110に、もう一度「極み」の出来事を乗り越えると120に上がります。失敗や見送りのあとも、2年半たてばまた巡ってきます。上限を超えて伸びた能力は、成果・判定・業務にそのまま効き、社長になると会社経営モードに持ち越します。'],
   ['動き方', '仕事に打ち込む：成果が上がり、使う能力が伸びる（2つ目・3つ目は効きが小さい）。自己研鑽：選んだ能力が伸びる。社内の付き合い：上司・同僚・役員との関係と、政治の力。取引先まわり：取引先との関係と、交渉の力。部下の面倒（主任から）：チームの力と、育成・人望。派閥の集まり（派閥に入ってから）：派閥の中の立場と、役員の覚え。休む：疲れが取れる。'],
@@ -291,7 +291,7 @@ function renderStartS() {
   const abRow = ([k, A]) => {
     if (s.custom) {
       const v = s.cu[k];
-      return `<tr><th scope="row">${A.n}<span class="small muted">${esc(A.d)}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${v}%"></i></span></td><td class="sh-al-v num">${v}</td><td class="sh-al-btn"><button type="button" class="btn sm" data-act="shCu" data-k="${k}" data-d="-5" aria-label="${A.n}を5下げる"${v <= 1 ? ' disabled' : ''}>−5</button><button type="button" class="btn sm" data-act="shCu" data-k="${k}" data-d="5" aria-label="${A.n}を5上げる"${v >= 99 ? ' disabled' : ''}>＋5</button></td></tr>`;
+      return `<tr><th scope="row">${A.n}${v > AB_CAP0 ? `<span class="tag brass">上限${abCapNeed(v)}</span>` : ''}<span class="small muted">${esc(A.d)}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${Math.min(100, v)}%"${v > AB_CAP0 ? ' class="over"' : ''}></i></span></td><td class="sh-al-v num">${v}</td><td class="sh-al-btn"><button type="button" class="btn sm" data-act="shCu" data-k="${k}" data-d="-5" aria-label="${A.n}を5下げる"${v <= 1 ? ' disabled' : ''}>−5</button><button type="button" class="btn sm" data-act="shCu" data-k="${k}" data-d="5" aria-label="${A.n}を5上げる"${v >= AB_CAP_MAX ? ' disabled' : ''}>＋5</button></td></tr>`;
     }
     const a = s.alloc[k] || 0, base = SH_BASE + ((O.bonus || {})[k] || 0) + ((O.pen || {})[k] || 0), v = base + a * SH_PT, cap = shStCap(s, k);
     const bn = ((O.bonus || {})[k] || 0) + ((O.pen || {})[k] || 0);
@@ -299,7 +299,7 @@ function renderStartS() {
   };
   const abTable = `<table class="sh-al"><tbody>${Object.entries(SH_AB_G).map(([g, gn]) => `<tr class="sec"><td colspan="4">${gn}</td></tr>${Object.entries(SH_AB).filter(([, A]) => A.g === g).map(abRow).join('')}`).join('')}</tbody></table>`;
   const presets = s.custom
-    ? `<div class="row"><span class="small muted">まとめて決める</span>${[30, 45, 60, 75, 90].map(v => `<button type="button" class="chip" data-act="shCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>`
+    ? `<div class="row"><span class="small muted">まとめて決める</span>${[30, 45, 60, 75, 90, 99, 110, 120].map(v => `<button type="button" class="chip" data-act="shCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>`
     : `<div class="row"><span class="small muted">ひな形</span>${Object.entries(SH_PRESET).map(([k, P]) => `<button type="button" class="chip${s.preset === k ? ' on' : ''}" data-act="shStPreset" data-v="${k}">${esc(P.n)}</button>`).join('')}<button type="button" class="chip" data-act="shAlClear">すべて戻す</button></div>`;
   const faces = `<div class="sh-faces" role="radiogroup" aria-label="見た目">${SH_FACES.map((F, i) => `<button type="button" class="sh-facebtn${s.face === i ? ' on' : ''}" data-act="shStFace" data-v="${i}" aria-pressed="${s.face === i}" aria-label="見た目 ${i + 1}"><span class="kb-face">${ksFaceSvg(shFaceLook(i, O.age), 'smile')}</span></button>`).join('')}</div>`;
   const kk = s.kc ? ksStartDefaults() : null;
@@ -313,7 +313,7 @@ function renderStartS() {
     </tbody></table>
     <div class="sh-rr-h"><h2>自己PR（能力）</h2>${s.custom ? '<span class="sh-left">カスタム：自由に決める</span>' : `<span class="sh-left${left ? '' : ' done'}">残り <b class="num">${left}</b>／${O.pts} ポイント</span>`}</div>
     ${presets}${abTable}
-    <p class="small muted" style="margin:8px 0 0">${s.custom ? '能力を1〜99のあいだで自由に決めます（すべて高くすれば、まず社長になれます。腕試しや、物語づくりに）。' : `1ポイントで能力が2上がります（初めは22。割り振りで上げられるのは${SH_MAX0}まで）。配属は、能力に合った部門に決まります。`}</p>
+    <p class="small muted" style="margin:8px 0 0">${s.custom ? '能力を1〜120のあいだで自由に決めます。100を超える能力は、壁の出来事を越えて上限を110・120に解放した形で始まります（すべて高くすれば、まず社長になれます。腕試しや、物語づくりに）。入社したあとも、「能力」の画面やメニューから書き換えられます。' : `1ポイントで能力が2上がります（初めは22。割り振りで上げられるのは${SH_MAX0}まで）。配属は、能力に合った部門に決まります。`}</p>
     <label class="sh-custom"><input type="checkbox" data-ch="shStCustom"${s.custom ? ' checked' : ''}> カスタムモード（能力と特殊能力を自由に決める）</label>
     ${s.custom ? `<div class="sh-rr-h"><h2>特殊能力</h2><span class="sh-left">${(s.tk || []).length}個</span></div>${tkPickHtml(s.tk || [], 'shStTk')}` : ''}
     <div class="start">${btn('入社する', 'shStart', {}, 'primary')}${btn('ファイルから読み込む', 'importSave')}${btn('遊び方', 'help')}</div>
@@ -337,7 +337,7 @@ Object.assign(ACTIONS, {
     s.alloc[k] = a + dv; s.preset = null;
     render();
   },
-  shCu: d => { shStartStore(); const s = UI.start.s; s.cu[d.k] = clamp((s.cu[d.k] || 40) + +d.d, 1, 99); render(); },
+  shCu: d => { shStartStore(); const s = UI.start.s; s.cu[d.k] = clamp((s.cu[d.k] || 40) + +d.d, 1, AB_CAP_MAX); render(); },
   shCuAll: d => { shStartStore(); const s = UI.start.s; for (const k of Object.keys(SH_AB)) s.cu[k] = +d.v; render(); },
   shStTk: d => { shStartStore(); const s = UI.start.s; s.tk = tkToggle(s.tk, d.v); render(); },
   shStFace: d => { shStartStore(); UI.start.s.face = +d.v; render(); },

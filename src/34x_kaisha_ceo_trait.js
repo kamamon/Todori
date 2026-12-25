@@ -91,7 +91,8 @@ function ksCeoSetup(o = {}) {
   if (!P) return null;
   const B = KS_CEO_BG[o.bg];
   const src = o.ab || (B && B.ab);
-  if (src) for (const k of Object.keys(KS_CEO_AB)) if (isFinite(src[k])) P.ab[k] = clamp(Math.round(+src[k]), 1, 99);
+  if (src) for (const k of Object.keys(KS_CEO_AB)) if (isFinite(src[k])) P.ab[k] = clamp(Math.round(+src[k]), 1, o.ab ? AB_CAP_MAX : 99);
+  if (o.ab) P.abCap = abCapFromAb(P.ab); // 自分で決めて99を超えた能力は、上限（110・120）を解放した形で始める
   if (isFinite(o.age)) P.age0 = clamp(Math.round(+o.age), 30, 75); else if (B) P.age0 = B.age;
   P.bg = B ? o.bg : o.ab ? 'custom' : null;
   return P;

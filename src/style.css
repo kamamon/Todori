@@ -2068,6 +2068,18 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .sh-al-btn { width: 1%; white-space: nowrap; }
 .sh-al-btn .btn { min-width: 34px; padding-left: 8px; padding-right: 8px; }
 .sh-al-btn .btn + .btn { margin-left: 4px; }
+.tk-ed th { width: 26%; }
+.tk-ed .sh-al-v { width: 4.8em; }
+.tk-ed-in { font-size: 15px; font-weight: 700; text-align: right; }
+.tk-ed-btn .btn + .btn { margin-left: 3px; }
+@media (max-width: 640px) {
+  .tk-ed tr { display: grid; grid-template-columns: minmax(0, 1fr) 4.8em; align-items: center; }
+  .tk-ed th { width: auto; border-bottom: 0; }
+  .tk-ed .sh-al-bar { display: none; }
+  .tk-ed .sh-al-v { width: auto; border-bottom: 0; }
+  .tk-ed-btn { grid-column: 1 / -1; width: auto; white-space: normal; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tk-ed-btn .btn + .btn { margin-left: 0; }
+}
 .sh-custom { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; }
 @media (max-width: 900px) { .sh-desk, .sh-rel { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {

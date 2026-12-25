@@ -222,13 +222,14 @@ SH_SCREENS.s_abil = () => {
     const v = G.ab[k], v0 = (G.ab0 || G.ab)[k], d = v - v0, cap = shCap(k);
     const n = need[k];
     return `<li class="sh-ab${W[k] ? ' key' : ''}"><div class="sh-ab-n"><b>${A.n}</b>${W[k] ? `<span class="tag solid" data-tip="いまの仕事の成果に、この割合で効きます">成果に${Math.round(W[k] * 100)}%</span>` : ''}${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}${n ? `<span class="tag ${v >= n.v ? 'ok' : 'warn'}" data-tip="この職位に上がるのに要る値">${esc(shRankName(n.r))}に${n.v}</span>` : ''}</div>
-      <div class="sh-ab-bar" role="img" aria-label="${esc(`${A.n} ${Math.floor(v)}（入社のとき ${Math.floor(v0)}）`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i><u style="left:${v0}%" data-tip="入社のとき ${Math.floor(v0)}"></u>${n ? `<s style="left:${n.v}%"></s>` : ''}</div>
+      <div class="sh-ab-bar" role="img" aria-label="${esc(`${A.n} ${Math.floor(v)}（入社のとき ${Math.floor(v0)}）`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i><u style="left:${Math.min(100, v0)}%" data-tip="入社のとき ${Math.floor(v0)}"></u>${n ? `<s style="left:${n.v}%"></s>` : ''}</div>
       <div class="sh-ab-v num">${Math.floor(v)}<span class="small ${d >= 0.5 ? 'pos' : 'muted'}">${d >= 0.5 ? `+${Math.floor(d)}` : ''}</span></div>
       <div class="sh-ab-d small muted">${esc(A.d)}</div></li>`;
   };
   const groups = Object.entries(SH_AB_G).map(([g, gn]) => panel(gn, `<ul class="sh-abs">${Object.entries(SH_AB).filter(([, A]) => A.g === g).map(row).join('')}</ul>`)).join('');
   const avg = sum(Object.values(G.ab), x => x) / 12;
   return `<h1 class="h1">能力</h1><p class="lead">12の能力が、仕事の成果・出来事の成り行き・社内政治・取引先との関係を決めます。能力は、仕事と自己研鑽、出来事の経験で少しずつ伸びます（高くなるほど伸びにくい）。</p>
+    <div class="row" style="margin:-4px 0 12px">${btn('能力と特殊能力を編集する', 'tkEdOpen', {}, 'sm')}<span class="small muted">いつでも、1〜120のあいだで書き換えられます（カスタム）</span></div>
     <div class="kb-sum sh-sum">${[['能力の平均', fmtNum(avg, 0)], ['いちばん高い', (() => { const k = Object.keys(G.ab).sort((a, b) => G.ab[b] - G.ab[a])[0]; return `${SH_AB[k].n} ${Math.floor(G.ab[k])}`; })()], ['いまの部門', `${SH_DEPT[G.dept].n}`], ['経験した部門', `${G.depts.length}`], ['入社からの伸び', `+${fmtNum(sum(Object.keys(G.ab), k => G.ab[k] - (G.ab0 || G.ab)[k]), 0)}`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
     <div class="stack">${groups}${panel('特殊能力', tkOwnHtml(shTk(), G.ab), { aside: btn('能力と特殊能力を編集', 'tkEdOpen', {}, 'sm ghost') })}</div>
     <p class="note">${G.rank >= 8 ? '役員の成果には、統率・胆力・企画・政治・分析が効きます。' : `${SH_DEPT[G.dept].n}部門の成果に効く能力に、濃い色の印がついています。異動すると、効く能力が変わります。`}出来事では、選択肢ごとに決まった能力で判定します（選ぶ前に、うまくいく見込みが分かります）。細い線は入社のときの値、赤い線はこの先の職位に要る値です。</p>`;
