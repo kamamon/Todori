@@ -13,15 +13,27 @@ const ksEraPct = f => `${Math.round(f * 100)}%`;
 /* 業種の一覧の印 */
 function ksEraTagHtml(S) {
   const I = ksEraInfo(S);
-  if (I.kind === 'adv') return I.born ? tag(`先進・${ymOf(I.bornM).y}年〜`, 'info') : '';
+  if (I.kind === 'adv') return I.born ? tag(ksEraEarly(S) ? '先進・先取り' : `先進・${ymOf(I.bornM).y}年〜`, 'info') : '';
   if (I.kind === 'fade') return I.st === 'fading' ? tag(`衰退期・需要${ksEraPct(I.f)}`, 'warn') : I.st === 'pre' && S.fade.y0 - (ksEraLive() ? ymOf(G.m).y : START_YEAR) <= 10 ? tag('これから衰える見込み', '') : '';
   return '';
 }
 /* 「くわしく」と新しい事業の画面に出す説明 */
-function ksEraNoteHtml(S) {
+function ksEraNoteHtml(S, ctx) {
+  // 開始の画面（就任の時点の姿。前の会社の時計は使わない）
+  if (ctx === 'st' || ctx === 'sg') {
+    if (S.era) {
+      const F = KS_ERA_FIELDS[S.era.f];
+      return UI.start && UI.start.adv
+        ? `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：ふつうなら${S.era.y}年ごろに実用化される事業です。この業種で始めると、あなたの会社が世の中に先がけて4年前から手がけてきた形になり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くへ）。</div>`
+        : `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：まだ実用化されていません（${S.era.y}年ごろの見込み）。カスタムスタートの「先進事業でも始める」を入れると、時代を先取りしてこの事業から始められます。</div>`;
+    }
+    if (S.fade) return `<div class="callout ke-note fade"><b>これから衰える見込みの業種（${esc(S.fade.n)}）</b>：${esc(S.fade.why)}。${S.fade.y0}年ごろから需要が減り始め、${S.fade.y1}年ごろには新しく始める会社がなくなる見込みです。</div>`;
+    return '';
+  }
   const I = ksEraInfo(S);
   if (I.kind === 'adv') {
     const F = KS_ERA_FIELDS[S.era.f];
+    if (I.born && ksEraEarly(S)) return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）・先取り</b>：あなたの会社が世の中に先がけて手がけてきた事業です（ふつうなら${S.era.y}年ごろに実用化）。需要はいま標準の${ksEraPct(I.f)}で、これからも${ksEraPct(1.2)}近くまで育つ見込みです。</div>`;
     if (!I.born) return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：まだ実用化されていません。${S.era.y}年ごろに始められるようになる見込みです。</div>`;
     return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：${ymLabel(I.bornM)}に実用化。生まれたばかりの市場はまだ小さく、需要はいま標準の${ksEraPct(I.f)}。10年ほどで${ksEraPct(ksEraAdvF(S, I.bornM + 120))}近くまで育つ見込みです。早く始めるほど、育つ市場の伸びを取り込めます。</div>`;
   }
@@ -34,13 +46,13 @@ function ksEraNoteHtml(S) {
   return '';
 }
 const ksTypeInfoHtmlEra0 = ksTypeInfoHtml;
-ksTypeInfoHtml = (S, o = {}) => ksEraNoteHtml(S) + ksTypeInfoHtmlEra0(S, o);
+ksTypeInfoHtml = (S, o = {}) => ksEraNoteHtml(S, o.ctx) + ksTypeInfoHtmlEra0(S, o);
 const ksTbRowEra0 = ksTbRow;
 ksTbRow = (ctx, S, lv) => {
   const h = ksTbRowEra0(ctx, S, lv);
   if (!S.era && !S.fade) return h;
   // 開始の画面は、就任の時点（2027年1月）の姿で印をつける
-  const t = (ctx === 'st' || ctx === 'sg') ? (S.fade ? tag('これから衰える見込み', '') : '') : ksEraTagHtml(S);
+  const t = (ctx === 'st' || ctx === 'sg') ? (S.era ? tag(`先進・ふつうは${S.era.y}年ごろ`, 'info') : S.fade ? tag('これから衰える見込み', '') : '') : ksEraTagHtml(S);
   return t ? h.replace('</b>', `</b> ${t}`) : h;
 };
 
@@ -75,7 +87,7 @@ KS_SCREENS.k_era = () => {
     const f = ksEraAdvF(S, G.m);
     const fresh = G.m - ksEraBornM(S) < 12;
     return `<li class="ke-item"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><div class="ke-main"><div class="ke-nm"><b>${esc(S.name)}</b>${fresh ? tag('新しい', 'ok') : ''}${S.era.big ? tag('大きな転換', 'brass') : ''}</div>
-      <div class="small muted">${esc(KS_ERA_FIELDS[S.era.f].n)}・${ymLabel(ksEraBornM(S))}に実用化・${esc(KS_ENG_INFO[S.eng].n)}</div>
+      <div class="small muted">${esc(KS_ERA_FIELDS[S.era.f].n)}・${ksEraEarly(S) ? `あなたの会社が先取り（ふつうなら${S.era.y}年ごろ）` : `${ymLabel(ksEraBornM(S))}に実用化`}・${esc(KS_ENG_INFO[S.eng].n)}</div>
       <div class="small">${esc(ksTbShort(S.d, 90))}</div>
       <div class="ke-grow" title="市場の育ち（標準＝100%）"><span>市場の育ち</span><i><b style="width:${Math.round(clamp((f - 0.8) / 0.4, 0, 1) * 100)}%"></b></i><em>${ksEraPct(f)}</em></div></div>
       <div class="ke-acts">${btn('くわしく', 'kTbInfo', { ctx: 'nu', v: S.name }, 'sm ghost')}${have.has(S.name) ? tag('手がけている', 'ok') : btn('始める', 'kEraStart', { v: S.name }, 'sm primary')}</div></li>`;
@@ -131,4 +143,5 @@ if (typeof HELP_K !== 'undefined') HELP_K.push(['時代の流れと先進事業'
   <ul><li><b>先進事業</b>：核融合発電・量子コンピューター・宇宙旅行・培養肉・空飛ぶクルマの定期路線など、${KS_ERA_LIST.length}の事業が、${ymOf(ksEraBornM(KS_ERA_LIST[0])).y}年ごろから${ymOf(ksEraBornM(KS_ERA_LIST[KS_ERA_LIST.length - 1])).y}年ごろにかけて一つずつ実用化されます。実用化されると「新しい事業を始める」で選べるようになり、子会社の設立・M&Aの候補・新規事業開発の種にも出てきます。</li>
   <li><b>市場の育ち</b>：生まれたばかりの市場は小さく、需要は標準の80%から始まって、10年ほどで115%を超えるまで育ちます。早く始めると初めは苦しいものの、伸びを取り込めます。</li>
   <li><b>衰えていく業種</b>：紙の新聞・ガソリンスタンド・エンジンの部品・はんこ・地上波の放送など。決まった年から需要が減り始め、終わりの年には新しく始める会社がなくなります。続けている会社の需要も細り続けるので、撤退か新しい事業への切り替えを考えます。</li>
+  <li><b>時代を先取りして始める</b>：開始の画面のカスタムスタートで「先進事業でも始める」を入れると、まだ実用化されていない先進事業も選べます（グループの会社の事業にも）。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場は標準の約100%から120%近くまで育ちます。その業種は世の中でも始められるようになります。</li>
   <li>実用化と衰えの年は、どの会社でも同じです（同じ世界の歴史）。業種を選ぶ一覧の「先進」「衰退期」の印と、「くわしく」の説明でも分かります。</li></ul>`]);

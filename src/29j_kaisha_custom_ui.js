@@ -2,12 +2,14 @@
 /* =========================================================
  *  29j_kaisha_custom_ui.js : カスタムスタート（始め方の画面）
  *   会社の形（株式会社・合同会社・特例有限会社・持株会社）、本社の所在地、資本金・現預金・借入金、
- *   本社の土地と建物、景気・為替、創業の年を決めて始める
+ *   本社の土地と建物、景気・為替、創業の年を決めて始める。先進事業（まだ実用化されていない事業）から、時代を先取りして始めることもできる
  * ========================================================= */
 
 function ksCustomDefaults(k) {
-  return k.cu || (k.cu = { on: false, form: 'kk', pref: KS_HOME_PREF, capital: '', cash: '', debt: '', hqLand: false, eco: 'normal', fx: 148, founded: '' });
+  return k.cu || (k.cu = { on: false, form: 'kk', pref: KS_HOME_PREF, capital: '', cash: '', debt: '', hqLand: false, eco: 'normal', fx: 148, founded: '', adv: false });
 }
+/* 先進事業でも始める（カスタムスタートを入れていて、先取りの欄も入れているとき） */
+function ksStartAdvOn(k) { const c = k && k.cu; return !!(c && c.on && c.adv); }
 const KS_CU_FORMS = [
   ['kk', '株式会社', KS_FORMS.kk.desc],
   ['gk', '合同会社', KS_FORMS.gk.desc],
@@ -25,6 +27,7 @@ function ksCustomHtml(k) {
   return `<details class="custom field"${c.on ? ' open' : ''}><summary>カスタムスタート（会社の形・本社の場所・資金と資産を決める）</summary>
     <label class="inline" style="margin:6px 0"><input type="checkbox" data-ch="kCuOn" ${c.on ? 'checked' : ''}> この設定で始める</label>
     <div class="cu-body${c.on ? '' : ' off'}">
+    <div class="field cu-adv"><label class="inline"><input type="checkbox" data-ch="kCuAdv" ${c.adv ? 'checked' : ''}> 先進事業でも始める（時代を先取りする）</label><span class="small muted">核融合発電・量子コンピューター・宇宙旅行・培養肉など、まだ実用化されていない${KS_ERA_LIST.length}の先進事業も、上の「業種を選ぶ」とおすすめに出ます。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くまで）。その業種は世の中でも始められるようになります。</span></div>
     <div class="field"><span>会社の形</span><div class="seg wrap" role="radiogroup">${forms}</div><span class="small muted">${esc(fd)}</span></div>
     <label class="field"><span>本社の所在地</span><select data-ch="kCuPref">${prefs}</select><span class="small muted">最低賃金 ${fmtNum(P.mw, 0)}円・商業地 ${fmtNum(P.land.com / 1e4, 1)}万円/㎡・地震 ${KS_RISK_LV[P.risk.eq]}・台風 ${KS_RISK_LV[P.risk.ty]}・${esc(KS_PREF_REG[P.reg])}</span></label>
     <div class="grid g3 cu-nums">${num('capital', '資本金（万円）', 'そのまま', 'min="1" step="100"')}${num('cash', '現預金（万円）', 'そのまま', 'min="1" step="100"')}${num('debt', '借入金（万円）', 'そのまま', 'min="0" step="100"')}</div>
@@ -78,6 +81,7 @@ Object.assign(CHANGES, {
   },
   kCuGrow: el => { const k = UI.start.k, x = k.units[+el.dataset.i]; if (!x) return; x.g = +el.value; const c = ksCustomDefaults(k); c.on = true; const cb = document.querySelector('[data-ch="kCuOn"]'); if (cb) cb.checked = true; },
   kCuOn: el => { ksStartStore(); ksCustomDefaults(UI.start.k).on = el.checked; render(); },
+  kCuAdv: el => { ksStartStore(); const c = ksCustomDefaults(UI.start.k); c.adv = el.checked; if (el.checked) c.on = true; ksTbReset('st'); render(); },
   kCuPref: el => { ksStartStore(); const c = ksCustomDefaults(UI.start.k); c.pref = +el.value; c.on = true; render(); },
   kCuLand: el => { ksStartStore(); const c = ksCustomDefaults(UI.start.k); c.hqLand = el.checked; c.on = true; render(); },
   kCu: el => { const c = ksCustomDefaults(UI.start.k); c[el.dataset.k] = el.value; c.on = true; const cb = document.querySelector('[data-ch="kCuOn"]'); if (cb) cb.checked = true; const b = document.querySelector('.cu-body'); if (b) b.classList.remove('off'); },

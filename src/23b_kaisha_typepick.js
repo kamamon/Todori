@@ -60,6 +60,7 @@ const KS_TB_CTX = {
   // 開始画面：行を押すと「くわしく」。「これにする」（この業種だけにする）か「＋加える」
   st: {
     on: S => ksStartDefaults().units.some(x => x.type === S.name),
+    adv: () => !!(UI.start && UI.start.adv), // カスタムスタートの「先進事業でも始める」
     main: S => ['kTbInfo', { ctx: 'st', v: S.name }],
     acts: (S, on) => on ? '<span class="tag ok">選んでいる</span>' : btn('これにする', 'kStPick', { v: S.name }, 'sm primary') + btn('＋加える', 'kStAdd', { v: S.name }, 'sm'),
     foot: (S, on) => on ? btn('選んでいる', 'noop', {}, 'primary', { disabled: true }) : btn('＋事業に加える', 'kTiDo', { ctx: 'st', v: S.name, how: 'add' }) + btn('この業種にする', 'kTiDo', { ctx: 'st', v: S.name, how: 'pick' }, 'primary'),
@@ -85,6 +86,7 @@ const KS_TB_CTX = {
   // 就任の時点のグループの会社の事業（押すたびに加える・外す）
   sg: {
     on: S => !!(UI.sg && UI.sg.e && UI.sg.e.units.some(x => x.type === S.name)),
+    adv: () => !!(UI.start && UI.start.adv),
     main: S => ['kSgUAdd', { v: S.name }],
     acts: S => btn('くわしく', 'kTbInfo', { ctx: 'sg', v: S.name }, 'sm ghost'),
     foot: (S, on) => btn(on ? 'この会社の事業から外す' : 'この会社の事業に加える', 'kTiDo', { ctx: 'sg', v: S.name }, on ? '' : 'primary'),
@@ -111,7 +113,7 @@ function ksTbRow(ctx, S, lv) {
 function ksTbKeep(T, skip) { return S => (!T.eng || S.eng === T.eng) && !(skip && skip.has(S.name)); }
 function ksTbBody(ctx) {
   const T = ksTb(ctx), C = KS_TB_CTX[ctx];
-  const skip = ksEraSkip(ctx, C.skip ? C.skip() : null); // まだ生まれていない先進事業・終わった業種は出さない
+  const skip = ksEraSkip(ctx, C.skip ? C.skip() : null, { adv: C.adv ? C.adv() : false }); // まだ生まれていない先進事業・終わった業種は出さない（開始の画面は、先取りを入れたときだけ先進事業も出す）
   const q = (T.q || '').trim();
   if (q) {
     const r = ksTypeFind(q, { eng: T.eng, limit: T.lim, skip });

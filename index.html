@@ -30177,7 +30177,7 @@ function ksEraBuild() {
       KS_ERA_LIST.push(S);
     }
   }
-  KS_ERA_LIST.sort((a, b) => ksEraBornM(a) - ksEraBornM(b));
+  KS_ERA_LIST.sort((a, b) => ksEraBaseM(a) - ksEraBaseM(b));
   for (const D of KS_ERA_FADE) {
     KS_ERA_FADE_BY[D.id] = D;
     for (const nm of D.names) { const S = KS_TYPES[nm]; if (!S) KS_ERA_ERR.push(`衰える業種がない ${nm}`); else S.fade = D; }
@@ -30190,7 +30190,25 @@ function ksEraYear(m) { return START_YEAR + (START_MONTH - 1 + m) / 12; }
 /* 年 y の1月の月の番号 */
 function ksEraMOfYear(y) { return (y - START_YEAR) * 12 - (START_MONTH - 1); }
 /* 先進事業が実用化される月（その年の何月かは名前から決まる） */
-function ksEraBornM(S) { return S.era ? Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)) : -Infinity; }
+/* 年表どおりの実用化の月（先取りを除く） */
+function ksEraBaseM(S) { return S.era ? Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)) : -Infinity; }
+/* 先取り（カスタムスタートで、まだ実用化されていない先進事業から始めた）：業種 → 手がけ始めた月。
+   自分の会社は G.era.early、グループの会社（G.isSub）は親会社の写し（KS_ERA_EARLY。ksEraSync で合わせる） */
+let KS_ERA_EARLY = null;
+function ksEraEarlyMap() {
+  if (!G || G.mode !== 'kaisha') return null;
+  if (!G.isSub) return (G.era && G.era.early) || null;
+  return G.eraEarly || KS_ERA_EARLY;
+}
+function ksEraEarly(S) { const ea = ksEraEarlyMap(); return !!(ea && S && S.era && ea[S.name] !== undefined); }
+function ksEraSync() { if (G && G.mode === 'kaisha' && !G.isSub) KS_ERA_EARLY = (G.era && G.era.early) || null; }
+/* 実用化の月（先取りした業種は、手がけ始めた月） */
+function ksEraBornM(S) {
+  if (!S.era) return -Infinity;
+  const base = ksEraBaseM(S);
+  const ea = ksEraEarlyMap();
+  return ea && ea[S.name] !== undefined ? Math.min(base, ea[S.name]) : base;
+}
 /* 衰える業種の、減り始める月・新しく始められなくなる月 */
 function ksEraFadeM(D) { return { m0: ksEraMOfYear(D.y0), m1: ksEraMOfYear(D.y1) }; }
 /* いまの暦が流れているか（会社経営モードの、自分の会社・グループの会社） */
@@ -30209,10 +30227,11 @@ function ksTypeGone(S, m) {
 /* 新しく始められるか */
 function ksTypeOpen(S, m) { return ksTypeBorn(S, m) && !ksTypeGone(S, m); }
 /* 業種を選ぶ一覧で除く業種（開始の画面・就任の時点のグループは、就任の時点（2027年1月）の姿） */
-function ksEraSkip(ctx, skip) {
+/* o.adv：カスタムスタートの「先進事業でも始める」（開始の画面で、先進事業も選べる） */
+function ksEraSkip(ctx, skip, o = {}) {
   const out = new Set(skip || []);
   const start = ctx === 'st' || ctx === 'sg' || !ksEraLive();
-  for (const S of KS_ERA_LIST) if (start || !ksTypeBorn(S)) out.add(S.name);
+  for (const S of KS_ERA_LIST) if (start ? !o.adv : !ksTypeBorn(S)) out.add(S.name);
   if (!start) for (const D of KS_ERA_FADE) if (G.m >= ksEraFadeM(D).m1) for (const nm of D.names) out.add(nm);
   return out;
 }
@@ -30231,7 +30250,7 @@ function ksEraTypeF(S, m) {
   return 1;
 }
 function ksEraF(u) {
-  if (!ksEraLive() || G.calibRun || !u) return 1;
+  if (!ksEraLive() || G.calibRun || G.hist || !u) return 1; // これまでの4年（就任の前）とキャリブレーションは、時代の流れを掛けない
   return ksEraTypeF(KS_TYPES[u.type], G.m);
 }
 /* 発電所（電気を売る施設）は、需要の代わりに設備の利用率が下がる（上がりはしない） */
@@ -30257,11 +30276,12 @@ function ksEraInfo(S, m) {
 /* ---------- 毎月（月末。ksExtMonth から）：実用化・衰えの知らせ ---------- */
 function ksEraEnsure() {
   if (!ksEraLive() || G.isSub) return null;
-  if (G.era) return G.era;
+  if (G.era) { if (KS_ERA_EARLY !== (G.era.early || null)) ksEraSync(); return G.era; }
   const E = G.era = { ann: {}, soon: {}, fade: {}, warn: {}, seen: G.m };
   // 途中から（前の版のセーブなど）：もう過ぎたことは知らせない
   for (const S of KS_ERA_LIST) { const bm = ksEraBornM(S); if (bm <= G.m) E.ann[S.name] = bm; if (bm - 12 <= G.m) E.soon[S.name] = 1; }
   for (const D of KS_ERA_FADE) { const { m0, m1 } = ksEraFadeM(D); E.fade[D.id] = { s: m0 <= G.m ? m0 : null, g: m1 <= G.m ? m1 : null }; }
+  ksEraSync();
   return E;
 }
 function ksEraMonth() {
@@ -30302,6 +30322,20 @@ function ksEraMonth() {
       }
     }
   }
+}
+/* 時代を先取りして始める（カスタムスタート。就任の直後に、親会社で呼ぶ）：まだ実用化されていない先進事業を、
+   あなたの会社が世の中に先がけて4年前から手がけてきた形にする。その業種は世の中でも始められるようになる → 先取りした業種の一覧 */
+function ksEraPioneer(names) {
+  if (!ksEraLive() || G.isSub) return [];
+  const list = [...new Set(names || [])].map(n => KS_TYPES[n]).filter(S => S && S.era && ksEraBaseM(S) > G.m);
+  if (!list.length) return [];
+  const E = ksEraEnsure();
+  E.early = E.early || {};
+  const m = KS_START_M - 48;
+  for (const S of list) { E.early[S.name] = m; E.ann[S.name] = m; E.soon[S.name] = 1; }
+  ksEraSync();
+  for (const S of list) ksNews(`時代を先取り：あなたの会社は、先進事業「${S.name}」を世の中に先がけて手がけてきました（ふつうなら実用化は${S.era.y}年ごろ）。市場はまだ育つ途中で、これから大きくなります`, 'good');
+  return list;
 }
 /* 先進事業・衰える業種の数（いまの年まで） */
 function ksEraCounts() {
@@ -30806,6 +30840,7 @@ function ksNews(t, k = 'info') {
 function ksMonthIndex(m) { return (calMonth(m) + 8) % 12; } // 4月=0 … 3月=11
 function ksAdvance() {
   if (G.over || G.closing) return null;
+  if (typeof ksEraSync === 'function' && !G.isSub) ksEraSync(); // 時代を先取りした業種を、グループの会社にも合わせる
   const m = G.m;
   const before = { cash: G.monthStartCash ?? ksB('cash'), debt: ksDebt() };
   // 期首：前期末の未払費用・前払費用を元に戻す（再振替仕訳。事業ごと）
@@ -34869,7 +34904,7 @@ function ksStartPicks() {
   const out = Object.values(KS_LEGACY_TYPE).filter(n => KS_TYPES[n]);
   // 言葉と事業の型の組み合わせで、代表的な業種を選ぶ
   for (const [w, e] of [['超電導リニア', 'trans'], ['データセンター', 'cap'], ['総合商社', 'trade'], ['鉄道', 'trans'], ['航空', 'trans'], ['海運', 'trans'], ['倉庫', 'cap'], ['新聞', 'subs'], ['AI', 'pro'], ['携帯電話', 'subs'], ['ホテル', 'cap'], ['レーザー', 'mfg'], ['病院', 'cap'], ['発電', 'cap'], ['半導体', 'mfg'], ['原子力発電', 'cap'], ['防衛装備品', 'build'], ['小型衛星', 'build'], ['ナフサ', 'mfg']]) {
-    const S = KS_TYPE_LIST.find(x => x.eng === e && x.name.includes(w) && !out.includes(x.name)) || KS_TYPE_LIST.find(x => x.eng === e && x.key.includes(w.toLowerCase()) && !out.includes(x.name));
+    const S = KS_TYPE_LIST.find(x => !x.era && x.eng === e && x.name.includes(w) && !out.includes(x.name)) || KS_TYPE_LIST.find(x => !x.era && x.eng === e && x.key.includes(w.toLowerCase()) && !out.includes(x.name));
     if (S) out.push(S.name);
   }
   return out.slice(0, 26);
@@ -34883,7 +34918,9 @@ function ksStartStore() {
 }
 /* 開始画面：会社の概要（事業・おすすめ・業種を選ぶ・会社の状態）。会社経営モードと出世モード（くわしく決める）の両方で使う。condN：状態の見出し */
 function ksStartCoHtml(k, o = {}) {
-  k.units = k.units.filter(x => KS_TYPES[x.type]);
+  // o.adv：カスタムスタートの「先進事業でも始める」。入れていないときは、先進事業を事業から外す
+  UI.start.adv = !!o.adv;
+  k.units = k.units.filter(x => KS_TYPES[x.type] && (o.adv || !KS_TYPES[x.type].era));
   if (!k.units.length) k.units = [{ type: KS_LEGACY_TYPE.ret, sc: 1 }];
   const chosen = k.units.map((x, i) => { const S = KS_TYPES[x.type]; const ci = ksCapInfo(x.type); return `<li class="sunit"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><span class="stype-t"><button type="button" class="tname" data-act="kTbInfo" data-ctx="st" data-v="${esc(S.name)}" title="くわしく見る">${esc(S.name)}</button><span class="small muted">${esc(S.d || KS_ENG_INFO[S.eng].desc)}</span><span class="small">${esc(ci.n)} ${fmtNum(ksScToCap(x.type, x.sc || 1), 0)}${esc(ci.u)}${k.cu && k.cu.on && x.g ? `・${esc((KS_GROWTH.find(g => Math.abs(g[0] - x.g) < 1e-9) || [0, ''])[1])}` : ''}</span></span>
     <span class="stype-a"><span class="seg sm" role="radiogroup" aria-label="規模">${[[0.5, '小'], [1, '中'], [2, '大'], [4, '特大']].map(([v, l]) => `<button type="button" data-act="kStSc" data-i="${i}" data-v="${v}" aria-pressed="${x.sc === v}">${l}</button>`).join('')}</span>${k.units.length > 1 ? btn('外す', 'kStDel', { i }, 'sm ghost') : ''}</span></li>`; }).join('');
@@ -34892,17 +34929,23 @@ function ksStartCoHtml(k, o = {}) {
   const picks = pickAll.slice(0, k.morePicks ? pickAll.length : 8).map(n => `<button type="button" class="chip${k.units.some(x => x.type === n) ? ' on' : ''}" data-act="kStPick" data-v="${esc(n)}">${esc(KS_TYPES[n].icon)} ${esc(n)}</button>`).join('')
     + (pickAll.length > 8 ? `<button type="button" class="chip" data-act="kStMorePicks" aria-expanded="${!!k.morePicks}">${k.morePicks ? 'たたむ' : `ほかのおすすめ（${pickAll.length - 8}）`}</button>` : '');
   const conds = Object.entries(KS_COND).map(([c, C]) => `<button type="button" data-act="kStCond" data-v="${c}" aria-pressed="${k.cond === c}">${C.n}</button>`).join('');
-  return `<div class="field"><span>事業（${fmtNum(KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます）</span><ul class="sunits">${chosen}</ul></div>
+  // 先進事業のおすすめ（先取りを入れたときだけ）：大きな転換の事業から
+  const advAll = o.adv ? KS_ERA_LIST.filter(S => S.era.big).concat(KS_ERA_LIST.filter(S => !S.era.big)).slice(0, 24) : [];
+  const advPicks = !o.adv ? '' : advAll.slice(0, k.moreAdv ? advAll.length : 6).map(S => `<button type="button" class="chip${k.units.some(x => x.type === S.name) ? ' on' : ''}" data-act="kStPick" data-v="${esc(S.name)}">${esc(S.icon)} ${esc(S.name)}<span class="small muted">（${S.era.y}年ごろ）</span></button>`).join('')
+    + `<button type="button" class="chip" data-act="kStMoreAdv" aria-expanded="${!!k.moreAdv}">${k.moreAdv ? 'たたむ' : `ほかの先進事業（${advAll.length - 6}）`}</button>`;
+  return `<div class="field"><span>事業（${fmtNum(o.adv ? KS_TYPE_LIST.length : KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます${o.adv ? '。先進事業も選べます' : ''}）</span><ul class="sunits">${chosen}</ul></div>
     <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
+    ${o.adv ? `<div class="field"><span>先進事業（時代を先取りして始める。かっこは、ふつうに実用化される年）</span><div class="chips">${advPicks}</div></div>` : ''}
     <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
     <div class="field"><span>${esc(o.condN || '引き継ぐ会社の状態')}</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(o.condDesc ? o.condDesc(k.cond) : KS_COND[k.cond].desc)}</span></div>`;
 }
 /* 開始画面の設定から、会社をつくるときの中身（事業・状態・カスタムスタート・グループの会社）。会社の名前・社長・シードは別 */
-function ksStartCoOpts(k) {
-  // 成長（g）はカスタムスタートのときだけ使う。設備の数で決めた規模（sc）はいつも使う
-  const o = { units: k.units.filter(x => KS_TYPES[x.type]).map(x => ({ type: x.type, sc: x.sc, g: k.cu && k.cu.on ? (+x.g || 0) : 0 })), cond: k.cond };
+function ksStartCoOpts(k, oo = {}) {
+  // 成長（g）はカスタムスタートのときだけ使う。設備の数で決めた規模（sc）はいつも使う。先進事業は、先取り（oo.adv）を入れたときだけ
+  const okT = t => KS_TYPES[t] && (oo.adv || !KS_TYPES[t].era);
+  const o = { units: k.units.filter(x => okT(x.type)).map(x => ({ type: x.type, sc: x.sc, g: k.cu && k.cu.on ? (+x.g || 0) : 0 })), cond: k.cond };
   if (typeof ksCustomOptions === 'function') Object.assign(o, ksCustomOptions(k));
-  if (typeof ksSgOptions === 'function') { const sg = ksSgOptions(k); if (sg.length) o.startGroup = sg; } // 就任の時点のグループの会社
+  if (typeof ksSgOptions === 'function') { const sg = ksSgOptions(k).map(e => Object.assign({}, e, { units: e.units.filter(x => okT(x.type)) })).filter(e => e.units.length); if (sg.length) o.startGroup = sg; } // 就任の時点のグループの会社
   return o;
 }
 function renderStartK() {
@@ -34912,7 +34955,7 @@ function renderStartK() {
   let meta = null;
   try { meta = JSON.parse(lsGet(LSK.meta('a')) || 'null'); } catch (e) { meta = null; }
   const cont = meta && !meta.over && meta.desc ? btn(`続きから（${esc(meta.co)}・${ymLabel(meta.m)}）`, 'loadAuto') : '';
-  const coHtml = ksStartCoHtml(k);
+  const coHtml = ksStartCoHtml(k, { adv: typeof ksStartAdvOn === 'function' && ksStartAdvOn(k) });
   const terms = [[10, '10年'], [20, '20年'], [0, '定めない']].map(([v, l]) => `<button type="button" data-act="kStTerm" data-v="${v}" aria-pressed="${k.term === v}">${l}</button>`).join('');
   const setup = `<section class="setup" aria-labelledby="setupTitle">
     <div class="setup-head"><h2 id="setupTitle">始め方</h2>${cont}</div>
@@ -34947,6 +34990,7 @@ Object.assign(ACTIONS, {
   kStSc: d => { ksStartStore(); const k = UI.start.k; if (k.units[+d.i]) k.units[+d.i].sc = +d.v; render(); },
   kStCond: d => { ksStartStore(); UI.start.k.cond = d.v; render(); },
   kStTerm: d => { ksStartStore(); UI.start.k.term = +d.v; render(); },
+  kStMoreAdv: () => { ksStartStore(); const k = ksStartDefaults(); k.moreAdv = !k.moreAdv; render(); },
   kStart: () => {
     ksStartStore();
     const k = UI.start.k;
@@ -34954,13 +34998,16 @@ Object.assign(ACTIONS, {
     let co = (k.coEdited ? k.coName : '').trim() || ksDefaultCoName(k.units[0].type);
     if (!/株式会社|有限会社|合同会社/.test(co)) co = '株式会社' + co;
     const seedN = parseInt(String(k.seed).replace(/[^0-9]/g, ''), 10);
-    const o = Object.assign(ksStartCoOpts(k), { coName: co, ceo, term: k.term });
+    const adv = typeof ksStartAdvOn === 'function' && ksStartAdvOn(k);
+    const o = Object.assign(ksStartCoOpts(k, { adv }), { coName: co, ceo, term: k.term });
     if (Number.isFinite(seedN)) o.seed = seedN;
     if (typeof KS_ROOT !== 'undefined') KS_ROOT = null;
     if (o.form === 'gk') co = co.replace(/株式会社/, '合同会社'); else if (o.form === 'yk') co = co.replace(/株式会社/, '有限会社');
     o.coName = co;
     if (typeof ksNewGameCustom === 'function') ksNewGameCustom(o); else ksNewGame(o);
     if (typeof ksCeoStartApply === 'function') ksCeoStartApply(k); // 社長（あなた）の経歴と能力
+    // 時代を先取り：まだ実用化されていない先進事業から始めたら、あなたの会社が先がけて手がけてきた形にする（グループの会社の事業も）
+    if (adv && typeof ksEraPioneer === 'function') ksEraPioneer(o.units.map(x => x.type).concat(...(o.startGroup || []).map(e => e.units.map(x => x.type))));
     UI.tab = 'k_dash'; UI.kFy = null; UI.kJm = null; UI.guideSel = null; UI.kUnit = null;
     render();
     window.scrollTo({ top: 0 });
@@ -35031,6 +35078,7 @@ const KS_TB_CTX = {
   // 開始画面：行を押すと「くわしく」。「これにする」（この業種だけにする）か「＋加える」
   st: {
     on: S => ksStartDefaults().units.some(x => x.type === S.name),
+    adv: () => !!(UI.start && UI.start.adv), // カスタムスタートの「先進事業でも始める」
     main: S => ['kTbInfo', { ctx: 'st', v: S.name }],
     acts: (S, on) => on ? '<span class="tag ok">選んでいる</span>' : btn('これにする', 'kStPick', { v: S.name }, 'sm primary') + btn('＋加える', 'kStAdd', { v: S.name }, 'sm'),
     foot: (S, on) => on ? btn('選んでいる', 'noop', {}, 'primary', { disabled: true }) : btn('＋事業に加える', 'kTiDo', { ctx: 'st', v: S.name, how: 'add' }) + btn('この業種にする', 'kTiDo', { ctx: 'st', v: S.name, how: 'pick' }, 'primary'),
@@ -35056,6 +35104,7 @@ const KS_TB_CTX = {
   // 就任の時点のグループの会社の事業（押すたびに加える・外す）
   sg: {
     on: S => !!(UI.sg && UI.sg.e && UI.sg.e.units.some(x => x.type === S.name)),
+    adv: () => !!(UI.start && UI.start.adv),
     main: S => ['kSgUAdd', { v: S.name }],
     acts: S => btn('くわしく', 'kTbInfo', { ctx: 'sg', v: S.name }, 'sm ghost'),
     foot: (S, on) => btn(on ? 'この会社の事業から外す' : 'この会社の事業に加える', 'kTiDo', { ctx: 'sg', v: S.name }, on ? '' : 'primary'),
@@ -35082,7 +35131,7 @@ function ksTbRow(ctx, S, lv) {
 function ksTbKeep(T, skip) { return S => (!T.eng || S.eng === T.eng) && !(skip && skip.has(S.name)); }
 function ksTbBody(ctx) {
   const T = ksTb(ctx), C = KS_TB_CTX[ctx];
-  const skip = ksEraSkip(ctx, C.skip ? C.skip() : null); // まだ生まれていない先進事業・終わった業種は出さない
+  const skip = ksEraSkip(ctx, C.skip ? C.skip() : null, { adv: C.adv ? C.adv() : false }); // まだ生まれていない先進事業・終わった業種は出さない（開始の画面は、先取りを入れたときだけ先進事業も出す）
   const q = (T.q || '').trim();
   if (q) {
     const r = ksTypeFind(q, { eng: T.eng, limit: T.lim, skip });
@@ -42928,12 +42977,14 @@ Object.assign(TERMS, {
 /* =========================================================
  *  29j_kaisha_custom_ui.js : カスタムスタート（始め方の画面）
  *   会社の形（株式会社・合同会社・特例有限会社・持株会社）、本社の所在地、資本金・現預金・借入金、
- *   本社の土地と建物、景気・為替、創業の年を決めて始める
+ *   本社の土地と建物、景気・為替、創業の年を決めて始める。先進事業（まだ実用化されていない事業）から、時代を先取りして始めることもできる
  * ========================================================= */
 
 function ksCustomDefaults(k) {
-  return k.cu || (k.cu = { on: false, form: 'kk', pref: KS_HOME_PREF, capital: '', cash: '', debt: '', hqLand: false, eco: 'normal', fx: 148, founded: '' });
+  return k.cu || (k.cu = { on: false, form: 'kk', pref: KS_HOME_PREF, capital: '', cash: '', debt: '', hqLand: false, eco: 'normal', fx: 148, founded: '', adv: false });
 }
+/* 先進事業でも始める（カスタムスタートを入れていて、先取りの欄も入れているとき） */
+function ksStartAdvOn(k) { const c = k && k.cu; return !!(c && c.on && c.adv); }
 const KS_CU_FORMS = [
   ['kk', '株式会社', KS_FORMS.kk.desc],
   ['gk', '合同会社', KS_FORMS.gk.desc],
@@ -42951,6 +43002,7 @@ function ksCustomHtml(k) {
   return `<details class="custom field"${c.on ? ' open' : ''}><summary>カスタムスタート（会社の形・本社の場所・資金と資産を決める）</summary>
     <label class="inline" style="margin:6px 0"><input type="checkbox" data-ch="kCuOn" ${c.on ? 'checked' : ''}> この設定で始める</label>
     <div class="cu-body${c.on ? '' : ' off'}">
+    <div class="field cu-adv"><label class="inline"><input type="checkbox" data-ch="kCuAdv" ${c.adv ? 'checked' : ''}> 先進事業でも始める（時代を先取りする）</label><span class="small muted">核融合発電・量子コンピューター・宇宙旅行・培養肉など、まだ実用化されていない${KS_ERA_LIST.length}の先進事業も、上の「業種を選ぶ」とおすすめに出ます。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くまで）。その業種は世の中でも始められるようになります。</span></div>
     <div class="field"><span>会社の形</span><div class="seg wrap" role="radiogroup">${forms}</div><span class="small muted">${esc(fd)}</span></div>
     <label class="field"><span>本社の所在地</span><select data-ch="kCuPref">${prefs}</select><span class="small muted">最低賃金 ${fmtNum(P.mw, 0)}円・商業地 ${fmtNum(P.land.com / 1e4, 1)}万円/㎡・地震 ${KS_RISK_LV[P.risk.eq]}・台風 ${KS_RISK_LV[P.risk.ty]}・${esc(KS_PREF_REG[P.reg])}</span></label>
     <div class="grid g3 cu-nums">${num('capital', '資本金（万円）', 'そのまま', 'min="1" step="100"')}${num('cash', '現預金（万円）', 'そのまま', 'min="1" step="100"')}${num('debt', '借入金（万円）', 'そのまま', 'min="0" step="100"')}</div>
@@ -43004,6 +43056,7 @@ Object.assign(CHANGES, {
   },
   kCuGrow: el => { const k = UI.start.k, x = k.units[+el.dataset.i]; if (!x) return; x.g = +el.value; const c = ksCustomDefaults(k); c.on = true; const cb = document.querySelector('[data-ch="kCuOn"]'); if (cb) cb.checked = true; },
   kCuOn: el => { ksStartStore(); ksCustomDefaults(UI.start.k).on = el.checked; render(); },
+  kCuAdv: el => { ksStartStore(); const c = ksCustomDefaults(UI.start.k); c.adv = el.checked; if (el.checked) c.on = true; ksTbReset('st'); render(); },
   kCuPref: el => { ksStartStore(); const c = ksCustomDefaults(UI.start.k); c.pref = +el.value; c.on = true; render(); },
   kCuLand: el => { ksStartStore(); const c = ksCustomDefaults(UI.start.k); c.hqLand = el.checked; c.on = true; render(); },
   kCu: el => { const c = ksCustomDefaults(UI.start.k); c[el.dataset.k] = el.value; c.on = true; const cb = document.querySelector('[data-ch="kCuOn"]'); if (cb) cb.checked = true; const b = document.querySelector('.cu-body'); if (b) b.classList.remove('off'); },
@@ -51103,15 +51156,27 @@ const ksEraPct = f => `${Math.round(f * 100)}%`;
 /* 業種の一覧の印 */
 function ksEraTagHtml(S) {
   const I = ksEraInfo(S);
-  if (I.kind === 'adv') return I.born ? tag(`先進・${ymOf(I.bornM).y}年〜`, 'info') : '';
+  if (I.kind === 'adv') return I.born ? tag(ksEraEarly(S) ? '先進・先取り' : `先進・${ymOf(I.bornM).y}年〜`, 'info') : '';
   if (I.kind === 'fade') return I.st === 'fading' ? tag(`衰退期・需要${ksEraPct(I.f)}`, 'warn') : I.st === 'pre' && S.fade.y0 - (ksEraLive() ? ymOf(G.m).y : START_YEAR) <= 10 ? tag('これから衰える見込み', '') : '';
   return '';
 }
 /* 「くわしく」と新しい事業の画面に出す説明 */
-function ksEraNoteHtml(S) {
+function ksEraNoteHtml(S, ctx) {
+  // 開始の画面（就任の時点の姿。前の会社の時計は使わない）
+  if (ctx === 'st' || ctx === 'sg') {
+    if (S.era) {
+      const F = KS_ERA_FIELDS[S.era.f];
+      return UI.start && UI.start.adv
+        ? `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：ふつうなら${S.era.y}年ごろに実用化される事業です。この業種で始めると、あなたの会社が世の中に先がけて4年前から手がけてきた形になり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くへ）。</div>`
+        : `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：まだ実用化されていません（${S.era.y}年ごろの見込み）。カスタムスタートの「先進事業でも始める」を入れると、時代を先取りしてこの事業から始められます。</div>`;
+    }
+    if (S.fade) return `<div class="callout ke-note fade"><b>これから衰える見込みの業種（${esc(S.fade.n)}）</b>：${esc(S.fade.why)}。${S.fade.y0}年ごろから需要が減り始め、${S.fade.y1}年ごろには新しく始める会社がなくなる見込みです。</div>`;
+    return '';
+  }
   const I = ksEraInfo(S);
   if (I.kind === 'adv') {
     const F = KS_ERA_FIELDS[S.era.f];
+    if (I.born && ksEraEarly(S)) return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）・先取り</b>：あなたの会社が世の中に先がけて手がけてきた事業です（ふつうなら${S.era.y}年ごろに実用化）。需要はいま標準の${ksEraPct(I.f)}で、これからも${ksEraPct(1.2)}近くまで育つ見込みです。</div>`;
     if (!I.born) return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：まだ実用化されていません。${S.era.y}年ごろに始められるようになる見込みです。</div>`;
     return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：${ymLabel(I.bornM)}に実用化。生まれたばかりの市場はまだ小さく、需要はいま標準の${ksEraPct(I.f)}。10年ほどで${ksEraPct(ksEraAdvF(S, I.bornM + 120))}近くまで育つ見込みです。早く始めるほど、育つ市場の伸びを取り込めます。</div>`;
   }
@@ -51124,13 +51189,13 @@ function ksEraNoteHtml(S) {
   return '';
 }
 const ksTypeInfoHtmlEra0 = ksTypeInfoHtml;
-ksTypeInfoHtml = (S, o = {}) => ksEraNoteHtml(S) + ksTypeInfoHtmlEra0(S, o);
+ksTypeInfoHtml = (S, o = {}) => ksEraNoteHtml(S, o.ctx) + ksTypeInfoHtmlEra0(S, o);
 const ksTbRowEra0 = ksTbRow;
 ksTbRow = (ctx, S, lv) => {
   const h = ksTbRowEra0(ctx, S, lv);
   if (!S.era && !S.fade) return h;
   // 開始の画面は、就任の時点（2027年1月）の姿で印をつける
-  const t = (ctx === 'st' || ctx === 'sg') ? (S.fade ? tag('これから衰える見込み', '') : '') : ksEraTagHtml(S);
+  const t = (ctx === 'st' || ctx === 'sg') ? (S.era ? tag(`先進・ふつうは${S.era.y}年ごろ`, 'info') : S.fade ? tag('これから衰える見込み', '') : '') : ksEraTagHtml(S);
   return t ? h.replace('</b>', `</b> ${t}`) : h;
 };
 
@@ -51165,7 +51230,7 @@ KS_SCREENS.k_era = () => {
     const f = ksEraAdvF(S, G.m);
     const fresh = G.m - ksEraBornM(S) < 12;
     return `<li class="ke-item"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><div class="ke-main"><div class="ke-nm"><b>${esc(S.name)}</b>${fresh ? tag('新しい', 'ok') : ''}${S.era.big ? tag('大きな転換', 'brass') : ''}</div>
-      <div class="small muted">${esc(KS_ERA_FIELDS[S.era.f].n)}・${ymLabel(ksEraBornM(S))}に実用化・${esc(KS_ENG_INFO[S.eng].n)}</div>
+      <div class="small muted">${esc(KS_ERA_FIELDS[S.era.f].n)}・${ksEraEarly(S) ? `あなたの会社が先取り（ふつうなら${S.era.y}年ごろ）` : `${ymLabel(ksEraBornM(S))}に実用化`}・${esc(KS_ENG_INFO[S.eng].n)}</div>
       <div class="small">${esc(ksTbShort(S.d, 90))}</div>
       <div class="ke-grow" title="市場の育ち（標準＝100%）"><span>市場の育ち</span><i><b style="width:${Math.round(clamp((f - 0.8) / 0.4, 0, 1) * 100)}%"></b></i><em>${ksEraPct(f)}</em></div></div>
       <div class="ke-acts">${btn('くわしく', 'kTbInfo', { ctx: 'nu', v: S.name }, 'sm ghost')}${have.has(S.name) ? tag('手がけている', 'ok') : btn('始める', 'kEraStart', { v: S.name }, 'sm primary')}</div></li>`;
@@ -51221,6 +51286,7 @@ if (typeof HELP_K !== 'undefined') HELP_K.push(['時代の流れと先進事業'
   <ul><li><b>先進事業</b>：核融合発電・量子コンピューター・宇宙旅行・培養肉・空飛ぶクルマの定期路線など、${KS_ERA_LIST.length}の事業が、${ymOf(ksEraBornM(KS_ERA_LIST[0])).y}年ごろから${ymOf(ksEraBornM(KS_ERA_LIST[KS_ERA_LIST.length - 1])).y}年ごろにかけて一つずつ実用化されます。実用化されると「新しい事業を始める」で選べるようになり、子会社の設立・M&Aの候補・新規事業開発の種にも出てきます。</li>
   <li><b>市場の育ち</b>：生まれたばかりの市場は小さく、需要は標準の80%から始まって、10年ほどで115%を超えるまで育ちます。早く始めると初めは苦しいものの、伸びを取り込めます。</li>
   <li><b>衰えていく業種</b>：紙の新聞・ガソリンスタンド・エンジンの部品・はんこ・地上波の放送など。決まった年から需要が減り始め、終わりの年には新しく始める会社がなくなります。続けている会社の需要も細り続けるので、撤退か新しい事業への切り替えを考えます。</li>
+  <li><b>時代を先取りして始める</b>：開始の画面のカスタムスタートで「先進事業でも始める」を入れると、まだ実用化されていない先進事業も選べます（グループの会社の事業にも）。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場は標準の約100%から120%近くまで育ちます。その業種は世の中でも始められるようになります。</li>
   <li>実用化と衰えの年は、どの会社でも同じです（同じ世界の歴史）。業種を選ぶ一覧の「先進」「衰退期」の印と、「くわしく」の説明でも分かります。</li></ul>`]);
 
 /* ---- 34_kaisha_board.js ---- */

@@ -474,6 +474,7 @@ function ksNews(t, k = 'info') {
 function ksMonthIndex(m) { return (calMonth(m) + 8) % 12; } // 4月=0 … 3月=11
 function ksAdvance() {
   if (G.over || G.closing) return null;
+  if (typeof ksEraSync === 'function' && !G.isSub) ksEraSync(); // 時代を先取りした業種を、グループの会社にも合わせる
   const m = G.m;
   const before = { cash: G.monthStartCash ?? ksB('cash'), debt: ksDebt() };
   // 期首：前期末の未払費用・前払費用を元に戻す（再振替仕訳。事業ごと）

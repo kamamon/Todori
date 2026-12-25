@@ -1269,7 +1269,7 @@ function ksStartPicks() {
   const out = Object.values(KS_LEGACY_TYPE).filter(n => KS_TYPES[n]);
   // 言葉と事業の型の組み合わせで、代表的な業種を選ぶ
   for (const [w, e] of [['超電導リニア', 'trans'], ['データセンター', 'cap'], ['総合商社', 'trade'], ['鉄道', 'trans'], ['航空', 'trans'], ['海運', 'trans'], ['倉庫', 'cap'], ['新聞', 'subs'], ['AI', 'pro'], ['携帯電話', 'subs'], ['ホテル', 'cap'], ['レーザー', 'mfg'], ['病院', 'cap'], ['発電', 'cap'], ['半導体', 'mfg'], ['原子力発電', 'cap'], ['防衛装備品', 'build'], ['小型衛星', 'build'], ['ナフサ', 'mfg']]) {
-    const S = KS_TYPE_LIST.find(x => x.eng === e && x.name.includes(w) && !out.includes(x.name)) || KS_TYPE_LIST.find(x => x.eng === e && x.key.includes(w.toLowerCase()) && !out.includes(x.name));
+    const S = KS_TYPE_LIST.find(x => !x.era && x.eng === e && x.name.includes(w) && !out.includes(x.name)) || KS_TYPE_LIST.find(x => !x.era && x.eng === e && x.key.includes(w.toLowerCase()) && !out.includes(x.name));
     if (S) out.push(S.name);
   }
   return out.slice(0, 26);
@@ -1283,7 +1283,9 @@ function ksStartStore() {
 }
 /* 開始画面：会社の概要（事業・おすすめ・業種を選ぶ・会社の状態）。会社経営モードと出世モード（くわしく決める）の両方で使う。condN：状態の見出し */
 function ksStartCoHtml(k, o = {}) {
-  k.units = k.units.filter(x => KS_TYPES[x.type]);
+  // o.adv：カスタムスタートの「先進事業でも始める」。入れていないときは、先進事業を事業から外す
+  UI.start.adv = !!o.adv;
+  k.units = k.units.filter(x => KS_TYPES[x.type] && (o.adv || !KS_TYPES[x.type].era));
   if (!k.units.length) k.units = [{ type: KS_LEGACY_TYPE.ret, sc: 1 }];
   const chosen = k.units.map((x, i) => { const S = KS_TYPES[x.type]; const ci = ksCapInfo(x.type); return `<li class="sunit"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><span class="stype-t"><button type="button" class="tname" data-act="kTbInfo" data-ctx="st" data-v="${esc(S.name)}" title="くわしく見る">${esc(S.name)}</button><span class="small muted">${esc(S.d || KS_ENG_INFO[S.eng].desc)}</span><span class="small">${esc(ci.n)} ${fmtNum(ksScToCap(x.type, x.sc || 1), 0)}${esc(ci.u)}${k.cu && k.cu.on && x.g ? `・${esc((KS_GROWTH.find(g => Math.abs(g[0] - x.g) < 1e-9) || [0, ''])[1])}` : ''}</span></span>
     <span class="stype-a"><span class="seg sm" role="radiogroup" aria-label="規模">${[[0.5, '小'], [1, '中'], [2, '大'], [4, '特大']].map(([v, l]) => `<button type="button" data-act="kStSc" data-i="${i}" data-v="${v}" aria-pressed="${x.sc === v}">${l}</button>`).join('')}</span>${k.units.length > 1 ? btn('外す', 'kStDel', { i }, 'sm ghost') : ''}</span></li>`; }).join('');
@@ -1292,17 +1294,23 @@ function ksStartCoHtml(k, o = {}) {
   const picks = pickAll.slice(0, k.morePicks ? pickAll.length : 8).map(n => `<button type="button" class="chip${k.units.some(x => x.type === n) ? ' on' : ''}" data-act="kStPick" data-v="${esc(n)}">${esc(KS_TYPES[n].icon)} ${esc(n)}</button>`).join('')
     + (pickAll.length > 8 ? `<button type="button" class="chip" data-act="kStMorePicks" aria-expanded="${!!k.morePicks}">${k.morePicks ? 'たたむ' : `ほかのおすすめ（${pickAll.length - 8}）`}</button>` : '');
   const conds = Object.entries(KS_COND).map(([c, C]) => `<button type="button" data-act="kStCond" data-v="${c}" aria-pressed="${k.cond === c}">${C.n}</button>`).join('');
-  return `<div class="field"><span>事業（${fmtNum(KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます）</span><ul class="sunits">${chosen}</ul></div>
+  // 先進事業のおすすめ（先取りを入れたときだけ）：大きな転換の事業から
+  const advAll = o.adv ? KS_ERA_LIST.filter(S => S.era.big).concat(KS_ERA_LIST.filter(S => !S.era.big)).slice(0, 24) : [];
+  const advPicks = !o.adv ? '' : advAll.slice(0, k.moreAdv ? advAll.length : 6).map(S => `<button type="button" class="chip${k.units.some(x => x.type === S.name) ? ' on' : ''}" data-act="kStPick" data-v="${esc(S.name)}">${esc(S.icon)} ${esc(S.name)}<span class="small muted">（${S.era.y}年ごろ）</span></button>`).join('')
+    + `<button type="button" class="chip" data-act="kStMoreAdv" aria-expanded="${!!k.moreAdv}">${k.moreAdv ? 'たたむ' : `ほかの先進事業（${advAll.length - 6}）`}</button>`;
+  return `<div class="field"><span>事業（${fmtNum(o.adv ? KS_TYPE_LIST.length : KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます${o.adv ? '。先進事業も選べます' : ''}）</span><ul class="sunits">${chosen}</ul></div>
     <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
+    ${o.adv ? `<div class="field"><span>先進事業（時代を先取りして始める。かっこは、ふつうに実用化される年）</span><div class="chips">${advPicks}</div></div>` : ''}
     <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
     <div class="field"><span>${esc(o.condN || '引き継ぐ会社の状態')}</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(o.condDesc ? o.condDesc(k.cond) : KS_COND[k.cond].desc)}</span></div>`;
 }
 /* 開始画面の設定から、会社をつくるときの中身（事業・状態・カスタムスタート・グループの会社）。会社の名前・社長・シードは別 */
-function ksStartCoOpts(k) {
-  // 成長（g）はカスタムスタートのときだけ使う。設備の数で決めた規模（sc）はいつも使う
-  const o = { units: k.units.filter(x => KS_TYPES[x.type]).map(x => ({ type: x.type, sc: x.sc, g: k.cu && k.cu.on ? (+x.g || 0) : 0 })), cond: k.cond };
+function ksStartCoOpts(k, oo = {}) {
+  // 成長（g）はカスタムスタートのときだけ使う。設備の数で決めた規模（sc）はいつも使う。先進事業は、先取り（oo.adv）を入れたときだけ
+  const okT = t => KS_TYPES[t] && (oo.adv || !KS_TYPES[t].era);
+  const o = { units: k.units.filter(x => okT(x.type)).map(x => ({ type: x.type, sc: x.sc, g: k.cu && k.cu.on ? (+x.g || 0) : 0 })), cond: k.cond };
   if (typeof ksCustomOptions === 'function') Object.assign(o, ksCustomOptions(k));
-  if (typeof ksSgOptions === 'function') { const sg = ksSgOptions(k); if (sg.length) o.startGroup = sg; } // 就任の時点のグループの会社
+  if (typeof ksSgOptions === 'function') { const sg = ksSgOptions(k).map(e => Object.assign({}, e, { units: e.units.filter(x => okT(x.type)) })).filter(e => e.units.length); if (sg.length) o.startGroup = sg; } // 就任の時点のグループの会社
   return o;
 }
 function renderStartK() {
@@ -1312,7 +1320,7 @@ function renderStartK() {
   let meta = null;
   try { meta = JSON.parse(lsGet(LSK.meta('a')) || 'null'); } catch (e) { meta = null; }
   const cont = meta && !meta.over && meta.desc ? btn(`続きから（${esc(meta.co)}・${ymLabel(meta.m)}）`, 'loadAuto') : '';
-  const coHtml = ksStartCoHtml(k);
+  const coHtml = ksStartCoHtml(k, { adv: typeof ksStartAdvOn === 'function' && ksStartAdvOn(k) });
   const terms = [[10, '10年'], [20, '20年'], [0, '定めない']].map(([v, l]) => `<button type="button" data-act="kStTerm" data-v="${v}" aria-pressed="${k.term === v}">${l}</button>`).join('');
   const setup = `<section class="setup" aria-labelledby="setupTitle">
     <div class="setup-head"><h2 id="setupTitle">始め方</h2>${cont}</div>
@@ -1347,6 +1355,7 @@ Object.assign(ACTIONS, {
   kStSc: d => { ksStartStore(); const k = UI.start.k; if (k.units[+d.i]) k.units[+d.i].sc = +d.v; render(); },
   kStCond: d => { ksStartStore(); UI.start.k.cond = d.v; render(); },
   kStTerm: d => { ksStartStore(); UI.start.k.term = +d.v; render(); },
+  kStMoreAdv: () => { ksStartStore(); const k = ksStartDefaults(); k.moreAdv = !k.moreAdv; render(); },
   kStart: () => {
     ksStartStore();
     const k = UI.start.k;
@@ -1354,13 +1363,16 @@ Object.assign(ACTIONS, {
     let co = (k.coEdited ? k.coName : '').trim() || ksDefaultCoName(k.units[0].type);
     if (!/株式会社|有限会社|合同会社/.test(co)) co = '株式会社' + co;
     const seedN = parseInt(String(k.seed).replace(/[^0-9]/g, ''), 10);
-    const o = Object.assign(ksStartCoOpts(k), { coName: co, ceo, term: k.term });
+    const adv = typeof ksStartAdvOn === 'function' && ksStartAdvOn(k);
+    const o = Object.assign(ksStartCoOpts(k, { adv }), { coName: co, ceo, term: k.term });
     if (Number.isFinite(seedN)) o.seed = seedN;
     if (typeof KS_ROOT !== 'undefined') KS_ROOT = null;
     if (o.form === 'gk') co = co.replace(/株式会社/, '合同会社'); else if (o.form === 'yk') co = co.replace(/株式会社/, '有限会社');
     o.coName = co;
     if (typeof ksNewGameCustom === 'function') ksNewGameCustom(o); else ksNewGame(o);
     if (typeof ksCeoStartApply === 'function') ksCeoStartApply(k); // 社長（あなた）の経歴と能力
+    // 時代を先取り：まだ実用化されていない先進事業から始めたら、あなたの会社が先がけて手がけてきた形にする（グループの会社の事業も）
+    if (adv && typeof ksEraPioneer === 'function') ksEraPioneer(o.units.map(x => x.type).concat(...(o.startGroup || []).map(e => e.units.map(x => x.type))));
     UI.tab = 'k_dash'; UI.kFy = null; UI.kJm = null; UI.guideSel = null; UI.kUnit = null;
     render();
     window.scrollTo({ top: 0 });
