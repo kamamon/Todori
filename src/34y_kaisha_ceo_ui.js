@@ -112,7 +112,7 @@ function ksCeoLadderHtml(P) {
 }
 function ksCeoAbHtml(P) {
   const C = P.career;
-  const row = ([k, [n, d]]) => { const v = P.ab[k], cap = ksCeoCap(k); return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b>${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}</div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${C.ab0[k]}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
+  const row = ([k, [n, d]]) => { const v = P.ab[k], cap = ksCeoCap(k); return `<li class="sh-ab"><div class="sh-ab-n"><b>${n}</b>${cap > 99 ? `<span class="tag brass" data-tip="壁の出来事を越えて解放した上限">上限${cap}</span>` : ''}</div><div class="sh-ab-bar" role="img" aria-label="${esc(`${n} ${Math.floor(v)}`)}"><i style="width:${Math.min(100, v)}%"${v > 99 ? ' class="over"' : ''}></i>${C && C.ab0 && isFinite(C.ab0[k]) ? `<u style="left:${Math.min(100, C.ab0[k])}%" data-tip="入社のとき ${Math.floor(C.ab0[k])}"></u>` : ''}</div><div class="sh-ab-v num">${Math.floor(v)}</div><div class="sh-ab-d small muted">${esc(d)}${typeof ksCeoAbUses === 'function' && ksCeoAbUses(k).length ? `。経営では：${esc(ksCeoAbUses(k).join('・'))}` : ''}</div></li>`; };
   return `<ul class="sh-abs ceo-abs">${Object.entries(KS_CEO_AB).map(row).join('')}</ul><p class="small muted" style="margin:10px 0 0">社長の出来事の成り行き、社長の時間・社長の一手の効き目に加えて、いつも経営そのものに効きます（「経営への効き目」）。出来事でうまくいくと、使った能力が少し伸びます。${C ? '細い線は、入社のときの値です。' : ''}</p>`;
 }
 /* 能力が経営に与える効き目（いつも効く） */
@@ -168,7 +168,7 @@ KS_SCREENS.k_ceo = () => {
       ${panel(`${call}の一手`, ksCeoMovesHtml(), { flush: true })}
       ${panel('社長のその先', ksCeoLadderHtml(P))}
     </div><div class="stack">
-      ${panel('能力', ksCeoAbHtml(P))}
+      ${panel('能力', ksCeoAbHtml(P), { aside: btn('能力を編集', 'tkEdOpen', {}, 'sm') })}
       ${panel('経営への効き目', ksCeoTraitHtml(P), { aside: '能力から・いつも' })}
       ${panel('特殊能力', tkOwnHtml(ksCeoTk(), P.ab), { aside: btn('能力と特殊能力を編集', 'tkEdOpen', {}, 'sm ghost') })}
       ${people ? panel('人脈', people) : ''}
@@ -267,18 +267,18 @@ function ksCeoStartHtml(k) {
   const ab = ksCeoStartAb(k);
   const avg = Math.round(sum(Object.keys(KS_CEO_AB), x => ab[x]) / 12);
   const btns = Object.entries(KS_CEO_BG).map(([id, B]) => `<button type="button" class="preset${bg === id ? ' on' : ''}" data-act="kStCeoBg" data-v="${id}" aria-pressed="${bg === id}"><b>${esc(B.n)}</b><span>${B.age}歳・${esc(ksCeoStrong(B.ab))}</span></button>`).join('')
-    + `<button type="button" class="preset custom${custom ? ' on' : ''}" data-act="kStCeoBg" data-v="custom" aria-pressed="${custom}"><b>自分で決める</b><span>12の能力を1〜99で</span></button>`;
+    + `<button type="button" class="preset custom${custom ? ' on' : ''}" data-act="kStCeoBg" data-v="custom" aria-pressed="${custom}"><b>自分で決める</b><span>12の能力を1〜120で</span></button>`;
   const rows = KS_CEO_AB_G.map(([gn, ks]) => `<tr class="sec"><td colspan="${custom ? 4 : 3}">${gn}</td></tr>${ks.map(key => {
     const v = ab[key], n = KS_CEO_AB[key][0];
-    const bt = custom ? `<td class="sh-al-btn"><button type="button" class="btn sm" data-act="kStCeoCu" data-k="${key}" data-d="-5" aria-label="${n}を5下げる"${v <= 1 ? ' disabled' : ''}>−5</button><button type="button" class="btn sm" data-act="kStCeoCu" data-k="${key}" data-d="5" aria-label="${n}を5上げる"${v >= 99 ? ' disabled' : ''}>＋5</button></td>` : '';
-    return `<tr><th scope="row">${n}<span class="small muted">${esc(ksCeoAbUses(key).slice(0, 3).join('・') || KS_CEO_AB[key][1])}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${v}%"></i></span></td><td class="sh-al-v num">${v}</td>${bt}</tr>`;
+    const bt = custom ? `<td class="sh-al-btn"><button type="button" class="btn sm" data-act="kStCeoCu" data-k="${key}" data-d="-5" aria-label="${n}を5下げる"${v <= 1 ? ' disabled' : ''}>−5</button><button type="button" class="btn sm" data-act="kStCeoCu" data-k="${key}" data-d="5" aria-label="${n}を5上げる"${v >= AB_CAP_MAX ? ' disabled' : ''}>＋5</button></td>` : '';
+    return `<tr><th scope="row">${n}${v > AB_CAP0 ? `<span class="tag brass">上限${abCapNeed(v)}</span>` : ''}<span class="small muted">${esc(ksCeoAbUses(key).slice(0, 3).join('・') || KS_CEO_AB[key][1])}</span></th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${Math.min(100, v)}%"${v > AB_CAP0 ? ' class="over"' : ''}></i></span></td><td class="sh-al-v num">${v}</td>${bt}</tr>`;
   }).join('')}`).join('');
-  const all = custom ? `<div class="row" style="margin-top:6px"><span class="small muted">まとめて決める</span>${[30, 45, 55, 70, 90].map(v => `<button type="button" class="chip" data-act="kStCeoCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>` : '';
+  const all = custom ? `<div class="row" style="margin-top:6px"><span class="small muted">まとめて決める</span>${[30, 45, 55, 70, 90, 99, 110, 120].map(v => `<button type="button" class="chip" data-act="kStCeoCuAll" data-v="${v}">すべて${v}</button>`).join('')}</div>` : '';
   const tkSel = custom ? (k.ceoTk || []) : [];
   const fx = ksCeoTraitList(ab, 'pres', false, tkSel.length ? Object.assign(tkNew(), { have: tkSel }) : null).filter(x => Math.abs(x.dv) > 1e-3).sort((a, b) => Math.abs(b.dv / b.T.amp) - Math.abs(a.dv / a.T.amp)).slice(0, 6)
     .map(x => `<span class="tag ${x.good ? 'ok' : 'bad'}">${esc(x.T.n.replace(/（.*）/, ''))} ${ksCeoTraitFmt(x)}</span>`).join(' ');
   return `<div class="field ceo-st"><span>社長（あなた）の経歴と能力</span><div class="presets ceo-bgs">${btns}</div>
-    <span class="small muted">${custom ? '能力と特殊能力を自由に決めます。高くするほど経営は楽になります（腕試しや、物語づくりに）。' : esc(KS_CEO_BG[bg].d)}</span>
+    <span class="small muted">${custom ? '能力（1〜120）と特殊能力を自由に決めます。100を超える能力は、上限を110・120に解放した形で始まります。高くするほど経営は楽になります（腕試しや、物語づくりに）。始めたあとも、「社長の手帳」やメニューから書き換えられます。' : esc(KS_CEO_BG[bg].d)}</span>
     <details class="sh-det ceo-st-det"${custom ? ' open' : ''}><summary>12の能力${custom ? '（自分で決める）' : 'を見る'}・平均 <b class="num">${avg}</b></summary>${all}<table class="sh-al">${rows}</table></details>
     ${custom ? `<details class="sh-det ceo-st-det" open><summary>特殊能力（自分で決める）・${tkSel.length}個</summary>${tkPickHtml(tkSel, 'kStCeoTk')}</details>` : ''}
     <div class="ceo-st-fx"><span class="small muted">経営への効き目（強く出るもの）</span><div>${fx || '<span class="small muted">どれもふつうです</span>'}</div></div></div>`;
@@ -296,7 +296,7 @@ Object.assign(ACTIONS, {
     k.ceoBg = d.v;
     render();
   },
-  kStCeoCu: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; k.ceoCu[d.k] = clamp((k.ceoCu[d.k] || 50) + +d.d, 1, 99); render(); },
+  kStCeoCu: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; k.ceoCu[d.k] = clamp((k.ceoCu[d.k] || 50) + +d.d, 1, AB_CAP_MAX); render(); },
   kStCeoTk: d => { ksStartStore(); const k = UI.start.k; k.ceoTk = tkToggle(k.ceoTk, d.v); render(); },
   kStCeoCuAll: d => { ksStartStore(); const k = UI.start.k; if (!k.ceoCu) return; for (const key of Object.keys(KS_CEO_AB)) k.ceoCu[key] = +d.v; render(); },
 });

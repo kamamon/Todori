@@ -69,8 +69,8 @@ if (doShots && !fs.existsSync(out)) fs.mkdirSync(out);
     await shot('edit');
     await page.click('[data-act="tkEdSave"]'); await wait(150);
     const r = await page.evaluate(() => ({ cap: window.Toudori.G.abCap.plan, v: window.Toudori.G.ab.plan, chk: window.Toudori.check() }));
-    if (r.cap !== 110) errors.push(`編集で上限が110にならない（${r.cap}）`);
-    if (!(r.v <= 110)) errors.push(`上限を超えて能力を上げられる（${r.v}）`);
+    if (r.cap !== (r.v > 110 ? 120 : 110)) errors.push(`編集で上限が能力に合わない（上限${r.cap}・能力${r.v}）`);
+    if (!(r.v <= 120)) errors.push(`120を超えて能力を上げられる（${r.v}）`);
     if (r.chk.length) errors.push('整合性：' + r.chk[0]);
   }
   await closeAll();

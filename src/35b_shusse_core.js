@@ -77,8 +77,9 @@ function shNewGame(o) {
   G = { mode: 'shusse', version: SH_SAVE_VERSION, seed, rs: seed, m: 0, name: o.name || '山田 太郎', origin, custom: !!o.custom, age0: O.age, rank: O.rank || 0, rankM: 0, pts: 0, org: o.org === 'sub' ? 'sub' : 'parent',
     rel: { peers: 50, cli: 45, top: 22, out: 30 }, team: 45, fatigue: 15, rep: 40, slots: ['work', 'work', 'study:exec'], q: { sum: 0, n: 0, bonus: 0, last: null }, evals: [], ach: [], flags: {}, hist: [], seen: {}, earned: 0, away: null, pend: null, pendingModals: [], over: null };
   const ab = o.custom ? {} : shAbStart(origin, o.alloc || shPresetAlloc(origin, 'bal'));
-  if (o.custom) for (const k of Object.keys(SH_AB)) ab[k] = clamp(Math.round(+o.custom[k] || SH_BASE), 1, 99);
+  if (o.custom) for (const k of Object.keys(SH_AB)) ab[k] = clamp(Math.round(+o.custom[k] || SH_BASE), 1, AB_CAP_MAX);
   G.ab = ab; G.ab0 = Object.assign({}, ab);
+  if (o.custom) G.abCap = abCapFromAb(ab); // 99を超えて決めた能力は、上限（110・120）を解放した形で始める
   G.face = Math.max(0, Math.min(5, +o.face || 0));
   const coName = (o.coName || '').trim() || `${pick(CO_PREFIX)}${pick(SH_IND[ind].co)}`;
   G.co = { name: coName, ind, size, emp: SH_SIZE[size].emp, sales: { s: 80, m: 900, l: 12000 }[size], perf: kc ? SH_KC_PERF[kc.cond] || 0 : 0, perfHist: [], sub: `${coName.replace(/(ホールディングス|株式会社)/g, '')}${pick(['サービス', 'テクノ', 'ロジスティクス', '販売', 'エンジニアリング'])}` };

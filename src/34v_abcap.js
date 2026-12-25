@@ -15,6 +15,10 @@ function abCapTier(c) { return c >= 110 ? 1 : 0; }
 function abCapReady(ab, cap, tried, m) { return Object.keys(ab).filter(k => ab[k] >= abCapOf(cap, k) - 1.5 && abCapOf(cap, k) < AB_CAP_MAX && !(tried && tried[k] !== undefined && m - tried[k] < 30)); }
 /* 上限を1段上げる。返り値：新しい上限（上げられなければ null） */
 function abCapRaise(cap, k) { const n = abCapNext(abCapOf(cap, k)); if (!n) return null; cap[k] = n; return n; }
+/* 能力の値に要る上限（カスタムや途中の編集で99を超えて決めたとき）：99・110・120 */
+function abCapNeed(v) { return AB_CAP_STEP.find(x => x >= v) || AB_CAP_MAX; }
+/* 能力の一覧から、要る上限（99を超えるものだけ） */
+function abCapFromAb(ab) { const c = {}; for (const [k, v] of Object.entries(ab || {})) if (v > AB_CAP0) c[k] = abCapNeed(v); return c; }
 /* 上限が解放された能力の一覧（画面用） */
 function abCapList(cap) { return Object.entries(cap || {}).filter(([, v]) => v > AB_CAP0); }
 

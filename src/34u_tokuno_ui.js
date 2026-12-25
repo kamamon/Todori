@@ -52,6 +52,26 @@ MODALS.tkGet = a => {
   return modalFrame(s ? '伝説の特殊能力を身につけた！' : '特殊能力を身につけた', `${body}<p class="small muted" style="margin:10px 0 0">${isS() ? '「能力」の画面' : '「社長の手帳」'}で、持っている特殊能力と効き目を見られます。</p>`, btn('次へ', 'closeModal', { force: 1 }, 'primary'), { size: 'narrow' });
 };
 
+/* 編集中の能力を決める（1〜120）。99を超えたら、上限をそこまで上げる */
+function tkEdSet(E, k, v) {
+  E.ab[k] = clamp(Math.round(+v || 1), 1, AB_CAP_MAX);
+  E.cap[k] = Math.max(E.cap[k] || AB_CAP0, abCapNeed(E.ab[k]));
+}
+/* 打ち込んだ数字：画面を描き直さずに、その行だけ直す（描き直すと、押そうとしたボタンが消えてしまうため） */
+CHANGES.tkEdAbIn = el => {
+  const E = UI.tkEd;
+  if (!E) return;
+  const k = el.dataset.k;
+  if (el.value !== '' && isFinite(+el.value)) tkEdSet(E, k, +el.value);
+  el.value = E.ab[k];
+  const tr = el.closest('tr');
+  if (!tr) return;
+  const bar = tr.querySelector('.sh-al-track i');
+  if (bar) { bar.style.width = `${Math.min(100, E.ab[k])}%`; bar.classList.toggle('over', E.ab[k] > AB_CAP0); }
+  const cb = tr.querySelector('[data-act="tkEdCap"]');
+  if (cb) { cb.textContent = `上限${E.cap[k]}`; cb.classList.toggle('brass', E.cap[k] > AB_CAP0); cb.classList.toggle('ghost', E.cap[k] <= AB_CAP0); }
+  for (const b of tr.querySelectorAll('[data-act="tkEdAb"]')) b.disabled = +b.dataset.d < 0 ? E.ab[k] <= 1 : E.ab[k] >= AB_CAP_MAX;
+};
 /* 遊んでいる途中の編集（カスタム）：能力と特殊能力。会社員は本人、会社経営は社長 */
 function tkEdTarget() {
   if (isS()) return { ab: G.ab, cap: G.abCap || {}, T: G.toku ? tkFix(G.toku) : tkNew(), who: G.name, names: Object.fromEntries(Object.keys(SH_AB).map(k => [k, SH_AB[k].n])) };
@@ -62,16 +82,20 @@ MODALS.tkEdit = () => {
   const X = tkEdTarget();
   if (!X) return modalFrame('能力と特殊能力', '<div class="empty">編集できる人がいません</div>', btn('閉じる', 'closeModal', {}, 'primary'));
   const E = UI.tkEd = UI.tkEd || { ab: Object.fromEntries(Object.keys(X.names).map(k => [k, Math.floor(X.ab[k])])), cap: Object.fromEntries(Object.keys(X.names).map(k => [k, abCapOf(X.cap, k)])), ids: X.T.have.slice() };
-  const rows = Object.keys(X.names).map(k => `<tr><th scope="row">${X.names[k]}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${Math.min(100, E.ab[k])}%"${E.ab[k] > 99 ? ' class="over"' : ''}></i></span></td><td class="sh-al-v num">${E.ab[k]}</td>
-    <td class="sh-al-btn">${btn('−5', 'tkEdAb', { k, d: -5 }, 'sm', { disabled: E.ab[k] <= 1, 'aria-label': `${X.names[k]}を5下げる` })}${btn('＋5', 'tkEdAb', { k, d: 5 }, 'sm', { disabled: E.ab[k] >= E.cap[k], 'aria-label': `${X.names[k]}を5上げる` })}${btn(`上限${E.cap[k]}`, 'tkEdCap', { k }, `sm${E.cap[k] > 99 ? ' brass' : ' ghost'}`, { 'aria-label': `${X.names[k]}の上限（いま${E.cap[k]}。押すと99・110・120と切り替わる）` })}</td></tr>`).join('');
+  const rows = Object.keys(X.names).map(k => `<tr><th scope="row">${X.names[k]}</th><td class="sh-al-bar"><span class="sh-al-track"><i style="width:${Math.min(100, E.ab[k])}%"${E.ab[k] > 99 ? ' class="over"' : ''}></i></span></td>
+    <td class="sh-al-v num"><input type="number" class="cu-xs tk-ed-in" inputmode="numeric" min="1" max="${AB_CAP_MAX}" step="1" data-ch="tkEdAbIn" data-k="${k}" value="${E.ab[k]}" aria-label="${esc(X.names[k])}（1〜${AB_CAP_MAX}）"></td>
+    <td class="sh-al-btn tk-ed-btn">${btn('−5', 'tkEdAb', { k, d: -5 }, 'sm', { disabled: E.ab[k] <= 1, 'aria-label': `${X.names[k]}を5下げる` })}${btn('−1', 'tkEdAb', { k, d: -1 }, 'sm ghost', { disabled: E.ab[k] <= 1, 'aria-label': `${X.names[k]}を1下げる` })}${btn('＋1', 'tkEdAb', { k, d: 1 }, 'sm ghost', { disabled: E.ab[k] >= AB_CAP_MAX, 'aria-label': `${X.names[k]}を1上げる` })}${btn('＋5', 'tkEdAb', { k, d: 5 }, 'sm', { disabled: E.ab[k] >= AB_CAP_MAX, 'aria-label': `${X.names[k]}を5上げる` })}${btn(`上限${E.cap[k]}`, 'tkEdCap', { k }, `sm${E.cap[k] > 99 ? ' brass' : ' ghost'}`, { 'aria-label': `${X.names[k]}の上限（いま${E.cap[k]}。押すと99・110・120と切り替わる）` })}</td></tr>`).join('');
+  const all = `<div class="row" style="margin:0 0 6px"><span class="small muted">まとめて決める</span>${[30, 50, 70, 90, 99, 110, 120].map(v => btn(`すべて${v}`, 'tkEdAll', { v }, 'sm ghost')).join('')}${btn('もとに戻す', 'tkEdReset', {}, 'sm ghost')}</div>`;
   const body = `<p class="small" style="margin:0 0 8px">${esc(X.who)}の能力と特殊能力を、自由に書き換えます（カスタム）。${isS() ? '書き換えると、経歴に「カスタム」と残ります。' : ''}</p>
-    <h3 class="sh-h3">能力</h3><p class="small muted" style="margin:0 0 6px">「上限」を押すと、能力の上限が99・110・120と切り替わります（ふつうは、壁の出来事を越えると上がります）。</p><table class="sh-al">${rows}</table>
+    <h3 class="sh-h3">能力（1〜${AB_CAP_MAX}）</h3><p class="small muted" style="margin:0 0 6px">数字を打ち込むか、ボタンで上げ下げします。99を超えると、その能力の上限が自動で110・120に上がります（ふつうは、壁の出来事を越えると上がります）。「上限」を押すと、上限だけを99・110・120と切り替えられます（上限を上げておくと、そこまで伸びるようになります）。</p>${all}<table class="sh-al tk-ed">${rows}</table>
     <h3 class="sh-h3">特殊能力 <span class="small muted">${E.ids.length}個</span></h3>${tkPickHtml(E.ids, 'tkEdTk')}`;
   return modalFrame('能力と特殊能力を編集', body, btn('やめる', 'tkEdCancel') + btn('この内容にする', 'tkEdSave', {}, 'primary'), { size: 'wide' });
 };
 Object.assign(ACTIONS, {
   tkEdOpen: () => { UI.tkEd = null; showModal('tkEdit'); },
-  tkEdAb: d => { const E = UI.tkEd; if (!E) return; E.ab[d.k] = clamp((E.ab[d.k] || 50) + +d.d, 1, E.cap[d.k] || 99); drawModal(); },
+  tkEdAb: d => { const E = UI.tkEd; if (!E) return; tkEdSet(E, d.k, (E.ab[d.k] || 50) + +d.d); drawModal(); },
+  tkEdAll: d => { const E = UI.tkEd; if (!E) return; for (const k of Object.keys(E.ab)) tkEdSet(E, k, +d.v); drawModal(); },
+  tkEdReset: () => { UI.tkEd = null; drawModal(); },
   tkEdCap: d => { const E = UI.tkEd; if (!E) return; const c = E.cap[d.k] || 99; E.cap[d.k] = abCapNext(c) || AB_CAP0; E.ab[d.k] = Math.min(E.ab[d.k], E.cap[d.k]); drawModal(); },
   tkEdTk: d => { const E = UI.tkEd; if (!E) return; E.ids = tkToggle(E.ids, d.v); drawModal(); },
   tkEdCancel: () => { UI.tkEd = null; closeModal(true); },
