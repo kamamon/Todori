@@ -27,7 +27,7 @@ function ksCustomHtml(k) {
   return `<details class="custom field"${c.on ? ' open' : ''}><summary>カスタムスタート（会社の形・本社の場所・資金と資産を決める）</summary>
     <label class="inline" style="margin:6px 0"><input type="checkbox" data-ch="kCuOn" ${c.on ? 'checked' : ''}> この設定で始める</label>
     <div class="cu-body${c.on ? '' : ' off'}">
-    <div class="field cu-adv"><label class="inline"><input type="checkbox" data-ch="kCuAdv" ${c.adv ? 'checked' : ''}> 先進事業でも始める（時代を先取りする）</label><span class="small muted">核融合発電・量子コンピューター・宇宙旅行・培養肉など、まだ実用化されていない${KS_ERA_LIST.length}の先進事業も、上の「業種を選ぶ」とおすすめに出ます。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くまで）。その業種は世の中でも始められるようになります。</span></div>
+    <div class="field cu-adv"><label class="inline"><input type="checkbox" data-ch="kCuAdv" ${c.adv ? 'checked' : ''}> 先進事業でも始める（時代を先取りする）</label><span class="small muted">核融合発電・量子コンピューター・宇宙エレベーター・人工意識・ワープ航法など、3000年ごろまでに実用化される${Object.keys(KS_ERA_TECHS).length}の先進技術の、${fmtNum(KS_ERA_LIST.length, 0)}種類の先進事業も、上の「業種を選ぶ」とおすすめに出ます。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はそこから技術の大きさに応じて標準の120%〜260%まで育ちます。その業種は世の中でも始められるようになります。</span></div>
     <div class="field"><span>会社の形</span><div class="seg wrap" role="radiogroup">${forms}</div><span class="small muted">${esc(fd)}</span></div>
     <label class="field"><span>本社の所在地</span><select data-ch="kCuPref">${prefs}</select><span class="small muted">最低賃金 ${fmtNum(P.mw, 0)}円・商業地 ${fmtNum(P.land.com / 1e4, 1)}万円/㎡・地震 ${KS_RISK_LV[P.risk.eq]}・台風 ${KS_RISK_LV[P.risk.ty]}・${esc(KS_PREF_REG[P.reg])}</span></label>
     <div class="grid g3 cu-nums">${num('capital', '資本金（万円）', 'そのまま', 'min="1" step="100"')}${num('cash', '現預金（万円）', 'そのまま', 'min="1" step="100"')}${num('debt', '借入金（万円）', 'そのまま', 'min="0" step="100"')}</div>

@@ -1834,10 +1834,16 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .ke-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ke-acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex: none; }
 .ke-nm { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.ke-grow { display: grid; grid-template-columns: auto 160px 3em; justify-content: start; gap: 8px; align-items: center; font-size: 11px; color: var(--ink-3); }
+.ke-grow { display: grid; grid-template-columns: auto 160px auto; justify-content: start; gap: 8px; align-items: center; font-size: 11px; color: var(--ink-3); }
 .ke-grow i { display: block; height: 6px; border-radius: 3px; background: var(--sheet-3); overflow: hidden; }
 .ke-grow i b { display: block; height: 100%; background: var(--vault); border-radius: 3px; }
-.ke-grow em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.ke-grow em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.ke-rep { color: var(--ink-2); }
+.ke-biz { display: grid; gap: 0; margin-top: 8px; border-top: 1px solid var(--rule); }
+.ke-biz li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--rule); font-size: 13px; }
+.ke-biz .ke-fm { font-size: 11px; color: var(--ink-3); }
+.ke-biz .ke-bn { min-width: 0; }
+.ke-biz .ke-ba { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
 .ke-soon { display: grid; gap: 6px; }
 .ke-soon li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; }
 .ke-soon .ke-y { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
@@ -1848,6 +1854,8 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
   .ke-item { flex-wrap: wrap; }
   .ke-acts { flex-direction: row; width: 100%; justify-content: flex-end; }
   .ke-soon li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ke-biz li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ke-biz .ke-ba { justify-content: flex-start; }
   .kb-auto.on { margin-left: 0; padding-left: 8px; }
 }
 
@@ -29932,6 +29940,20 @@ const KS_ERA_FIELDS = {
     kf: '使い続けてもらえる体験の質。口コミと話題づくり。安全と個人情報の扱い。', risk: '流行の移り変わり、事故や依存の問題、個人情報の漏えい、大手の参入。',
     kw: ['先進事業', '新技術', 'サービス'],
   },
+  mind: {
+    n: '心と知能', icon: '心', grp: '先進事業：心と知能（人工意識・記憶・意識の保存）',
+    d: 'AIの話し相手から、記憶の補助、人工意識、意識の保存と移し替えまで、心と知能にかかわる遠い未来の事業。',
+    how: '心と知能にかかわる新しい体験とサービスを、会員の月額や施術の料金で売る。初めは珍しく高価で、信頼が積み重なるにつれて広まる。',
+    kf: '安全と倫理への信頼。本人の同意と、記録をなくさない保管のしくみ。', risk: '事故や誤作動、倫理と法律の議論、個人の記録の漏えい、信頼を失う出来事。',
+    kw: ['先進事業', '未来技術', '意識', 'AI'],
+  },
+  cosmos: {
+    n: '恒星間と深宇宙', icon: '星', grp: '先進事業：恒星間と深宇宙（世代宇宙船・ワープ・ダイソン群）',
+    d: '恒星間の探査、世代宇宙船、系外惑星の植民地、恒星のエネルギーの収集、ワープ航法など、太陽系の外へ広がる時代の事業。',
+    how: '恒星間の輸送・入植・エネルギーを、国や星間の機関と長期の契約で引き受ける。1件がとても大きく、何十年もかけて回収する。',
+    kf: '長い期間の資金と契約。航海と入植の安全の実績。', risk: '航海の事故、計画の遅れ、巨額の先行投資の回収、星間の取り決めの変更。',
+    kw: ['先進事業', '未来技術', '宇宙', '恒星間'],
+  },
 };
 
 /* 先進事業：[名前, 実用化の年, 受け継ぐ業種, 説明, 商品, お客さま, { icon, kw, p, eqName, laws, big（大きな知らせ） }] */
@@ -30074,6 +30096,9 @@ const KS_ERA_ADV = [
 
 /* 受け継いだ設備・職種・道具の呼び名を、先進事業に合わせて直す（eqName：設備の順、p：パラメータの上書き） */
 const KS_ERA_FIX = {
+  // 置き換える業種と同じくらいの規模にする（中身を受け継ぐ業種を変える）
+  '培養肉の製造（細胞から育てる肉）': { base: '肉加工品製造業（ハム・ソーセージ・ベーコン）', eqName: ['細胞の培養タンクと加工ライン'] },
+  '3Dプリンターでつくる住宅の建設（数日で建つ家）': { base: '注文住宅のハウスビルダー（年間50棟規模）' },
   'アバターロボットの遠隔の接客・案内': { eqName: ['アバターロボット（40台分）', '遠隔操作のセンター'], p: { rn: ['開発・ロボットの保守', '操作員・営業'] } },
   '宇宙葬・宇宙の記念サービス': { eqName: ['お別れの式場と打ち上げの手配の窓口'], p: { rn: ['宇宙葬のディレクター'] } },
   'EVの電池交換ステーションの運営': { eqName: ['電池の交換機と予備の電池'], p: { rn: ['交換・保守のスタッフ'] } },
@@ -30086,7 +30111,7 @@ const KS_ERA_FIX = {
   '自律運航船（無人の内航船）の運航': { eqName: ['自律運航の内航船（499トン）'], p: { rn: ['陸上の運航管理者・保安員', '運航管理・営業'] } },
   '空飛ぶクルマの整備・点検': { p: { rn: ['航空整備士', '受付・事務'], eqn: ['整備用の格納庫', '電池の点検装置', '故障診断機'] } },
   '人型ロボットの修理・整備の店': { p: { rn: ['ロボット整備士', '受付・事務'], eqn: ['ロボットの作業台', '関節・電池の点検装置', '故障診断機'] } },
-  '培養魚の製造（細胞からつくる魚の切り身）': { eqName: ['細胞の培養タンク'], p: { rn: ['培養・加工のスタッフ', '出荷・事務'] } },
+  '培養魚の製造（細胞からつくる魚の切り身）': { base: '冷凍水産物製造業（冷凍魚・切り身）', eqName: ['魚の細胞の培養槽と加工ライン'] },
   '沖合の自動養殖いけす（海の牧場）': { eqName: ['沖合の自動いけす'] },
   '電動航空機の運航（小型の電気の旅客機）': { eqName: ['電動の小型旅客機'] },
   '水素航空機の地域路線': { eqName: ['水素の旅客機（70席）'] },
@@ -30143,45 +30168,66 @@ const KS_ERA_FADE = [
 const KS_ERA_LIST = [];        // 先進事業の仕様（実用化の順）
 const KS_ERA_ERR = [];         // 組み立てのときの不備（テスト用）
 const KS_ERA_FADE_BY = {};     // 衰えるまとめ（id → まとめ）
+const KS_ERA_TECHS = {};       // 先進技術（id → 技術。20h で組み立てる）
+const KS_ERA_FADE_TYPES = [];  // 衰える業種（置き換えられる業種も）
 /* 小さなハッシュ（0〜1）。乱数の並びを使わない */
 function ksEraHash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
-/* 先進事業と衰える業種を、業種の表（KS_TYPES）に組み込む */
+/* 先進事業の業種を一つつくり、業種の表に入れる。B：受け継ぐ業種 */
+function ksEraNewType(o) {
+  const B = o.base;
+  const F = KS_ERA_FIELDS[o.field];
+  const p = JSON.parse(JSON.stringify(B.p));
+  Object.assign(p, o.p || {});
+  // 施設の単価を変えたら、変動費（単価の15%の目安）も合わせる
+  if (B.eng === 'cap' && o.p && o.p.price !== undefined && o.p.var === undefined) p.var = p.price * (p.per === 'day' ? 30.4 : 1) * 0.15;
+  const eq = B.eq.map((e, i) => Object.assign({}, e, o.eqName && o.eqName[i] ? { name: o.eqName[i] } : {}));
+  const S = {
+    name: o.name, eng: B.eng, sec: o.sec || B.sec, grp: o.grp || F.grp, bm: B.bm, icon: o.icon || F.icon,
+    d: o.d, prod: o.prod, cust: o.cust, p, eq, aux: B.aux.map(e => Object.assign({}, e)),
+    laws: o.laws || B.laws.slice(), lic: o.lic || null, seasonKey: B.seasonKey, scale: B.scale, calib: B.calib, legacy: null,
+    how: F.how, kf: o.kf || F.kf, risk: o.risk || F.risk, kw: (o.kw || []).concat(F.kw), gd: F.d,
+    era: { y: o.y, f: o.field, big: !!o.big, base: B.name, imp: o.imp || 1 },
+  };
+  S.season = B.season.slice();
+  S.roles = ksRolesFor(B.eng, p);
+  ksEraKey(S);
+  KS_TYPES[o.name] = S;
+  KS_TYPE_LIST.push(S);
+  KS_ERA_LIST.push(S);
+  return S;
+}
+function ksEraKey(S) { S.key = (S.name + ' ' + S.grp + ' ' + S.prod.join(' ') + ' ' + S.cust.join(' ') + ' ' + KS_SECTORS[S.sec].n + ' ' + S.kw.join(' ')).toLowerCase(); }
+/* 衰えるまとめを業種に付ける（いくつも付く。いちばん早く終わるものを代表にする） */
+function ksEraAddFade(S, D) {
+  if (!S.fades) { S.fades = []; KS_ERA_FADE_TYPES.push(S); }
+  if (S.fades.includes(D)) return;
+  S.fades.push(D);
+  S.fade = S.fades.reduce((a, b) => (b.y1 < a.y1 ? b : a));
+}
+/* 手づくりの先進事業（KS_ERA_ADV）と、もとからの衰える業種（KS_ERA_FADE）を組み込む */
 function ksEraBuild() {
   for (const [fk, items] of KS_ERA_ADV) {
-    const F = KS_ERA_FIELDS[fk];
-    if (!F) { KS_ERA_ERR.push(`分野がない ${fk}`); continue; }
+    if (!KS_ERA_FIELDS[fk]) { KS_ERA_ERR.push(`分野がない ${fk}`); continue; }
     for (const [name, y, base0, d, prod, cust, o0 = {}] of items) {
       const fx = KS_ERA_FIX[name] || {};
-      const o = Object.assign({}, o0, fx.eqName ? { eqName: fx.eqName } : {}, { p: Object.assign({}, o0.p || {}, fx.p || {}) });
       const base = fx.base || base0;
       const B = KS_TYPES[base];
       if (!B) { KS_ERA_ERR.push(`受け継ぐ業種がない ${name} ← ${base}`); continue; }
       if (KS_TYPES[name]) { KS_ERA_ERR.push(`業種の名前が重なる ${name}`); continue; }
-      const p = JSON.parse(JSON.stringify(B.p));
-      Object.assign(p, o.p || {});
-      // 施設の単価を変えたら、変動費（単価の15%の目安）も合わせる
-      if (B.eng === 'cap' && o.p && o.p.price !== undefined && o.p.var === undefined) p.var = p.price * (p.per === 'day' ? 30.4 : 1) * 0.15;
-      const eq = B.eq.map((e, i) => Object.assign({}, e, o.eqName && o.eqName[i] ? { name: o.eqName[i] } : {}));
-      const S = {
-        name, eng: B.eng, sec: o.sec || B.sec, grp: F.grp, bm: B.bm, icon: o.icon || F.icon,
-        d, prod, cust, p, eq, aux: B.aux.map(e => Object.assign({}, e)),
-        laws: o.laws || B.laws.slice(), lic: o.lic || null, seasonKey: B.seasonKey, scale: B.scale, calib: B.calib, legacy: null,
-        how: F.how, kf: o.kf || F.kf, risk: o.risk || F.risk, kw: (o.kw || []).concat(F.kw), gd: F.d,
-        era: { y, f: fk, big: !!o.big, base },
-      };
-      S.season = B.season.slice();
-      S.roles = ksRolesFor(B.eng, p);
-      S.key = (name + ' ' + S.grp + ' ' + prod.join(' ') + ' ' + cust.join(' ') + ' ' + KS_SECTORS[S.sec].n + ' ' + S.kw.join(' ')).toLowerCase();
-      KS_TYPES[name] = S;
-      KS_TYPE_LIST.push(S);
-      KS_ERA_LIST.push(S);
+      ksEraNewType({ name, base: B, field: fk, y, d, prod, cust, icon: o0.icon, big: o0.big, kw: o0.kw, sec: o0.sec, laws: o0.laws, lic: o0.lic, kf: o0.kf, risk: o0.risk,
+        eqName: fx.eqName || o0.eqName, p: Object.assign({}, o0.p || {}, fx.p || {}) });
     }
   }
-  KS_ERA_LIST.sort((a, b) => ksEraBaseM(a) - ksEraBaseM(b));
   for (const D of KS_ERA_FADE) {
     KS_ERA_FADE_BY[D.id] = D;
-    for (const nm of D.names) { const S = KS_TYPES[nm]; if (!S) KS_ERA_ERR.push(`衰える業種がない ${nm}`); else S.fade = D; }
+    for (const nm of D.names) { const S = KS_TYPES[nm]; if (!S) KS_ERA_ERR.push(`衰える業種がない ${nm}`); else ksEraAddFade(S, D); }
   }
+}
+/* 組み立ての仕上げ（20h の最後に呼ぶ）：実用化の月を覚え、実用化の順に並べる */
+function ksEraFinish() {
+  for (const S of KS_ERA_LIST) { S.era.bm = Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)); if (S.era.sup) ksEraFadeM(S.era.sup); }
+  for (const D of KS_ERA_FADE) ksEraFadeM(D);
+  KS_ERA_LIST.sort((a, b) => a.era.bm - b.era.bm || (a.era.form === 'op' ? -1 : 0) - (b.era.form === 'op' ? -1 : 0));
 }
 
 /* ---------- 暦 ---------- */
@@ -30189,9 +30235,8 @@ function ksEraBuild() {
 function ksEraYear(m) { return START_YEAR + (START_MONTH - 1 + m) / 12; }
 /* 年 y の1月の月の番号 */
 function ksEraMOfYear(y) { return (y - START_YEAR) * 12 - (START_MONTH - 1); }
-/* 先進事業が実用化される月（その年の何月かは名前から決まる） */
-/* 年表どおりの実用化の月（先取りを除く） */
-function ksEraBaseM(S) { return S.era ? Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)) : -Infinity; }
+/* 年表どおりの実用化の月（先取りを除く。その年の何月かは名前から決まる） */
+function ksEraBaseM(S) { return !S.era ? -Infinity : S.era.bm !== undefined ? S.era.bm : Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)); }
 /* 先取り（カスタムスタートで、まだ実用化されていない先進事業から始めた）：業種 → 手がけ始めた月。
    自分の会社は G.era.early、グループの会社（G.isSub）は親会社の写し（KS_ERA_EARLY。ksEraSync で合わせる） */
 let KS_ERA_EARLY = null;
@@ -30209,8 +30254,8 @@ function ksEraBornM(S) {
   const ea = ksEraEarlyMap();
   return ea && ea[S.name] !== undefined ? Math.min(base, ea[S.name]) : base;
 }
-/* 衰える業種の、減り始める月・新しく始められなくなる月 */
-function ksEraFadeM(D) { return { m0: ksEraMOfYear(D.y0), m1: ksEraMOfYear(D.y1) }; }
+/* 衰えるまとめの、減り始める月・新しく始められなくなる月（覚えておく） */
+function ksEraFadeM(D) { if (D.m0 === undefined) { D.m0 = ksEraMOfYear(D.y0); D.m1 = ksEraMOfYear(D.y1); } return { m0: D.m0, m1: D.m1 }; }
 /* いまの暦が流れているか（会社経営モードの、自分の会社・グループの会社） */
 function ksEraLive() { return !!(G && G.mode === 'kaisha'); }
 /* 業種が生まれているか（先進事業は実用化の月から） */
@@ -30219,24 +30264,33 @@ function ksTypeBorn(S, m) {
   if (!ksEraLive()) return false;
   return (m ?? G.m) >= ksEraBornM(S);
 }
-/* 業種が終わったか（衰える業種の、終わりの年から） */
+/* 業種が終わったか（衰える業種・後の技術に置き換えられた先進事業の、終わりの年から） */
 function ksTypeGone(S, m) {
-  if (!S || !S.fade || !ksEraLive()) return false;
-  return (m ?? G.m) >= ksEraFadeM(S.fade).m1;
+  if (!S || !ksEraLive()) return false;
+  const mm = m ?? G.m;
+  if (S.era && S.era.sup && mm >= ksEraFadeM(S.era.sup).m1) return true;
+  return !!(S.fades && S.fades.some(D => mm >= ksEraFadeM(D).m1));
 }
 /* 新しく始められるか */
 function ksTypeOpen(S, m) { return ksTypeBorn(S, m) && !ksTypeGone(S, m); }
-/* 業種を選ぶ一覧で除く業種（開始の画面・就任の時点のグループは、就任の時点（2027年1月）の姿） */
-/* o.adv：カスタムスタートの「先進事業でも始める」（開始の画面で、先進事業も選べる） */
+/* 業種を選ぶ一覧で除く業種（開始の画面・就任の時点のグループは、就任の時点（2027年1月）の姿）
+   o.adv：カスタムスタートの「先進事業でも始める」（開始の画面で、3000年ごろまでの先進事業をすべて選べる） */
 function ksEraSkip(ctx, skip, o = {}) {
   const out = new Set(skip || []);
   const start = ctx === 'st' || ctx === 'sg' || !ksEraLive();
-  for (const S of KS_ERA_LIST) if (start ? !o.adv : !ksTypeBorn(S)) out.add(S.name);
-  if (!start) for (const D of KS_ERA_FADE) if (G.m >= ksEraFadeM(D).m1) for (const nm of D.names) out.add(nm);
+  if (start) { if (!o.adv) for (const S of KS_ERA_LIST) out.add(S.name); return out; }
+  for (const S of KS_ERA_LIST) if (!ksTypeOpen(S)) out.add(S.name);
+  for (const S of KS_ERA_FADE_TYPES) if (ksTypeGone(S)) out.add(S.name);
   return out;
 }
-/* 需要の倍率（時代の流れ）：先進事業は立ち上がり（0.8 → 1.2）、衰える業種は減っていく */
-function ksEraAdvF(S, m) { const t = Math.max(0, (m - ksEraBornM(S)) / 12); return 0.8 + 0.4 * (1 - Math.exp(-t / 5)); }
+/* 需要の倍率（時代の流れ）。先進事業は、影響の大きさに応じて 0.8倍 → 最大2.6倍へ育ち、後の技術が出れば減っていく */
+function ksEraAdvF(S, m) {
+  const imp = (S.era && S.era.imp) || 1;
+  const t = Math.max(0, (m - ksEraBornM(S)) / 12);
+  const peak = typeof KS_ERA_PEAK !== 'undefined' ? KS_ERA_PEAK[imp] : 1.2, tau = typeof KS_ERA_TAU !== 'undefined' ? KS_ERA_TAU[imp] : 5;
+  const f = 0.8 + (peak - 0.8) * (1 - Math.exp(-t / tau));
+  return S.era && S.era.sup ? f * ksEraFadeF(S.era.sup, m) : f;
+}
 function ksEraFadeF(D, m) {
   const y = ksEraYear(m);
   if (y <= D.y0) return 1;
@@ -30246,7 +30300,7 @@ function ksEraFadeF(D, m) {
 function ksEraTypeF(S, m) {
   if (!S) return 1;
   if (S.era) return ksEraAdvF(S, m);
-  if (S.fade) return ksEraFadeF(S.fade, m);
+  if (S.fades) { let f = 1; for (const D of S.fades) f = Math.min(f, ksEraFadeF(D, m)); return f; }
   return 1;
 }
 function ksEraF(u) {
@@ -30255,6 +30309,17 @@ function ksEraF(u) {
 }
 /* 発電所（電気を売る施設）は、需要の代わりに設備の利用率が下がる（上がりはしない） */
 function ksEraGridF(u) { return Math.min(1, ksEraF(u)); }
+/* いま効いている衰えのまとめ（減っている最中 → これから → 終わったもの の順で一つ） */
+function ksEraFadeNow(S, m) {
+  if (!S.fades) return null;
+  let best = null, rank = 9;
+  for (const D of S.fades) {
+    const { m0, m1 } = ksEraFadeM(D);
+    const r = m >= m0 && m < m1 ? 0 : m < m0 ? 1 : 2;
+    if (r < rank || (r === rank && D.y0 < best.y0)) { best = D; rank = r; }
+  }
+  return best;
+}
 /* 業種の時代の様子 → { kind: 'adv'|'fade'|'', st, f, bornM, m0, m1, D } */
 function ksEraInfo(S, m) {
   if (!S) return { kind: '' };
@@ -30263,63 +30328,96 @@ function ksEraInfo(S, m) {
   if (S.era) {
     const bornM = ksEraBornM(S);
     const born = live && m >= bornM;
-    return { kind: 'adv', bornM, born, f: born ? ksEraAdvF(S, m) : null, st: born ? (m - bornM < 60 ? 'young' : 'grown') : 'future' };
+    const sup = S.era.sup;
+    let st = born ? (m - bornM < 60 ? 'young' : 'grown') : 'future';
+    if (born && sup) { const { m0, m1 } = ksEraFadeM(sup); if (m >= m1) st = 'gone'; else if (m >= m0) st = 'fading'; }
+    return { kind: 'adv', bornM, born, f: born ? ksEraAdvF(S, m) : null, st, D: sup || null, imp: S.era.imp || 1 };
   }
-  if (S.fade) {
-    const { m0, m1 } = ksEraFadeM(S.fade);
+  if (S.fades) {
+    const D = ksEraFadeNow(S, m);
+    const { m0, m1 } = ksEraFadeM(D);
     const st = !live || m < m0 ? 'pre' : m < m1 ? 'fading' : 'gone';
-    return { kind: 'fade', D: S.fade, m0, m1, st, f: live ? ksEraFadeF(S.fade, m) : 1 };
+    return { kind: 'fade', D, m0, m1, st, f: live ? ksEraTypeF(S, m) : 1 };
   }
   return { kind: '' };
 }
 
-/* ---------- 毎月（月末。ksExtMonth から）：実用化・衰えの知らせ ---------- */
+/* ---------- 毎月（月末。ksExtMonth から）：実用化・衰えの知らせ ----------
+   G.era：annM（ここまで実用化を知らせた月）・soonM（近づいた知らせ）・fadeM（衰えの知らせ）・warn・early・seen */
 function ksEraEnsure() {
   if (!ksEraLive() || G.isSub) return null;
-  if (G.era) { if (KS_ERA_EARLY !== (G.era.early || null)) ksEraSync(); return G.era; }
-  const E = G.era = { ann: {}, soon: {}, fade: {}, warn: {}, seen: G.m };
+  if (G.era) {
+    const E = G.era;
+    if (E.annM === undefined) { E.annM = G.m; E.soonM = G.m + 12; E.fadeM = G.m; delete E.ann; delete E.soon; delete E.fade; } // 前の版の記録から
+    if (KS_ERA_EARLY !== (E.early || null)) ksEraSync();
+    return E;
+  }
   // 途中から（前の版のセーブなど）：もう過ぎたことは知らせない
-  for (const S of KS_ERA_LIST) { const bm = ksEraBornM(S); if (bm <= G.m) E.ann[S.name] = bm; if (bm - 12 <= G.m) E.soon[S.name] = 1; }
-  for (const D of KS_ERA_FADE) { const { m0, m1 } = ksEraFadeM(D); E.fade[D.id] = { s: m0 <= G.m ? m0 : null, g: m1 <= G.m ? m1 : null }; }
+  const E = G.era = { annM: G.m, soonM: G.m + 12, fadeM: G.m, warn: {}, seen: G.m };
   ksEraSync();
   return E;
 }
+/* 知らせの見出しにする技術の名前 */
+function ksEraTechOf(S) { return S.era && S.era.tech ? KS_ERA_TECHS[S.era.tech] : null; }
 function ksEraMonth() {
   if (!ksEraLive() || G.hist || G.isSub) return;
   const E = ksEraEnsure();
   if (!E) return;
   const nx = G.m + 1; // 来月の姿
-  const fresh = [];
+  // 実用化：技術ごとにまとめて知らせる（本業の事業が生まれた技術と、研究が始まった技術だけ）
+  const groups = new Map();
   for (const S of KS_ERA_LIST) {
     const bm = ksEraBornM(S);
-    if (bm <= nx && !E.ann[S.name]) { E.ann[S.name] = bm; fresh.push(S); }
-    else if (S.era.big && bm - 12 <= nx && !E.soon[S.name]) {
-      E.soon[S.name] = 1;
-      ksNews(`時代の流れ：「${S.name}」の実用化が近づいています。1年ほどで、新しく始められるようになる見込みです`, 'info');
-    }
+    if (bm > nx) break;
+    if (bm <= E.annM) continue;
+    const k = S.era.tech || S.name;
+    groups.set(k, (groups.get(k) || []).concat(S));
   }
-  for (const S of fresh) ksNews(`時代の流れ：新しい事業「${S.name}」が実用化され、新しく始められるようになりました（${KS_ERA_FIELDS[S.era.f].n}）。生まれたばかりの市場は小さく、これから大きく育ちます`, S.era.big ? 'good' : 'info');
+  for (const [k, list] of groups) {
+    const t = KS_ERA_TECHS[k];
+    if (!t) { for (const S of list) ksNews(`時代の流れ：新しい事業「${S.name}」が実用化され、新しく始められるようになりました（${KS_ERA_FIELDS[S.era.f].n}）`, S.era.big ? 'good' : 'info'); continue; }
+    const op = list.find(S => S.era.form === 'op');
+    const names = list.map(S => `「${S.name}」`);
+    const more = names.length > 3 ? `ほか${names.length - 3}件` : '';
+    if (op) ksNews(`時代の流れ：新しい技術「${t.n}」が実用化されました（${KS_ERA_FIELDS[t.f].n}・${KS_ERA_IMP_TXT[t.imp]}）。${names.slice(0, 3).join('')}${more}が、新しく始められます。生まれたばかりの市場は小さく、これから大きく育ちます`, t.imp >= 3 ? 'good' : 'info');
+    else if (list.some(S => S.era.form === 'rd') && t.imp >= 3) ksNews(`時代の流れ：「${t.n}」の研究開発が本格的に始まりました。実用化は${t.y}年ごろの見込みです（研究開発の受託は、もう始められます）`, 'info');
+  }
+  E.annM = Math.max(E.annM, nx);
+  // 大きな転換の、1年前の知らせ
+  for (const t of Object.values(KS_ERA_TECHS)) {
+    if (t.imp < 3 || !t.opType) continue;
+    const bm = ksEraBornM(t.opType);
+    if (bm - 12 > E.soonM && bm - 12 <= nx) ksNews(`時代の流れ：「${t.n}」の実用化が近づいています。1年ほどで「${t.opType.name}」などが始められるようになる見込みです`, 'info');
+  }
+  E.soonM = Math.max(E.soonM, nx);
+  // 衰え：自分の事業にかかわるもの・大きな転換・もとからの衰える業種を知らせる
   const mine = new Map();
-  for (const u of ksActiveUnits()) { const S = KS_TYPES[u.type]; if (S && S.fade) mine.set(S.fade.id, (mine.get(S.fade.id) || []).concat(u)); }
-  for (const D of KS_ERA_FADE) {
+  for (const u of ksActiveUnits()) {
+    const S = KS_TYPES[u.type];
+    if (!S) continue;
+    for (const D of S.fades || []) mine.set(D.id, (mine.get(D.id) || []).concat(u));
+    if (S.era && S.era.sup) mine.set(S.era.sup.id, (mine.get(S.era.sup.id) || []).concat(u));
+  }
+  const all = KS_ERA_FADE.concat(Object.values(KS_ERA_TECHS).filter(t => t.sup).map(t => t.sup));
+  for (const D of all) {
     const { m0, m1 } = ksEraFadeM(D);
-    const R = E.fade[D.id] || (E.fade[D.id] = { s: null, g: null });
     const us = mine.get(D.id) || [];
-    if (R.s === null && m0 <= nx) {
-      R.s = m0;
-      ksNews(`時代の流れ：${D.n}の需要が減り始めました。${D.why}。${D.y1}年ごろには、新しく始める会社がなくなる見込みです${us.length ? `（あなたの${us.map(u => ksUName(u)).join('・')}も、この流れの中にあります）` : ''}`, us.length ? 'bad' : 'info');
-    }
-    if (R.g === null && m1 <= nx) {
-      R.g = m1;
-      ksNews(`時代の流れ：${D.n}は、新しく始める会社がなくなりました。続けている会社の需要も、細り続けます${us.length ? `。あなたの${us.map(u => ksUName(u)).join('・')}は、撤退か新しい事業への切り替えを考える時期です` : ''}`, us.length ? 'bad' : 'info');
-    }
-    // 自分の事業：需要が8割・6割・4割5分を切ったとき
-    for (const u of us) {
-      const f = ksEraFadeF(D, nx);
-      for (const th of [0.8, 0.6, 0.45]) {
-        const k = `${u.id}|${th}`;
-        if (f < th && !E.warn[k]) { E.warn[k] = G.m; ksNews(`時代の流れ：${ksUName(u)}の需要は、時代の流れで以前の${Math.round(f * 100)}%ほどまで減っています（${D.n}）。新しい事業を育てるか、規模を見直しましょう`, 'bad'); }
-      }
+    const loud = us.length || !D.tech || D.imp >= 4;
+    const mineTxt = us.length ? `（あなたの${us.map(u => ksUName(u)).join('・')}も、この流れの中にあります）` : '';
+    if (m0 > E.fadeM && m0 <= nx && loud) ksNews(`時代の流れ：${D.n}の需要が減り始めました。${D.why}。${D.y1}年ごろには、新しく始める会社がなくなる見込みです${mineTxt}`, us.length ? 'bad' : 'info');
+    if (m1 > E.fadeM && m1 <= nx && (us.length || !D.tech)) ksNews(`時代の流れ：${D.n}は、新しく始める会社がなくなりました。続けている会社の需要も、細り続けます${us.length ? `。あなたの${us.map(u => ksUName(u)).join('・')}は、撤退か新しい事業への切り替えを考える時期です` : ''}`, us.length ? 'bad' : 'info');
+  }
+  E.fadeM = Math.max(E.fadeM, nx);
+  // 自分の事業：時代の流れで需要が8割・6割・4割5分を切ったとき
+  for (const u of ksActiveUnits()) {
+    const S = KS_TYPES[u.type];
+    if (!S || !(S.fades || (S.era && S.era.sup))) continue;
+    const base = S.era ? ksEraAdvF(Object.assign({}, S, { era: Object.assign({}, S.era, { sup: null }) }), nx) : 1;
+    const f = ksEraTypeF(S, nx) / base;
+    const D = S.era ? S.era.sup : ksEraFadeNow(S, nx);
+    for (const th of [0.8, 0.6, 0.45]) {
+      const k = `${u.id}|${th}`;
+      if (f < th && !E.warn[k]) { E.warn[k] = G.m; ksNews(`時代の流れ：${ksUName(u)}の需要は、時代の流れで以前の${Math.round(f * 100)}%ほどまで減っています（${D ? D.n : '時代の流れ'}）。新しい事業を育てるか、規模を見直しましょう`, 'bad'); }
     }
   }
 }
@@ -30332,7 +30430,7 @@ function ksEraPioneer(names) {
   const E = ksEraEnsure();
   E.early = E.early || {};
   const m = KS_START_M - 48;
-  for (const S of list) { E.early[S.name] = m; E.ann[S.name] = m; E.soon[S.name] = 1; }
+  for (const S of list) E.early[S.name] = m;
   ksEraSync();
   for (const S of list) ksNews(`時代を先取り：あなたの会社は、先進事業「${S.name}」を世の中に先がけて手がけてきました（ふつうなら実用化は${S.era.y}年ごろ）。市場はまだ育つ途中で、これから大きくなります`, 'good');
   return list;
@@ -30343,7 +30441,11 @@ function ksEraCounts() {
   const born = live ? KS_ERA_LIST.filter(S => ksTypeBorn(S)).length : 0;
   const fading = live ? KS_ERA_FADE.filter(D => { const { m0, m1 } = ksEraFadeM(D); return G.m >= m0 && G.m < m1; }) : [];
   const gone = live ? KS_ERA_FADE.filter(D => G.m >= ksEraFadeM(D).m1) : [];
-  return { all: KS_ERA_LIST.length, born, fading: fading.length, gone: gone.length, fadeTypes: sum(fading, D => D.names.length), goneTypes: sum(gone, D => D.names.length) };
+  const goneTypes = live ? KS_ERA_FADE_TYPES.filter(S => ksTypeGone(S)).length : 0;
+  const fadeTypes = live ? KS_ERA_FADE_TYPES.filter(S => !ksTypeGone(S) && S.fades.some(D => G.m >= ksEraFadeM(D).m0)).length : 0;
+  const techs = Object.values(KS_ERA_TECHS);
+  return { all: KS_ERA_LIST.length, born, fading: fading.length, gone: gone.length, fadeTypes, goneTypes,
+    techs: techs.length, techBorn: live ? techs.filter(t => t.opType && ksTypeBorn(t.opType)).length : 0 };
 }
 /* いま新しく始められる業種の数 */
 function ksEraOpenCount() { const c = ksEraCounts(); return KS_TYPE_LIST.length - KS_ERA_LIST.length + c.born - c.goneTypes; }
@@ -30358,11 +30460,515 @@ function ksEraCheck() {
     if (S.eq.some((e, i) => S.eq.findIndex(x => x.k === e.k) !== i)) out.push(`設備の種類が重なる ${S.name}`);
     if (!KS_ENGINE[S.eng]) out.push(`型がない ${S.name}`);
     if (!(S.era.y >= START_YEAR + 1)) out.push(`実用化の年が早すぎる ${S.name}`);
+    if (!KS_ERA_FIELDS[S.era.f]) out.push(`分野がない ${S.name}`);
     for (const e of S.eq.concat(S.aux)) if (!KS_EQ[e.k]) out.push(`設備がない ${S.name} ${e.k}`);
   }
   return out;
 }
 ksEraBuild();
+
+/* ---- 20f_ks_era_kinds.js ---- */
+/* =========================================================
+ *  20f_ks_era_kinds.js : 先進技術の業態（20g_ks_era_tech.js の技術から、関連する事業をまとめて生む）
+ *   ひとつの技術（例：核融合）から、運営・製造・部品・保守・建設・研究受託・養成スクールなどの事業ができる
+ *   ・型（kind）ごとに、どの業態があり、どの既存の業種から中身（設備・人・お金の流れ）を受け継ぐかを決める
+ *   ・業態（form）ごとに、名前・説明・商品・お客さま・実用化の年のずれを決める
+ * ========================================================= */
+
+/* 型ごとの、受け継ぐ業種と業態の並び。own：運営する会社・買う会社（お客さま） */
+const KS_ERA_KIND = {
+  plant: {
+    own: ['電力会社', '発電事業者', '大きな工場'],
+    base: { op: '地熱発電事業', make: '原子炉圧力容器用の超大型鍛鋼品製造業', parts: '原子力の安全系の弁・ポンプの製造業', maint: '洋上風力発電所の運転保守（O&M）', build: 'プラント工事業（化学・食品プラント）', recycle: 'プラント・工場設備の解体撤去工事業', consult: 'プラントエンジニアリング（設計・調達・建設の管理）', trade: '化学品専門商社' },
+    forms: ['op', 'make', 'parts', 'maint', 'build', 'recycle'],
+  },
+  device: {
+    own: ['メーカー', '電力会社', '一般の家庭'],
+    base: { op: 'ナトリウムイオン電池製造業', parts: '電池の電解液製造業', maint: '医療機器の保守・修理', sell: '家電量販店（郊外型）', trade: '半導体商社（海外メーカーの代理店）', rent: 'パソコン・IT機器のレンタル（法人向け）', recycle: '使用済みリチウムイオン電池の前処理（放電・破砕・ブラックマスの製造）', equip: '半導体製造装置製造業（ウェーハ洗浄・熱処理装置）' },
+    forms: ['op', 'parts', 'maint', 'trade', 'rent', 'recycle', 'equip'],
+  },
+  chip: {
+    own: ['電機メーカー', 'データセンター', '自動車メーカー'],
+    base: { op: 'パワー半導体製造業（MOSFET・IGBTの前工程）', parts: '半導体パッケージ基板製造業（ビルドアップ基板）', trade: '半導体商社（海外メーカーの代理店）', equip: '半導体製造装置製造業（ウェーハ洗浄・熱処理装置）', maint: 'ITインフラ構築（ネットワーク・サーバー）', recycle: 'プラスチックの再生（リサイクルペレット）製造業' },
+    forms: ['op', 'parts', 'trade', 'equip', 'maint', 'recycle'],
+  },
+  service: {
+    own: ['大手企業', '中小企業', '自治体'],
+    base: { op: 'クラウドIaaS（国内のクラウド事業者）', make: 'サーバー製造業（AIサーバー・ストレージの組立）', maint: 'ITインフラ構築（ネットワーク・サーバー）', build: '電気通信工事業（携帯基地局・光ケーブル）', apps: 'AI受託開発（機械学習モデルの開発）', trade: '通信機器卸売業（業務用無線・ネットワーク機器）' },
+    forms: ['op', 'make', 'maint', 'build', 'apps', 'trade'],
+  },
+  soft: {
+    own: ['中小企業', '大手企業', '個人'],
+    base: { op: 'AIチャットボット（生成AI活用）SaaS', apps: 'AI受託開発（機械学習モデルの開発）', maint: 'ITインフラ構築（ネットワーク・サーバー）', consult: '生成AIの導入支援・研修' },
+    forms: ['op', 'apps', 'maint'],
+    noTrade: true,
+  },
+  robot: {
+    own: ['工場', '物流会社', '一般の家庭'],
+    base: { op: '産業用ロボット製造業（スカラロボット・小型多関節）', parts: '機器用電線製造業（耐熱電線・ロボットケーブル）', maint: '医療機器の保守・修理', sell: '家電量販店（駅前大型店）', rent: '配膳・清掃ロボットの月額レンタル（RaaS）', trade: 'FA機器・産業用ロボット卸売業', recycle: 'プラスチックの再生（リサイクルペレット）製造業' },
+    forms: ['op', 'parts', 'maint', 'sell', 'rent', 'trade', 'recycle'],
+  },
+  car: {
+    own: ['運送会社', 'タクシー会社', '個人'],
+    base: { op: '法人タクシー', make: '超小型電気自動車・小型モビリティ製造業', parts: 'アルミダイカスト製造業（大型・EVのケース類）', maint: '自動車整備工場（認証工場）', sell: '新車ディーラー（国産車）', rent: 'カーシェアリングの運営', trade: '中古車卸売業（業者間取引）', recycle: '車載用電池のリユース（中古電池の検査・再組立・定置用への転用）' },
+    forms: ['op', 'make', 'parts', 'maint', 'sell', 'rent', 'trade', 'recycle'],
+  },
+  air: {
+    own: ['航空会社', '旅行者', '自治体'],
+    base: { op: '地域航空（ターボプロップ機）', make: '航空機部品製造業（機体構造部品の機械加工）', parts: '航空機エンジン部品製造業（タービンブレード・ケース）', maint: '航空機整備（MRO）', trade: 'FA機器・産業用ロボット卸売業', recycle: 'プラント・工場設備の解体撤去工事業', sell: '新車ディーラー（輸入車）', rent: 'ヘリコプター遊覧・チャーター' },
+    forms: ['op', 'make', 'parts', 'maint', 'recycle'],
+  },
+  ship: {
+    own: ['海運会社', '商社', 'メーカー'],
+    base: { op: '外航コンテナ船社（アジア域内航路）', make: '造船業（内航船・中型鋼船の建造）', parts: '摩擦攪拌接合の加工業（鉄道車両・船のアルミ構造材）', maint: '航空機整備（MRO）', trade: '水産資材・漁具卸売業' },
+    forms: ['op', 'make', 'parts', 'maint'],
+  },
+  rail: {
+    own: ['鉄道会社', '国', '自治体'],
+    base: { op: '超電導リニアの運行（大都市間の高速輸送）', make: '鉄道車両製造業（路面電車・特殊車両の中堅メーカー）', parts: '鉄道車両部品製造業（台車・ブレーキ装置）', maint: '鉄道車両の検修（整備）の受託', build: '地方ゼネコン（土木・建築の総合建設業）', trade: 'FA機器・産業用ロボット卸売業' },
+    forms: ['op', 'make', 'parts', 'maint', 'build'],
+  },
+  space: {
+    own: ['宇宙機関', '衛星の運用会社', '研究機関'],
+    base: { op: '再使用型ロケットの開発・打ち上げサービス', make: '宇宙機器部品製造業（ロケット・人工衛星の構造部品）', parts: '衛星用のスラスタ・推進系の製造', maint: '航空機整備（MRO）', exp: 'テーマパーク（キャラクター・体験型）', trade: '計測器・理化学機器卸売業' },
+    forms: ['op', 'make', 'parts', 'maint', 'exp'],
+  },
+  habitat: {
+    own: ['旅行者', '研究機関', '企業'],
+    base: { op: 'リゾートホテル（海辺）', build: '地方ゼネコン（土木・建築の総合建設業）', make: '宇宙機器部品製造業（ロケット・人工衛星の構造部品）', maint: '洋上風力発電所の運転保守（O&M）', exp: 'テーマパーク（キャラクター・体験型）', trade: '建材専門商社' },
+    forms: ['op', 'build', 'make', 'maint', 'exp'],
+  },
+  mine: {
+    own: ['素材メーカー', '商社', '国'],
+    base: { op: '石灰石鉱業', make: '破砕機・選別機製造業（リサイクルプラント用）', maint: '洋上風力発電所の運転保守（O&M）', build: 'プラント工事業（化学・食品プラント）', trade: '鉄鋼専門商社', consult: 'プラントエンジニアリング（設計・調達・建設の管理）' },
+    forms: ['op', 'make', 'maint', 'build'],
+  },
+  med: {
+    own: ['病院', '患者', '研究機関'],
+    base: { op: '再生医療クリニック（幹細胞・PRPの治療）', make: '医療用機械器具製造業（内視鏡用処置具・電気メス）', parts: '精密ばね製造業（医療機器・電子機器用の極小ばね）', maint: '医療機器の保守・修理', trade: '医療機器卸売業', rent: '医療機器のレンタル', school: '専門学校（医療・福祉系）', insure: '生命保険代理店（乗合・法人向け）' },
+    forms: ['op', 'make', 'parts', 'maint', 'rent'],
+  },
+  pharma: {
+    own: ['製薬会社', '病院', '患者'],
+    base: { op: '医薬品製造業（後発医薬品）', parts: '試薬・研究用化学品製造業', trade: '医療用医薬品卸売業', clinic: '再生医療クリニック（幹細胞・PRPの治療）', school: '専門学校（医療・福祉系）', insure: '生命保険代理店（乗合・法人向け）' },
+    forms: ['op', 'parts', 'clinic'],
+  },
+  food: {
+    own: ['食品メーカー', '外食チェーン', 'スーパー'],
+    base: { op: '肉加工品製造業（ハム・ソーセージ・ベーコン）', make: '化学機械製造業（反応槽・撹拌槽・熱交換器）', parts: '微生物発酵による化学品（アミノ酸・核酸）製造業', trade: '冷凍食品卸売業', rest: '洋食レストラン', sell: '冷凍食品専門店' },
+    forms: ['op', 'make', 'parts', 'rest', 'sell'],
+  },
+  agri: {
+    own: ['農家', '農業法人', 'スーパー'],
+    base: { op: '植物工場（人工光型・リーフレタス）', make: '施設園芸の環境制御装置製造業（自動かん水・暖房・換気）', maint: '医療機器の保守・修理', trade: '青果仲卸業（中央卸売市場）', sell: '青果店（八百屋）' },
+    forms: ['op', 'make', 'maint', 'sell'],
+  },
+  material: {
+    own: ['電子部品メーカー', '自動車メーカー', '建設会社'],
+    base: { op: '有機化学工業製品製造業（溶剤・中間体）', parts: '無機化学工業製品製造業（苛性ソーダ・硫酸）', trade: '化学品専門商社', recycle: 'プラスチックの再生（リサイクルペレット）製造業', make: '化学機械製造業（反応槽・撹拌槽・熱交換器）' },
+    forms: ['op', 'parts', 'recycle', 'make'],
+  },
+  build: {
+    own: ['自治体', '不動産会社', '個人'],
+    base: { op: '地方ゼネコン（土木・建築の総合建設業）', make: 'プレキャストコンクリート製品製造業（大型の部材）', rent: '建設機械のレンタル', trade: '建材専門商社', maint: '洋上風力発電所の運転保守（O&M）', consult: 'プラントエンジニアリング（設計・調達・建設の管理）' },
+    forms: ['op', 'make', 'rent', 'maint'],
+  },
+  fun: {
+    own: ['家族連れ', '若い世代', '観光客'],
+    base: { op: 'テーマパーク（キャラクター・体験型）', make: '家庭用ゲームソフトの開発・パブリッシング', maint: 'ITインフラ構築（ネットワーク・サーバー）', apps: 'スマートフォンゲームの開発・運営', exp: 'テーマパーク（キャラクター・体験型）', trade: 'FA機器・産業用ロボット卸売業' },
+    forms: ['op', 'make', 'maint', 'apps'],
+  },
+};
+/* どの技術にもある業態（型に noTrade があれば専門商社は除く） */
+const KS_ERA_UNI = ['rd', 'school', 'consult', 'data', 'insure', 'trade'];
+/* どの型でも同じ、受け継ぐ業種 */
+const KS_ERA_UNI_BASE = {
+  rd: '受託研究所（理化学・材料）', school: '専門学校（IT・デザイン系）', consult: 'ITコンサルティング（DX・IT戦略）', data: '物流管理（WMS）クラウド',
+  insure: '損害保険代理店（自動車・企業保険）', trade: 'FA機器・産業用ロボット卸売業', exp: 'テーマパーク（キャラクター・体験型）', apps: 'AI受託開発（機械学習モデルの開発）',
+  fuel: 'グリーン水素の製造（水電解）',
+};
+
+/* 業態：name(t)・d(t)（技術の説明の前に置く一文）・prod(t)・cust(t)・dy（実用化の年からのずれ） */
+const KS_ERA_FORM = {
+  op: { dy: 0, name: t => t.op, d: () => '', after: t => `「${t.n}」の中心になる事業で、市場は${['', '少しずつ', 'ほどよく', '大きく', 'とても大きく'][t.imp]}育っていく。`, prod: t => t.prod, cust: t => t.own },
+  make: { dy: 0, name: t => `${t.dev}の製造`, d: t => `${t.dev}を工場で組み立てて納める。普及の初めは注文が少なく高価だが、量が出るほど1台の費用が下がる。`, prod: t => [t.dev, '据付と試運転'], cust: t => t.own },
+  parts: { dy: 1, name: t => `${t.dev}の部品・素材の製造`, d: t => `${t.dev}に使う部品や素材をつくり、メーカーに納める。${t.dev}が広まるほど注文が増える。`, prod: t => [`${t.dev}の部品`, `${t.dev}の素材`], cust: t => [`${t.dev}のメーカー`, '修理の会社'] },
+  maint: { dy: 1, name: t => `${t.dev}の保守・点検`, d: t => `${t.dev}を定期に点検し、部品を交換して止まらないように支える。技術者の人月で稼ぎ、${t.dev}が増えるほど仕事が増える。`, prod: () => ['定期の点検', '部品の交換', '故障の修理'], cust: t => t.own },
+  build: { dy: 0, name: t => `${t.dev}の建設工事`, d: t => `${t.dev}を建て、据え付ける工事を請け負う。1件が大きく、工期が長い。`, prod: t => [`${t.dev}の建設`, '据付の工事'], cust: t => t.own },
+  sell: { dy: 2, name: t => `${t.dev}の販売店`, d: t => `${t.dev}を個人や会社に売り、使い方の説明と点検の取次まで受け持つ店。`, prod: t => [t.dev, '点検の取次'], cust: () => ['個人', '中小企業'] },
+  trade: { dy: 2, name: t => `${t.dev}の専門商社`, d: t => `${t.dev}とその部品を、国内外のメーカーから仕入れて卸す。`, prod: t => [t.dev, `${t.dev}の部品`], cust: t => t.own },
+  rent: { dy: 3, name: t => `${t.dev}のレンタル`, d: t => `${t.dev}を買わずに使いたい会社や家庭に、月ごとに貸し出す。点検と交換も料金に含む。`, prod: t => [`${t.dev}のレンタル`, '点検と交換'], cust: t => t.own },
+  recycle: { dy: 12, name: t => (t.k === 'plant' || t.k === 'air' ? `${t.dev}の廃止・解体` : `使い終えた${t.dev}のリサイクル`), d: t => `役目を終えた${t.dev}を引き取り、解体して素材を取り出す。普及から年がたつほど、仕事が増える。`, prod: () => ['解体と回収', '再生した素材'], cust: t => t.own.concat(['素材メーカー']) },
+  equip: { dy: 0, name: t => `${t.dev}の製造装置の製造`, d: t => `${t.dev}をつくる工場の、専用の製造装置と検査装置をつくる。新しい工場が建つたびに大きな注文が来る。`, prod: t => [`${t.dev}の製造装置`, '検査装置'], cust: t => [`${t.dev}のメーカー`] },
+  clinic: { dy: 1, name: t => `${t.n}の専門クリニック`, d: t => `${t.n}による治療を、自由診療と保険診療で受けられる専門のクリニック。`, prod: t => [`${t.n}の治療`, '検査と相談'], cust: () => ['患者', '家族'] },
+  rest: { dy: 2, name: t => `${t.n}の料理の店`, d: t => `${t.n}の食材を使った料理を出す店。珍しさで客を集め、味でまた来てもらう。`, prod: t => [`${t.n}の料理`], cust: () => ['若い世代', '家族連れ', '観光客'] },
+  exp: { dy: 3, name: t => `${t.n}の体験館`, d: t => `${t.n}のしくみを、見て・触れて・乗って楽しめる体験の施設。学校の見学や観光の客が来る。`, prod: t => ['入館料', `${t.n}の体験`], cust: () => ['家族連れ', '学校の見学', '観光客'] },
+  apps: { dy: 1, name: t => `${t.n}を使ったアプリ開発の受託`, d: t => `${t.n}を使った業務のしくみやアプリを、会社ごとに開発して納める。技術者の人月で稼ぐ。`, prod: () => ['アプリの開発', '業務のしくみの開発'], cust: () => ['大手企業', '中小企業', '自治体'] },
+  rd: { dy: -3, name: t => `${t.n}の研究開発の受託`, d: t => `${t.n}の実用化を目指す会社や国の研究を、実験と試作で請け負う。実用化の数年前から仕事があり、技術者の人月で稼ぐ。`, prod: () => ['研究開発の受託', '試作と実験'], cust: () => ['大手メーカー', '国の研究機関', '大学'] },
+  school: { dy: 3, name: t => `${t.n}の技術者養成スクール`, d: t => `${t.n}を扱える技術者を育てる学校。新しい産業の人手不足を埋め、受講料で稼ぐ。`, prod: () => ['技術者の養成講座', '資格の対策'], cust: () => ['転職を目指す人', '企業の研修'] },
+  consult: { dy: 1, name: t => `${t.n}の導入コンサルティング`, d: t => `${t.n}を取り入れたい会社に、計画・機器の選定・手続きを助言する。`, prod: () => ['導入の計画', '手続きの代行'], cust: t => t.own },
+  data: { dy: 2, name: t => `${t.dev}の運用管理クラウド`, d: t => `${t.dev}の動きを集めて見える化し、運用と予防保全を助けるクラウドを月額で提供する。`, prod: () => ['運用管理のクラウド', '予防保全の分析'], cust: t => t.own },
+  insure: { dy: 3, name: t => `${t.n}の保険代理店`, d: t => `${t.n}の事故や故障に備える保険を、会社や個人に取り次ぐ。新しい技術ほど、保険のつくり込みが要る。`, prod: t => [`${t.n}の保険`], cust: t => t.own },
+  fuel: { dy: 0, base: t => t.fuel[2], name: t => t.fuel[0], d: t => `${t.n}に使う${t.fuel[1]}をつくって納める。`, prod: t => [t.fuel[1]], cust: t => t.own },
+};
+/* 市場の育ち：影響の大きさ（1〜4）ごとの、行き着く倍率と育つ速さ（年）。4は文明を変える技術 */
+const KS_ERA_PEAK = [1.2, 1.2, 1.5, 2.0, 2.6];
+const KS_ERA_TAU = [5, 5, 7, 9, 12];
+/* 置き換わる業種の、終わりまでの年数と、終わりの年の需要の倍率（影響の大きさごと） */
+const KS_ERA_REP_SPAN = [20, 20, 25, 30, 35];
+const KS_ERA_REP_FL = [0.55, 0.55, 0.4, 0.25, 0.15];
+const KS_ERA_IMP_TXT = ['', '小さな転換', '中くらいの転換', '大きな転換', '文明を変える転換'];
+
+/* ---- 20g_ks_era_tech.js ---- */
+/* =========================================================
+ *  20g_ks_era_tech.js : 先進技術の年表（2027年〜3000年ごろ）と、そこから生まれる事業
+ *   1行が1つの技術：[id, 分野, 実用化の年, 型, 影響(1〜4), 技術の名前, 機器・施設の名前, 本業の事業名, 説明, 本業の商品, 追加]
+ *   追加：ob（本業が受け継ぐ業種）・has（業態 → 20e の手づくりの先進事業）・also（技術に結びつける手づくりの事業）・
+ *         rep（置き換える業種：名前・'re:正規表現'・'tech:技術id'）・repN（置き換えるもののまとめの名前）・fuel（[事業名, 燃料]）・
+ *         add / del（業態を足す・除く）・names（業態の名前を変える）・own（お客さま）
+ *   影響の大きい技術ほど市場が大きく育ち（最大2.6倍）、置き換えられる業種は大きく減る（例：核融合 → 原子力発電）
+ * ========================================================= */
+const KS_ERA_TECH = [
+  /* ---------- エネルギー ---------- */
+  ['fusion', 'energy', 2041, 'plant', 4, '核融合', '核融合炉', null, '重水素と三重水素を超高温のプラズマにして融合させ、ほぼ尽きない燃料で大量の電気をつくる。', ['電気'], { has: { op: '核融合発電所の運営（商用炉）', maint: '核融合発電所の保守（遠隔ロボットの点検）', fuel: '核融合炉の燃料（三重水素）の製造' }, rep: ['re:^原子力発電事業', '原子炉の制御棒・中性子吸収材の製造業', '原子炉圧力容器用の超大型鍛鋼品製造業', '原子力の安全系の弁・ポンプの製造業', 'ウラン濃縮業（遠心分離法）', 'tech:smr'], repN: '原子力発電と原子炉の部品' }],
+  ['smr', 'energy', 2032, 'plant', 2, '小型モジュール炉', '小型モジュール炉（SMR）', '小型モジュール炉（SMR）の発電所の運営', '工場でつくった小さな原子炉を並べて発電する。建設が早く、需要に合わせて基数を増やせる。', ['電気'], { ob: '原子力発電事業（加圧水型・1基）', fuel: ['SMRの燃料集合体の製造', '低濃縮ウランの燃料', 'ウラン濃縮業（遠心分離法）'] }],
+  ['smallfusion', 'energy', 2049, 'plant', 3, '小型核融合', '小型核融合炉', null, 'コンテナほどの大きさの核融合炉を量産し、工場や離島でその場の電気と熱をつくる。', ['電気', '工場の熱'], { has: { op: '小型の核融合炉による分散電源（工業団地・離島向け）' }, rep: ['発電機製造業（非常用発電機・可搬型）', '汎用ガソリンエンジン製造業（農機・発電機用）'], repN: '小型の発電機' }],
+  ['ssps', 'energy', 2050, 'plant', 3, '宇宙太陽光発電', '発電衛星', null, '宇宙の大きな太陽電池で昼も夜も発電し、マイクロ波にして地上へ送る。', ['電気'], { has: { op: '宇宙太陽光発電の売電（宇宙からマイクロ波で送電）', build: '宇宙太陽光の受電アンテナ（レクテナ）の建設', make: '宇宙太陽光発電衛星の製造' }, rep: ['太陽光発電事業（メガソーラー・FIT）'], repN: '地上のメガソーラー' }],
+  ['scgeo', 'energy', 2035, 'plant', 2, '超臨界地熱', '超臨界地熱プラント', null, '地下深くの超高温の熱水を取り出し、一本の井戸からふつうの地熱の数倍の電気を得る。', ['電気'], { has: { op: '超臨界地熱発電事業（地下深くの超高温の熱水）' }, rep: ['地熱発電事業'], repN: 'ふつうの地熱発電' }],
+  ['h2power', 'energy', 2033, 'plant', 2, '水素発電', '水素タービン', null, '水素だけを燃やす発電所で、二酸化炭素を出さずに電気の足りない時間を埋める。', ['電気'], { has: { op: '水素専焼の発電所の運営' }, fuel: ['発電用の水素の製造と輸入', '発電用の水素'] }],
+  ['otec', 'energy', 2038, 'plant', 1, '海洋温度差発電', '海洋温度差発電プラント', null, '海の表と深いところの温度の差で発電し、くみ上げた深層水も売る。', ['電気', '海洋深層水'], { has: { op: '海洋温度差発電事業（離島・熱帯の海）' } }],
+  ['perov', 'energy', 2028, 'device', 2, 'ペロブスカイト太陽電池', 'ペロブスカイト太陽電池', null, '薄く曲がる太陽電池を塗ってつくり、窓や壁にも貼れるようにする。', ['フィルム型の太陽電池'], { has: { op: 'ペロブスカイト太陽電池の量産（窓や壁に貼る発電フィルム）' }, rep: ['太陽電池モジュール製造業'], repN: 'ふつうの太陽電池パネル', add: ['sell'] }],
+  ['ssb', 'energy', 2030, 'device', 3, '全固体電池', '全固体電池', null, '燃えにくく短い時間で充電できる電池を、電気自動車と家庭向けに大量につくる。', ['全固体電池のセル'], { has: { op: '全固体電池の大型量産（EV向けのギガファクトリー）' }, rep: ['車載用リチウムイオン電池セル製造業（EV向けの大型工場）', '電池製造業（リチウムイオン電池パック）', '鉛蓄電池製造業（自動車用・産業用）'], repN: 'リチウムイオン電池と鉛蓄電池' }],
+  ['liair', 'energy', 2040, 'device', 2, 'リチウム空気電池', 'リチウム空気電池', null, '空気中の酸素を使い、今の電池の数倍の電気をためる。', ['リチウム空気電池'], { has: { op: 'リチウム空気電池の製造（超大容量の次世代電池）' } }],
+  ['wpt', 'energy', 2044, 'plant', 2, '走行中の無線給電', '給電コイルの道路', null, '道路に埋めたコイルから、走っている車に電気を送る。', ['走行中の給電'], { has: { op: '走りながら充電できる道路（無線給電）の運営' }, rep: ['EV急速充電サービス'], repN: '急速充電のスタンド' }],
+  ['scgrid', 'energy', 2039, 'plant', 2, '超電導送電', '超電導ケーブル', null, '冷やした超電導の線で、電気をほとんど失わずに遠くへ送る。', ['送電（託送）'], { has: { op: '高温超電導の送電線の運営（電気を失わずに遠くへ送る）' }, rep: ['電力ケーブル製造業（高圧CVケーブル）'], repN: 'ふつうの高圧ケーブル' }],
+  ['airwind', 'energy', 2033, 'plant', 1, '空中風力発電', '空中風力の凧', '空中風力発電事業（上空の強い風を凧で受ける）', '高い空を飛ぶ凧で強い風を受けて発電する。塔がいらず、設置の費用が小さい。', ['電気'], { ob: '陸上風力発電事業' }],
+  ['tidalkite', 'energy', 2034, 'plant', 1, '潮流カイト発電', '海中の発電カイト', '潮流カイト発電事業（海中の凧で発電）', '海中を8の字に泳ぐ凧で、ゆるい潮の流れからも発電する。', ['電気'], { ob: '潮流発電事業（海峡の潮の流れ）' }],
+  ['gravstore', 'energy', 2031, 'plant', 1, '重力蓄電', '重力蓄電タワー', '重力蓄電所の運営（おもりを上げ下げして電気をためる）', '余った電気でおもりを持ち上げ、足りない時に下ろして発電する。', ['電気の調整'], { ob: '長時間型の系統用蓄電所（需給調整市場・容量市場向け）' }],
+  ['thermoel', 'energy', 2036, 'device', 1, '熱電変換', '熱電変換モジュール', '工場の排熱で発電する熱電変換モジュールの製造', '捨てていた熱から直接電気をつくる部品を、工場や車に売る。', ['熱電変換モジュール'], { ob: '太陽電池モジュール製造業' }],
+  ['microgrid', 'energy', 2032, 'service', 2, '地域マイクログリッド', 'マイクログリッドの制御盤', '地域マイクログリッドの運営（街ごとの電気の自給）', '街の太陽光と蓄電池をAIでつなぎ、停電に強い電気を地域に売る。', ['電気', '停電時の電気'], { ob: '家庭向けの電力小売（セット割・ポイントで集客）', own: ['自治体', '一般の家庭', '商店街'] }],
+  ['biofuelcell', 'energy', 2040, 'device', 1, '微生物燃料電池', '微生物燃料電池', '微生物燃料電池の製造（下水や土から電気をとる）', '微生物が有機物を分解するときに出す電気を取り出す電池をつくる。', ['微生物燃料電池'], { ob: '燃料電池スタック製造業（車両・定置用）' }],
+  ['artfuel', 'energy', 2047, 'plant', 3, '人工光合成の燃料', '人工光合成プラント', '人工光合成の燃料プラントの運営（太陽の光と二酸化炭素で燃料をつくる）', '太陽の光と水と二酸化炭素から、触媒で燃料をつくって売る。', ['合成燃料', '水素'], { ob: 'グリーン水素の製造（水電解）', rep: ['燃料油の配送卸（灯油・重油）', 'LPガス卸売業（充填所）'], repN: '石油とガスの燃料の卸' }],
+  ['diamondbat', 'energy', 2052, 'device', 2, 'ダイヤモンド電池', '核種ダイヤモンド電池', 'ダイヤモンド電池の製造（何十年も交換しない電池）', 'ダイヤモンドに閉じこめた放射性の炭素で、何十年も電気を出し続ける電池をつくる。', ['長寿命電池'], { ob: '宇宙用の電池（リチウムイオン）の製造' }],
+  ['he3fusion', 'energy', 2110, 'plant', 3, 'ヘリウム3核融合', 'ヘリウム3炉', 'ヘリウム3核融合発電所の運営（中性子の出ない炉）', '月から運んだヘリウム3で、放射線のほとんど出ない核融合発電をする。', ['電気'], { ob: '原子力発電事業（加圧水型・1基）', rep: ['tech:fusion'] }],
+  ['qbattery', 'energy', 2160, 'device', 3, '量子電池', '量子電池', '量子電池の製造（一瞬で満充電になる電池）', '量子の性質を使い、数秒で満充電になる大容量の電池をつくる。', ['量子電池'], { ob: '車載用リチウムイオン電池セル製造業（EV向けの大型工場）', rep: ['tech:ssb', 'tech:liair', 'tech:diamondbat'] }],
+  ['orbgrid', 'energy', 2135, 'plant', 2, '軌道送電網', '軌道送電衛星', '軌道上の送電網の運営（宇宙から地球のどこへでも電気を送る）', '宇宙の中継衛星で電気をやりとりし、地球の昼と夜の電気を融通する。', ['電気の託送'], { ob: '系統用蓄電池事業（蓄電所）' }],
+  ['antimatter', 'energy', 2620, 'plant', 4, '反物質エネルギー', '反物質炉', '反物質発電所の運営', '反物質と物質を出会わせ、核融合のさらに数百倍の密度でエネルギーを取り出す。', ['電気'], { ob: '原子力発電事業（加圧水型・1基）', rep: ['tech:fusion', 'tech:smallfusion', 'tech:he3fusion', 'tech:ssps'], fuel: ['反物質の生成と貯蔵', '反物質の燃料', 'ウラン濃縮業（遠心分離法）'] }],
+  ['zeropoint', 'energy', 2950, 'plant', 4, 'ゼロ点エネルギー', '真空エネルギー炉', '真空エネルギー発電所の運営（空間そのものから取り出す電源）', '何もない空間のゆらぎから電気を取り出す、燃料のいらない電源。', ['電気'], { ob: '地熱発電事業', rep: ['tech:antimatter', 'tech:dyson'] }],
+
+  /* ---------- 計算と通信 ---------- */
+  ['ftqc', 'compute', 2035, 'service', 4, '量子コンピューター', '量子コンピューター', null, '誤りを自分で直す大規模な量子コンピューターで、薬・素材・金融の難しい計算を解く。', ['量子計算'], { has: { op: '誤り耐性量子コンピューターの計算サービス（実用の大規模機）', make: '量子コンピューターの量産（企業向けの汎用機）', apps: '量子化学シミュレーションによる新素材の設計の受託' } }],
+  ['qnet', 'compute', 2044, 'service', 3, '量子インターネット', '量子中継器', null, '量子もつれを配って、盗み見のできない通信と量子コンピューターどうしの接続をする。', ['量子通信'], { has: { op: '量子インターネットの回線（量子もつれの配信網）' }, rep: ['FTTH光回線事業者（地域の光ファイバー網）'], repN: 'ふつうの光回線' }],
+  ['photonic', 'compute', 2030, 'service', 3, '光電融合', '光電融合チップ', null, '機器の中まで光でつなぎ、電気代を大きく下げたデータセンターを運営する。', ['計算基盤'], { has: { op: '光電融合のデータセンター（光でつなぐ省電力型）' }, rep: ['データセンター事業（コロケーション）'], repN: 'ふつうのデータセンター' }],
+  ['spacedc', 'compute', 2046, 'service', 2, '宇宙データセンター', '軌道上の計算衛星', null, '太陽の光で発電し、宇宙の寒さで冷やしながら軌道上で計算する。', ['計算の時間貸し'], { has: { op: '宇宙データセンター（軌道上で計算する）' } }],
+  ['neuro', 'compute', 2034, 'chip', 2, '脳型チップ', '脳型チップ', null, '脳のしくみをまねて、とても少ない電力で学習と判断をするチップをつくる。', ['脳型チップ'], { has: { op: '脳型（ニューロモーフィック）チップの製造' } }],
+  ['g6', 'compute', 2030, 'service', 3, '6G通信', '6G基地局', null, '5Gの10倍以上の速さと遅れのない通信を、工場や街に提供する。', ['6Gの回線'], { has: { op: '6G（第6世代の移動通信）の地域通信網' }, rep: ['地域BWA・ローカル5Gの通信事業者'], repN: 'ローカル5G' }],
+  ['thz', 'compute', 2042, 'service', 2, 'テラヘルツ通信', 'テラヘルツ基地局', 'テラヘルツ通信網の運営（7G・超高速の無線）', '電波より高いテラヘルツの波で、光回線なみの速さを無線で届ける。', ['超高速の無線回線'], { ob: '携帯電話事業者（MNO）', rep: ['tech:g6'] }],
+  ['agent', 'compute', 2027, 'soft', 3, 'AIエージェント', 'AIエージェント', null, '自分で考えて段取りを組むAIを、事務・営業・問合せの「社員」として貸し出す。', ['AI社員'], { has: { op: '自律型AIエージェントの業務代行（AI社員の派遣）' }, rep: ['人材派遣（一般事務）', 'コールセンター（受託・受信型）', 'データ入力・書類の電子化'], repN: '事務の派遣・コールセンター・データ入力' }],
+  ['aidev', 'compute', 2029, 'soft', 3, '全自動システム開発', '自動開発AI', null, '設計・プログラム・テストの大半をAIが行い、少ない人数で早くシステムを納める。', ['業務システム'], { has: { op: 'AIによる全自動のシステム開発の受託' }, rep: ['ソフトウェア受託開発', 'ITエンジニア研修の講師派遣'], repN: '人手のソフトウェア受託開発' }],
+  ['twin', 'compute', 2032, 'service', 2, 'デジタルツイン', '都市の再現システム', null, '街や工場をコンピューターの中にまるごと再現し、計画を試せるようにする。', ['デジタルツイン'], { has: { op: '都市のデジタルツインの運営（街をまるごと再現）' } }],
+  ['agi', 'compute', 2040, 'soft', 4, '汎用人工知能', '汎用AI', null, '人と同じように幅広い仕事をこなすAIを、企業や行政に提供する。', ['汎用AIの利用契約'], { has: { op: '汎用人工知能（AGI）の法人向けサービス' }, rep: ['ITコンサルティング（DX・IT戦略）', '経営コンサルティング（中小企業の経営改善）', '翻訳会社（産業翻訳・特許翻訳）', 'tech:agent'], repN: 'コンサルティングと翻訳' }],
+  ['holo', 'compute', 2034, 'service', 2, 'ホログラム通信', 'ホログラム通信機', null, '遠くの人を目の前に立体で映して話せる通信を、月額で提供する。', ['ホログラムの会議'], { has: { op: 'ホログラム通信の会議サービス' }, rep: ['IP電話・クラウドPBXサービス'], repN: 'ふつうの電話・ビデオ会議' }],
+  ['interp', 'compute', 2029, 'device', 2, '同時通訳AI', '翻訳イヤホン', null, '耳に付けるだけで相手の言葉をその場で訳す機器をつくる。', ['翻訳イヤホン'], { has: { op: '同時通訳イヤホンの製造（AIの小型翻訳機）' }, rep: ['通訳・翻訳の手配（会議通訳・観光通訳）', '医療通訳（外国人の患者の受診の通訳）'], repN: '人の通訳', add: ['sell'] }],
+  ['bmi', 'compute', 2038, 'med', 3, 'BMI', 'BMI装置', 'BMIの装着とリハビリのクリニック', '脳の信号を読み取り、考えるだけで機械を動かす装置を医療と暮らしに広げる。', ['BMIの装着'], { has: { make: '脳と機械をつなぐ装置（BMI）の製造' }, also: ['脳の病気の治療とリハビリのBMIセンター', '脳波で遊ぶゲームの開発（BMIゲーム）'] }],
+  ['dnastore', 'compute', 2045, 'service', 2, 'DNAストレージ', 'DNA記録装置', 'DNAに記録する超長期データ保管サービス', 'データをDNAに書き込み、千年もつ記録として預かる。', ['データの長期保管'], { ob: 'データセンター事業（コロケーション）' }],
+  ['qsensor', 'compute', 2050, 'device', 2, '量子センサー網', '量子センサー', '量子センサー網の運営（地下と体の中を見る）', '量子の性質で、地下の資源や体の中のわずかな変化を測る網をつくる。', ['量子センサーの計測'], { ob: '量子センサー製造業（ダイヤモンドの量子センサー）' }],
+  ['optcomp', 'compute', 2055, 'chip', 3, '光コンピューター', '光プロセッサー', '光コンピューターのプロセッサーの製造', '電気の代わりに光で計算するプロセッサーで、速さと電力の壁を越える。', ['光プロセッサー'], { rep: ['tech:neuro', 'パワー半導体製造業（MOSFET・IGBTの前工程）'], repN: 'ふつうの半導体' }],
+  ['rtq', 'compute', 2080, 'service', 4, '室温量子コンピューター', '室温量子チップ', '室温量子コンピューターの計算サービス（冷やさない量子計算）', '冷やさずに動く量子コンピューターで、量子計算を家電なみに身近にする。', ['量子計算'], { ob: '量子コンピューターのクラウド利用サービス', rep: ['tech:ftqc', 'クラウドIaaS（国内のクラウド事業者）'], repN: 'ふつうのクラウド' }],
+  ['molcomp', 'compute', 2150, 'chip', 3, '分子コンピューター', '分子プロセッサー', '分子コンピューターの製造（分子1つで計算する）', '分子の並びで計算する、砂粒より小さいコンピューターをつくる。', ['分子プロセッサー'], { rep: ['tech:optcomp'] }],
+  ['planetcomp', 'compute', 2700, 'service', 4, '惑星規模の計算網', '惑星計算網', '惑星規模の計算網の運営（星をまるごと計算機にする）', '惑星の地下と軌道に計算機を張りめぐらし、文明の計算をまとめて引き受ける。', ['計算の時間貸し'], { ob: 'ハイパースケール向けデータセンター', rep: ['tech:rtq', 'tech:spacedc', 'tech:photonic'] }],
+
+  /* ---------- 心と知能 ---------- */
+  ['aicomp', 'mind', 2030, 'soft', 2, 'AIの話し相手', 'AIの話し相手', 'AIの話し相手の会員サービス（ひとりの時間に寄り添う）', 'その人の話を覚えて寄り添うAIの話し相手を、月額で提供する。', ['AIの話し相手'], {}],
+  ['memaid', 'mind', 2150, 'med', 3, '記憶の補助', '記憶補助チップ', '記憶の補助の施術クリニック（思い出をすぐ引き出す）', '脳に付けた小さな装置で、忘れかけた記憶をすぐに引き出せるようにする。', ['記憶補助の施術'], { ob: '再生医療クリニック（幹細胞・PRPの治療）' }],
+  ['dreamrec', 'mind', 2110, 'fun', 2, '夢の記録', '夢の記録装置', '夢の記録と再生のサービス', '眠っている間の夢を映像に記録し、あとで見返せるようにする。', ['夢の記録'], { ob: 'スマートフォンゲームの開発・運営' }],
+  ['artmind', 'mind', 2200, 'soft', 4, '人工意識', '人工意識', '人工意識の研究と共生のサービス', '自分を意識するAIと、人が共に働き暮らすためのしくみをつくる。', ['人工意識との契約'], { rep: ['tech:agi'] }],
+  ['sharedream', 'mind', 2300, 'fun', 3, '夢の共有', '夢の共有装置', '夢の共有空間の運営（眠りながら会う）', '眠っている人どうしが同じ夢の中で会い、遊べる空間を運営する。', ['夢の共有'], { rep: ['tech:dreamrec'] }],
+  ['mindsave', 'mind', 2350, 'med', 4, '意識の保存', '意識の保存装置', '意識の保存と預かりのサービス（心のバックアップ）', '脳の働きをまるごと写し取り、安全に預かる。', ['意識の保存'], { ob: '再生医療クリニック（幹細胞・PRPの治療）' }],
+  ['hivemind', 'mind', 2420, 'soft', 4, '集合知能', '集合知能ネット', '集合知能ネットワークの運営（大勢の頭をつなぐ）', '大勢の人の思考をつなぎ、ひとりでは解けない問題をみんなで考える網をつくる。', ['集合知能の利用'], {}],
+  ['mindmove', 'mind', 2500, 'med', 4, '意識の移し替え', '意識の転送装置', '意識の移し替えのセンター（新しい体へ）', '保存した意識を、新しい体や機械の体へ移す。', ['意識の移し替え'], { ob: '一般病院（急性期・150床）', rep: ['tech:mindsave'] }],
+  ['afterlife', 'mind', 2600, 'fun', 3, 'デジタル来世', 'デジタル来世の世界', 'デジタル来世の世界の運営（亡くなったあとも暮らせる世界）', '移し替えた意識が暮らし続ける仮想の世界を運営する。', ['来世の居住'], { ob: 'スマートフォンゲームの開発・運営', rep: ['大型葬儀会館（社葬・一般葬）', '葬儀社（自社会館を持つ地域葬儀社）', '家族葬専門の葬儀ホール'], repN: '葬儀' }],
+
+  /* ---------- 宇宙 ---------- */
+  ['subtour', 'space', 2031, 'space', 2, '宇宙旅行', '宇宙船', null, '宇宙船で宇宙の入口まで上がり、無重力と青い地球を見せて戻る。', ['宇宙旅行の座席'], { has: { op: '宇宙旅行の運航（サブオービタル飛行）', school: '宇宙飛行士の訓練の学校（民間の宇宙旅行者向け）' } }],
+  ['orbhotel', 'space', 2045, 'habitat', 2, '宇宙ホテル', '宇宙ステーション', null, '地球を回る宇宙ステーションに客室をつくり、宿泊と無重力の体験を売る。', ['宇宙の宿泊'], { has: { op: '宇宙ホテルの運営（低軌道の宿泊施設）' } }],
+  ['moonbase', 'space', 2042, 'habitat', 3, '月面基地', '月面基地', '月面基地の運営（研究と居住の拠点）', '月面に住まいと研究所をつくり、滞在する人と研究に場所と暮らしを提供する。', ['月面の滞在'], { ob: 'リゾートホテル（山・高原の避暑地）', has: { build: '月面基地の建設工事' } }],
+  ['moonmine', 'space', 2049, 'mine', 2, '月面資源', '月面採掘機', null, '月の氷や砂を掘り、水・酸素・燃料・建材にして売る。', ['月の資源'], { has: { op: '月面の水資源の採掘（水・酸素・燃料の生産）' } }],
+  ['asteroid', 'space', 2057, 'mine', 3, '小惑星資源', '小惑星採掘機', null, '金属の多い小惑星から、レアメタルや白金を取り出す。', ['レアメタル'], { has: { op: '小惑星の資源の探査と採掘' }, rep: ['けい砂の採掘・精製'], repN: '地上の鉱山' }],
+  ['orbfab', 'space', 2040, 'space', 2, '軌道上の製造', '軌道上の工場', null, '無重力の宇宙で、地上ではできない結晶や繊維をつくって持ち帰る。', ['宇宙製の素材'], { has: { op: '軌道上の工場（無重力でつくる結晶・光ファイバー）' } }],
+  ['orbfuel', 'space', 2039, 'space', 2, '軌道上の燃料補給', '燃料補給機', null, '衛星や宇宙船に軌道の上で燃料を足し、長く使えるようにする。', ['燃料の補給'], { has: { op: '軌道上の燃料補給ステーションの運営' } }],
+  ['moontrans', 'space', 2046, 'space', 3, '月面輸送', '月面輸送船', null, '月面への定期便で、機材・食料・研究装置を運ぶ。', ['月への貨物輸送'], { has: { op: '月面への定期輸送サービス（貨物の打ち上げ）' } }],
+  ['spacefuneral', 'space', 2029, 'space', 1, '宇宙葬', '記念カプセル', null, '遺骨の一部を宇宙へ送り、星になった故人を見送る式を開く。', ['宇宙葬'], { has: { op: '宇宙葬・宇宙の記念サービス' }, del: ['make', 'parts', 'maint'] }],
+  ['elevator', 'space', 2066, 'space', 4, '宇宙エレベーター', '宇宙エレベーター', null, '地上から宇宙へ伸びるケーブルを昇降機で上り下りし、ロケットよりずっと安く運ぶ。', ['宇宙への輸送'], { has: { op: '宇宙エレベーターの運営（地上と宇宙を結ぶ昇降機）' }, rep: ['再使用型ロケットの開発・打ち上げサービス', 'スペースポート（射場）の運営', 'tech:moontrans'], repN: 'ロケットの打ち上げ' }],
+  ['marsbase', 'space', 2054, 'habitat', 3, '火星の拠点', '火星の居住モジュール', '火星の居住地の運営', '火星に住まいと畑をつくり、移り住む人の暮らしを支える。', ['火星の居住'], { ob: 'リゾートホテル（山・高原の避暑地）', has: { make: '火星の有人拠点の機材の受注開発' } }],
+  ['satfab', 'space', 2030, 'space', 2, '衛星の量産', '量産型の衛星', null, '通信や観測の衛星を、自動車のような流れ作業で毎日つくる。', ['小型衛星'], { has: { op: '人工衛星の量産工場（1日1機の衛星づくり）' }, rep: ['小型衛星の製造（受注）'], repN: '一点物の衛星づくり' }],
+  ['he3', 'space', 2058, 'mine', 2, 'ヘリウム3の採掘', 'ヘリウム3の分離機', null, '月の砂からヘリウム3を取り出し、核融合の燃料として売る。', ['ヘリウム3'], { has: { op: 'ヘリウム3の採掘と販売（月面の核融合燃料）' } }],
+  ['moontour', 'space', 2056, 'habitat', 2, '月面観光', '月面の観光施設', null, '月への往復と月面の散歩をまとめて売る旅行。', ['月面旅行'], { has: { op: '月面観光のツアー' } }],
+  ['massdriver', 'space', 2085, 'space', 2, 'マスドライバー', '月面のマスドライバー', '月面のマスドライバーの運営（電磁の力で荷物を打ち出す）', '月面のレールから電磁の力で荷物を宇宙へ打ち出し、燃料なしで運ぶ。', ['月からの打ち出し'], { ob: 'スペースポート（射場）の運営', rep: ['tech:moontrans'] }],
+  ['marstour', 'space', 2090, 'space', 2, '火星旅行', '火星連絡船', '火星への旅行の運航', '火星の居住地への往復と、火星の観光をまとめて売る。', ['火星旅行'], { ob: '国際線航空会社（中長距離）' }],
+  ['solarsail', 'space', 2110, 'space', 2, '光帆の探査機', '光帆', '光帆の無人探査機の運用（太陽の光で進む）', '大きな帆に太陽やレーザーの光を受けて進む探査機を、研究機関に代わって運用する。', ['探査の受託'], {}],
+  ['fusionrocket', 'space', 2150, 'space', 3, '核融合ロケット', '核融合ロケット', '核融合ロケットの運航（火星まで1か月）', '核融合の力で進むロケットで、火星や木星への行き来を大きく縮める。', ['惑星間の輸送'], { ob: '再使用型ロケットの開発・打ち上げサービス', rep: ['tech:marstour', 'tech:moontrans'] }],
+  ['lagrange', 'space', 2120, 'habitat', 3, 'ラグランジュ点の宇宙都市', '回転式の宇宙都市', 'ラグランジュ点の宇宙都市の運営', '地球と月の重力がつり合う場所に、回って重力をつくる大きな都市を運営する。', ['宇宙都市の居住'], {}],
+  ['spacerefine', 'space', 2160, 'mine', 2, '宇宙の精錬所', '軌道上の精錬炉', '軌道上の精錬所の運営（小惑星の金属を精錬する）', '運んできた小惑星の岩を、軌道上で精錬して金属にする。', ['宇宙で精錬した金属'], { ob: '鋳鋼製造業（建設機械・鉄道車両部品）' }],
+  ['venuscity', 'space', 2210, 'habitat', 2, '金星の浮遊都市', '金星の浮遊都市', '金星の浮遊都市の運営（雲の上の街）', '金星の上空の、気温と気圧が地球に近い高さに浮かぶ街を運営する。', ['浮遊都市の居住'], {}],
+  ['europa', 'space', 2240, 'habitat', 2, 'エウロパ基地', '氷の下の基地', 'エウロパの氷の下の基地の運営', '木星の衛星エウロパの氷の下の海で、研究と資源の拠点を運営する。', ['基地の滞在'], {}],
+  ['beltcity', 'space', 2280, 'mine', 3, '小惑星帯の採掘都市', '採掘都市', '小惑星帯の採掘都市の運営', '小惑星帯に住みながら資源を掘る都市を運営し、太陽系に金属を送る。', ['小惑星帯の金属'], { rep: ['tech:asteroid'] }],
+  ['terraform', 'space', 2300, 'build', 4, '火星の地球化', '大気生成プラント', '火星の地球化工事（大気と水をつくる）', '火星に大気と水と森をつくり、人が外を歩ける星に変える工事を請け負う。', ['地球化の工事'], { ob: '地方ゼネコン（土木・建築の総合建設業）' }],
+  ['orbring', 'space', 2400, 'space', 4, '軌道リング', '軌道リング', '軌道リングの運営（地球を一周する宇宙の環）', '地球を一周する環を宇宙に架け、昇降機で地上とつないで人と荷物を運ぶ。', ['宇宙への輸送'], { ob: 'スペースポート（射場）の運営', rep: ['tech:elevator', 'tech:massdriver'] }],
+
+  /* ---------- 恒星間と深宇宙 ---------- */
+  ['interprobe', 'cosmos', 2350, 'space', 3, '恒星間探査', '恒星間探査機', '恒星間探査機の運用（となりの星へ）', 'レーザーで押す小さな探査機を、となりの恒星系へ送って調べる。', ['恒星間探査の受託'], { rep: ['tech:solarsail'] }],
+  ['genship', 'cosmos', 2500, 'habitat', 4, '世代宇宙船', '世代宇宙船', '世代宇宙船の運営（何代もかけて星へ渡る船）', '何世代も暮らしながら別の星をめざす、街のような宇宙船を運営する。', ['移住の航海'], {}],
+  ['exocolony', 'cosmos', 2700, 'habitat', 4, '系外惑星の植民地', '系外惑星の入植地', '系外惑星の植民地の運営', 'ほかの恒星を回る惑星に入植地をつくり、移り住む人の暮らしを支える。', ['入植地の居住'], { rep: ['tech:marsbase'] }],
+  ['dyson', 'cosmos', 2820, 'plant', 4, 'ダイソン群', '恒星集光衛星', '恒星エネルギーの収集事業（ダイソン群）', '太陽をとり囲む無数の衛星で、太陽の光をまるごと集めてエネルギーにする。', ['恒星のエネルギー'], { ob: '太陽光発電事業（FIP・非FIT）', rep: ['tech:ssps', 'tech:orbgrid'] }],
+  ['warp', 'cosmos', 2850, 'space', 4, 'ワープ航法', 'ワープ船', 'ワープ航法の運航（時空を曲げて星から星へ）', '時空を曲げて進み、何光年も先の星へ短い時間で行き来する。', ['恒星間の輸送'], { ob: '国際線航空会社（中長距離）', rep: ['tech:fusionrocket', 'tech:genship', 'tech:interprobe'] }],
+  ['wormhole', 'cosmos', 2980, 'space', 4, 'ワームホール', 'ワームホールの門', 'ワームホールの門の運営（遠い星への近道）', '時空のトンネルの門を開き、遠い星系どうしを一瞬で結ぶ。', ['門の通行'], { ob: 'スペースポート（射場）の運営', rep: ['tech:warp'] }],
+
+  /* ---------- 移動と物流 ---------- */
+  ['evtol', 'mobility', 2032, 'air', 3, '空飛ぶクルマ', '空飛ぶクルマ', null, '電動の空飛ぶクルマで、都市と空港を毎日の定期便で結ぶ。', ['空の定期便'], { has: { op: '空飛ぶクルマの定期路線（都市と空港を結ぶ通勤便）', maint: '空飛ぶクルマの整備・点検', sell: '自家用の空飛ぶクルマの販売店', school: '空飛ぶクルマの操縦の教習所', build: '空飛ぶクルマの離着陸場（バーティポート）の運営' }, add: ['sell', 'build'], rep: ['ヘリコプター遊覧・チャーター'], repN: 'ヘリコプター' }],
+  ['robotaxi', 'mobility', 2035, 'car', 4, '完全自動運転', '自動運転車', null, '運転席のない車を、アプリで呼べばどこへでも走らせる。', ['無人の配車'], { has: { op: '完全自動運転の無人タクシー網（運転席のない車）' }, rep: ['路線バス事業（乗合バス）', 'レンタカー（観光地・空港の乗用車）', '中古車販売店'], repN: '路線バス・レンタカー・中古車販売' }],
+  ['platoon', 'mobility', 2033, 'car', 3, '無人トラック', '無人トラック', null, '運転手のいないトラックを連ねて、高速道路を夜通し走らせる。', ['幹線の輸送'], { has: { op: '無人トラックの隊列輸送（高速道路の自動の車列）' }, rep: ['長距離幹線輸送（大型トラック・トレーラー）'], repN: '人が運転する長距離トラック' }],
+  ['h2air', 'mobility', 2037, 'air', 2, '水素航空機', '水素旅客機', null, '水素で飛ぶ旅客機で、二酸化炭素を出さずに地方の空港を結ぶ。', ['地方路線'], { has: { op: '水素航空機の地域路線' }, rep: ['地域航空（ターボプロップ機）'], repN: 'ターボプロップ機の地域航空' }],
+  ['eair', 'mobility', 2034, 'air', 2, '電動航空機', '電動旅客機', null, '電池で飛ぶ静かな小型機で、離島や短い路線を飛ぶ。', ['短距離路線'], { has: { op: '電動航空機の運航（小型の電気の旅客機）' }, rep: ['離島航空（離島路線のコミューター）'], repN: '離島のコミューター機' }],
+  ['sst', 'mobility', 2039, 'air', 2, '超音速旅客機', '超音速機', null, '音より速く飛ぶ静かな旅客機で、太平洋を5時間ほどで渡る。', ['超音速の国際線'], { has: { op: '超音速旅客機の運航（太平洋を5時間）' }, rep: ['国際線航空会社（中長距離）'], repN: 'ふつうの国際線' }],
+  ['hyperloop', 'mobility', 2051, 'rail', 3, 'ハイパーループ', 'ハイパーループの車両', null, '空気を抜いたチューブの中を、磁石で浮いた車両が時速1,000キロで走る。', ['都市間の超高速輸送'], { has: { op: '真空チューブ列車（ハイパーループ）の運行' }, rep: ['超電導リニアの運行（大都市間の高速輸送）', '高速バス（夜行・都市間）'], repN: 'リニアと高速バス' }],
+  ['autoship', 'mobility', 2032, 'ship', 2, '自律運航船', '自律運航船', null, '陸から見守りながら、船員の乗らない船で港と港を結ぶ。', ['内航の貨物輸送'], { has: { op: '自律運航船（無人の内航船）の運航' }, also: ['海洋プラスチックの自動回収船の運航'], rep: ['内航貨物船（一般貨物・499トン型）'], repN: '船員の乗る内航船' }],
+  ['dronedel', 'mobility', 2030, 'robot', 3, 'ドローン宅配', '配送ドローン', null, '街の空の道を使い、荷物や食事をドローンでベランダまで届ける。', ['ドローン宅配'], { has: { op: '都市のドローン宅配網の運営' }, rep: ['宅配便事業（地域ブロックの宅配）'], repN: '人の配達の宅配便' }],
+  ['tunnel', 'mobility', 2045, 'build', 2, '地下物流', '物流トンネル', null, '都市の地下のトンネルで、無人の運搬機が荷物を24時間運ぶ。', ['地下の貨物輸送'], { has: { op: '地下の自動貨物輸送路の運営（物流トンネル）' } }],
+  ['autowh', 'mobility', 2029, 'robot', 2, '無人倉庫', '倉庫ロボット', null, '入荷から出荷までロボットだけで動く倉庫で、荷物を預かる。', ['保管と出荷'], { has: { op: '完全無人の自動倉庫（ロボットだけで動く倉庫）' }, rep: ['EC物流センター（フルフィルメント）'], repN: '人手の物流センター' }],
+  ['swap', 'mobility', 2029, 'device', 1, '電池交換', '交換式の電池', null, '空の電池を数分で満充電の電池と取り換える。', ['電池の交換'], { has: { op: 'EVの電池交換ステーションの運営' } }],
+  ['movingroom', 'mobility', 2038, 'car', 2, '動く部屋', '移動ルーム車両', null, '運転のいらない車を、移動中に使える会議室や店として貸し出す。', ['移動オフィス'], { has: { op: '動く部屋のサービス（自動運転車の移動オフィス・移動店舗）' } }],
+  ['airship', 'mobility', 2036, 'air', 1, '飛行船物流', '大型の貨物飛行船', '大型の貨物飛行船の運航', '滑走路のいらない大きな飛行船で、重い荷物を山奥や離島へ運ぶ。', ['重量物の空輸'], { ob: 'ヘリコプターの物資輸送・薬剤散布' }],
+  ['eferry', 'mobility', 2031, 'ship', 1, '電動フェリー', '電動フェリー', '電動フェリーの運航（排気ガスのない船）', '電池で走る静かなフェリーで、海峡と島を結ぶ。', ['旅客と車の航送'], { ob: '海峡のカーフェリー（短距離航路）', rep: ['海峡のカーフェリー（短距離航路）'], repN: 'ディーゼルのフェリー' }],
+  ['smartroad', 'mobility', 2048, 'build', 2, '自動運転の専用道路', '自動運転の専用道路', '自動運転専用の道路網の建設', '自動運転の車だけが走る専用の道路を、センサーと通信つきでつくる。', ['専用道路の建設'], {}],
+  ['jetpack', 'mobility', 2070, 'air', 2, '個人用飛行装置', '個人用の飛行装置', '個人用の飛行装置の遊覧と送迎', '背負う小さな飛行装置で、人ひとりを空から運ぶ。', ['空の送迎'], { ob: 'ヘリコプター遊覧・チャーター', add: ['sell', 'rent'] }],
+  ['p2prock', 'mobility', 2060, 'space', 3, '2地点間ロケット', '大陸間ロケット', '宇宙経由の大陸間輸送（地球のどこへでも1時間）', '宇宙を通る弾道飛行で、地球の反対側まで1時間ほどで人と荷物を運ぶ。', ['大陸間の輸送'], { ob: '国際線航空会社（中長距離）', rep: ['tech:sst'] }],
+  ['maglevcar', 'mobility', 2090, 'car', 3, '磁気浮上の車', '浮上車', '磁気浮上の車の配車サービス', '道路から浮いて走る静かな車を、呼べば来る形で走らせる。', ['浮上車の配車'], { rep: ['tech:robotaxi', 'tech:movingroom'] }],
+  ['oceantube', 'mobility', 2110, 'rail', 3, '海底チューブ', '海底チューブの車両', '海底の真空チューブ列車の運行（大陸を結ぶ）', '海の底に沈めた真空のチューブで、大陸どうしを数時間で結ぶ。', ['大陸間の輸送'], { rep: ['tech:p2prock', '外航コンテナ船社（欧米の基幹航路）'], repN: '大陸間の船' }],
+  ['gravcar', 'mobility', 2600, 'car', 4, '重力制御の乗り物', '重力制御の乗り物', '重力制御の乗り物の配車サービス', '重力を打ち消して浮かぶ乗り物で、地上も空も自由に移動する。', ['重力制御の移動'], { rep: ['tech:evtol', 'tech:maglevcar', 'tech:jetpack'] }],
+  ['teleport', 'mobility', 2900, 'service', 4, '物質転送', '物質転送機', '物質転送の駅の運営（人と物を一瞬で送る）', '人や物の情報を読み取って遠くで組み立て直し、一瞬で送り届ける。', ['物質転送'], { ob: '携帯電話事業者（MNO）', rep: ['tech:hyperloop', 'tech:oceantube', 'tech:gravcar', 'tech:dronedel'] }],
+
+  /* ---------- 医療とバイオ ---------- */
+  ['ipsorgan', 'bio', 2044, 'med', 3, 'iPS臓器', '移植用の臓器', '臓器の移植センター（iPS細胞の臓器）', '患者自身の細胞から育てた臓器で、待たずに移植を受けられるようにする。', ['臓器の移植'], { ob: '一般病院（急性期・150床）', has: { make: 'iPS細胞から作る移植用の臓器の製造' }, rep: ['tech:xeno'] }],
+  ['bioprint', 'bio', 2035, 'med', 2, '3Dバイオプリント', 'バイオプリンター', null, '細胞をインクにして、皮膚や軟骨や血管を3Dプリンターでつくる。', ['組織の受託製造'], { has: { op: '3Dバイオプリントの組織の受託製造（皮膚・軟骨・血管）' } }],
+  ['xeno', 'bio', 2039, 'med', 2, '異種移植', '移植用のブタ', null, '人に合うように遺伝子を整えたブタの臓器を、移植用に育てる。', ['移植用の臓器'], { has: { op: '異種移植用のブタの臓器の生産' }, del: ['make', 'parts', 'maint', 'rent'] }],
+  ['genetx', 'bio', 2031, 'pharma', 3, '遺伝子治療', 'ゲノム編集薬', null, '注射一回で体の中の遺伝子を書き換え、病気を治す薬をつくる。', ['ゲノム編集の治療薬'], { has: { op: '体の中で治す遺伝子治療薬の製造（ゲノム編集）' }, rep: ['医薬品製造業（後発医薬品）'], repN: 'ふつうの飲み薬' }],
+  ['cancervax', 'bio', 2030, 'pharma', 2, '個別化がんワクチン', '個別化ワクチン', null, '患者のがんの遺伝子を読み、その人だけのワクチンを数週間でつくる。', ['がんワクチン'], { has: { op: '一人ひとりのがんワクチン（個別化mRNA）の製造' } }],
+  ['senolytic', 'bio', 2037, 'med', 3, '抗老化医療', '抗老化の治療薬', null, '体にたまった老化細胞を取り除き、衰えを遅らせる。', ['抗老化の治療'], { has: { op: '老化細胞を取り除く抗老化クリニック' } }],
+  ['telesurg', 'bio', 2032, 'med', 2, '遠隔手術', '遠隔手術ロボット', null, '都市の専門医が、遠くの病院の手術ロボットを操って手術する。', ['遠隔手術'], { has: { op: '遠隔ロボット手術のサービス（専門医が遠くから手術）' } }],
+  ['aidoc', 'bio', 2031, 'soft', 3, 'AI医師', 'AI診療システム', null, 'AIが症状を聞き取り、医師が確かめて薬を出す診療を24時間行う。', ['AIの診療'], { has: { op: 'AI医師の24時間の診療サービス' }, rep: ['内科クリニック'], repN: '町の内科' }],
+  ['artblood', 'bio', 2041, 'pharma', 2, '人工血液', '人工血液', null, '血液型を問わず輸血でき、長く保存できる人工の血液をつくる。', ['人工赤血球'], { has: { op: '人工血液の製造（血液型を問わない輸血用の血液）' } }],
+  ['nanomed', 'bio', 2052, 'pharma', 3, 'ナノマシン医療', '医療用ナノマシン', null, '血管の中を進み、悪い細胞だけに薬を届ける小さな機械をつくる。', ['医療用ナノマシン'], { has: { op: '医療用ナノマシンの製造（体の中で働く微小な機械）' } }],
+  ['genome', 'bio', 2033, 'med', 2, '全ゲノム予防医療', 'ゲノム解析装置', null, '一人ひとりの全ゲノムを読み、一生の健診と予防の計画をつくる。', ['予防の計画'], { has: { op: '全ゲノムの予防医療サービス（生まれた時から読む）' } }],
+  ['carebot', 'bio', 2028, 'robot', 2, '介護ロボット', '介護ロボット', '介護ロボットの製造（移乗・見守り・入浴）', 'ベッドから車いすへの移乗や見守り、入浴を手伝うロボットをつくる。', ['介護ロボット'], { has: { rent: '移乗・見守りの介護ロボットの月額レンタル' }, own: ['介護施設', '病院', '家族'] }],
+  ['cryo', 'bio', 2080, 'med', 2, '人工冬眠', '冬眠カプセル', '人工冬眠の医療（重い病気の時間をかせぐ）', '体の働きをゆるめて眠らせ、治療が見つかるまでの時間をかせぐ。', ['人工冬眠'], { ob: '一般病院（急性期・150床）' }],
+  ['limbregen', 'bio', 2075, 'med', 3, '手足の再生', '再生の培養装置', '手足の再生医療のセンター', '失った指や手足を、自分の細胞から生やし直す治療をする。', ['手足の再生'], { ob: '一般病院（急性期・150床）' }],
+  ['synbio', 'bio', 2045, 'material', 3, '合成生物の工場', '合成微生物', '合成生物の工場（微生物に化学品をつくらせる）', '設計した微生物に、薬や素材や燃料をつくらせる工場。', ['合成生物の化学品'], { ob: '微生物発酵による化学品（アミノ酸・核酸）製造業', rep: ['有機化学工業製品製造業（溶剤・中間体）'], repN: '石油からつくる化学品' }],
+  ['microbiome', 'bio', 2033, 'pharma', 1, '腸内細菌の治療', '腸内細菌の製剤', '腸内細菌の治療薬の製造', 'よい腸内細菌の組み合わせを薬にして、病気を治す。', ['腸内細菌の製剤'], {}],
+  ['brainstim', 'bio', 2050, 'med', 2, '脳刺激治療', '脳刺激装置', '心の病気の脳刺激クリニック', '脳の決まった場所に弱い刺激を送り、うつや依存の治療をする。', ['脳刺激の治療'], {}],
+  ['immunity', 'bio', 2110, 'pharma', 3, '免疫の書き換え', '免疫の書き換え薬', '免疫の書き換え薬の製造（感染症をなくす）', '体の免疫を書き換え、ほとんどの感染症にかからないようにする。', ['免疫の書き換え'], { rep: ['一般用医薬品製造業（かぜ薬・胃腸薬）'], repN: 'かぜ薬' }],
+  ['agingcure', 'bio', 2090, 'med', 4, '老化の治療', '若返りの治療薬', '若返りの治療のセンター（老化を止める）', '老化そのものを病気として治し、体の年齢を若く保つ。', ['若返りの治療'], { ob: '一般病院（急性期・150床）', rep: ['tech:senolytic', '介護付き有料老人ホーム', '住宅型有料老人ホーム'], repN: '老人ホーム' }],
+  ['lifespan', 'bio', 2160, 'med', 4, '寿命延長', '寿命延長の治療', '寿命延長の治療（150歳まで元気に）', '細胞の寿命を伸ばす治療で、150歳まで元気に暮らせるようにする。', ['寿命延長'], { ob: '一般病院（急性期・150床）', rep: ['tech:agingcure'] }],
+  ['fullbody', 'bio', 2300, 'robot', 4, '全身義体', '義体', '全身義体の製造（機械の体）', '病気やけがで失った体を、そっくり機械の体に置き換える。', ['義体'], { own: ['病院', '患者', '危険な現場の会社'] }],
+
+  /* ---------- 食と農 ---------- */
+  ['cultmeat', 'food', 2029, 'food', 4, '培養肉', '細胞の培養タンク', null, '牛や鶏の細胞を大きなタンクで育て、本物と同じ肉をつくる。', ['培養肉'], { has: { op: '培養肉の製造（細胞から育てる肉）', rest: '培養肉のレストラン' }, rep: ['養豚業（一貫経営・母豚500頭）', '肉用牛の肥育経営（黒毛和牛）', '肉用牛の繁殖経営（和牛の子牛生産）', '食肉卸売業', '畜産物専門商社（輸入食肉）'], repN: '畜産と食肉の卸' }],
+  ['precision', 'food', 2027, 'food', 3, '精密発酵', '精密発酵のタンク', null, '微生物に牛乳や卵と同じたんぱく質をつくらせ、食品の原料にする。', ['乳たんぱく'], { has: { op: '精密発酵の乳たんぱくの製造（牛のいらない牛乳）' }, rep: ['酪農（搾乳牛100頭・ロボット搾乳）', '大規模酪農（メガファーム・搾乳牛500頭）', '採卵養鶏業（成鶏10万羽）'], repN: '酪農と採卵養鶏', del: ['rest'] }],
+  ['vfarm', 'food', 2030, 'agri', 2, '垂直農場', '垂直農場の棚', null, '何十段もの棚で、ロボットが野菜を育てて出荷する。', ['葉物の野菜'], { has: { op: '完全自動の垂直農場（高層の野菜工場）' }, rep: ['露地野菜作（キャベツ・白菜・大根）'], repN: '露地の野菜づくり' }],
+  ['genedit', 'food', 2028, 'agri', 2, 'ゲノム編集作物', 'ゲノム編集の種', null, '暑さや病気に強い品種をゲノム編集でつくり、種と苗を売る。', ['種と苗'], { has: { op: 'ゲノム編集の作物の種苗の生産' } }],
+  ['cultfish', 'food', 2034, 'food', 3, '培養魚', '魚の細胞の培養槽', null, 'マグロやサーモンの細胞を育てて、骨のない切り身をつくる。', ['培養の切り身'], { has: { op: '培養魚の製造（細胞からつくる魚の切り身）' }, rep: ['遠洋まぐろはえ縄漁業', '沿岸漁業（刺網・はえ縄・一本釣り）', '冷凍水産物卸売業'], repN: '漁業と水産物の卸' }],
+  ['foodprint', 'food', 2032, 'food', 2, '3Dフードプリント', '3Dフードプリンター', null, 'かむ力や栄養に合わせて、一人ずつ違う食事を3Dプリンターでつくる。', ['個別の食事'], { has: { op: '3Dフードプリンターの個別の食事（病院・介護向け）' }, del: ['rest'] }],
+  ['agribot', 'food', 2031, 'robot', 2, '農業ロボット', '農業ロボット', null, '田植えから収穫までをロボットとドローンで行い、田畑を引き受ける。', ['農作業の受託'], { has: { op: '農作業の全自動ロボットの受託（収穫まで無人）' }, own: ['農家', '農業法人', '自治体'] }],
+  ['offshore', 'food', 2035, 'agri', 2, '沖合の自動養殖', '自動いけす', null, '沖合の大きないけすで、えさやりと見回りを自動で行う。', ['養殖の魚'], { has: { op: '沖合の自動養殖いけす（海の牧場）' } }],
+  ['artsugar', 'food', 2050, 'food', 3, '人工光合成の食料', '人工光合成の反応槽', null, '太陽の光と二酸化炭素から、糖やでんぷんをつくる。', ['糖', 'でんぷん'], { has: { op: '人工光合成による食品原料の製造（CO2から糖をつくる）' }, rep: ['水稲・野菜苗の育苗センター'], repN: '畑と田んぼの原料づくり', del: ['rest'] }],
+  ['robocafe', 'food', 2028, 'robot', 2, 'ロボット調理', '調理ロボット', null, '料理をつくって運ぶロボットで、人の少ない時間も店を開ける。', ['調理ロボット'], { has: { op: 'ロボットのカフェ（調理も接客もロボット）' }, rep: ['カフェチェーン（セルフ式）'], repN: '人が働くカフェ', own: ['飲食店', '外食チェーン', 'ホテル'] }],
+  ['airprotein', 'food', 2038, 'food', 2, '空気たんぱく', '空気たんぱくの発酵槽', '空気からつくるたんぱく質の製造', '空気中の二酸化炭素と水素を食べる微生物から、たんぱく質の粉をつくる。', ['たんぱく質の粉'], { ob: '微生物発酵による化学品（アミノ酸・核酸）製造業' }],
+  ['algaefarm', 'food', 2060, 'agri', 2, '海洋の藻類農場', '藻類の養殖網', '海洋の大規模な藻類農場の運営', '海に広げた網で藻を育て、食料と燃料と飼料の原料にする。', ['藻類'], { ob: '沿岸漁業（刺網・はえ縄・一本釣り）' }],
+  ['desertfarm', 'food', 2070, 'agri', 2, '砂漠の農業', '砂漠の農業ドーム', '砂漠の緑化農業の運営', '海水を真水にし、砂漠のドームで野菜と果物を育てる。', ['砂漠の野菜'], {}],
+  ['spacefarm', 'food', 2080, 'agri', 2, '宇宙農場', '宇宙農場のモジュール', '宇宙農場の運営（月と軌道で育てる野菜）', '月面や宇宙都市で野菜と穀物を育て、そこに住む人の食べ物をつくる。', ['宇宙で育てた食料'], {}],
+  ['molkitchen', 'food', 2120, 'device', 4, '分子調理機', '分子調理機', '分子調理機の製造（家庭で何でも合成する台所）', '材料の分子を組み立て、肉も野菜もお菓子も家庭でその場でつくる機械。', ['分子調理機'], { ob: '産業用ロボット製造業（スカラロボット・小型多関節）', rep: ['tech:cultmeat', 'tech:precision', 'tech:foodprint', 'tech:cultfish', '食品スーパー'], repN: '食品の工場と食品スーパー', add: ['sell'] }],
+  ['foodsynth', 'food', 2700, 'device', 4, '食物合成', '食物合成機', '食物合成機の製造（エネルギーから食べ物をつくる）', 'エネルギーと少しの元素から、どんな食べ物もつくり出す機械。', ['食物合成機'], { ob: '産業用ロボット製造業（スカラロボット・小型多関節）', rep: ['tech:molkitchen', 'tech:vfarm', 'tech:spacefarm'], add: ['sell'] }],
+
+  /* ---------- 素材とものづくり ---------- */
+  ['cnt', 'material', 2032, 'material', 2, 'カーボンナノチューブ', 'ナノチューブの合成炉', null, '鉄より軽くて強い炭素の細い管を大量につくる。', ['カーボンナノチューブ'], { has: { op: 'カーボンナノチューブの量産' } }],
+  ['graphene', 'material', 2033, 'material', 2, 'グラフェン', 'グラフェンの成膜装置', null, '原子1個分の薄さの炭素のシートを、広い面積でつくる。', ['グラフェン'], { has: { op: 'グラフェンの量産（電子材料・放熱シート）' } }],
+  ['selfheal', 'material', 2035, 'material', 2, '自己修復材料', '自己修復の重合装置', null, '傷やひびを自分でふさぐ塗料や樹脂をつくる。', ['自己修復の塗料'], { has: { op: '自己修復する材料の製造（傷が治る塗料・樹脂）' } }],
+  ['rtsc', 'material', 2055, 'material', 4, '常温超電導', '超電導線材の製造装置', null, '冷やさなくても電気の抵抗がゼロになる材料をつくる。', ['常温超電導の線材'], { has: { op: '常温超電導の材料の製造' }, rep: ['電力ケーブル製造業（高圧CVケーブル）', '低温超電導線材製造業（ニオブチタン線・MRI・リニア用）', '高温超電導線材製造業', 'tech:scgrid'], repN: 'ふつうの電線と冷やす超電導' }],
+  ['print4d', 'material', 2036, 'material', 2, '4Dプリント', '4Dプリンター', null, '温度や水で形を変える部品を3Dプリンターでつくる。', ['形が変わる部品'], { has: { op: '4Dプリンターの受託造形（形を変える部品）' } }],
+  ['molfab', 'material', 2062, 'material', 4, '分子組立', '分子の組立機', null, '原子を一つずつ並べて、欠陥のない部品や材料をつくる。', ['分子レベルの部品'], { has: { op: '分子の組立工場（原子から部品をつくる）' }, rep: ['金属3Dプリンターによる造形受託業', 'チタン・ニッケル合金の鍛造業（航空機エンジン部品）'], repN: '削る・鍛える部品づくり' }],
+  ['humanoid', 'material', 2033, 'robot', 4, '汎用人型ロボット', '人型ロボット', null, '人と同じ道具を使い、工場・倉庫・家庭で働く人型ロボットを量産する。', ['人型ロボット'], { has: { op: '汎用人型ロボットの量産（家庭・職場向け）', rent: '家事ロボットの月額レンタル（料理・洗濯・片付け）', maint: '人型ロボットの修理・整備の店' }, also: ['人型ロボットによる訪問介護'], rep: ['人材派遣（製造ライン）', '産業用ロボット製造業（スカラロボット・小型多関節）'], repN: '製造ラインの派遣と単機能のロボット' }],
+  ['print3dhouse', 'material', 2029, 'build', 2, '3Dプリント住宅', '建設用3Dプリンター', null, '大きな3Dプリンターで壁を積み上げ、数日で家の形をつくる。', ['3Dプリンターの住宅'], { has: { op: '3Dプリンターでつくる住宅の建設（数日で建つ家）' }, rep: ['注文住宅のハウスビルダー（年間50棟規模）'], repN: '職人が建てる注文住宅' }],
+  ['meta', 'material', 2034, 'material', 2, 'メタマテリアル', 'メタマテリアルの加工装置', null, '細かい構造で、電波や光を曲げる材料をつくる。', ['メタマテリアル'], { has: { op: 'メタマテリアルの製造（電波や光を曲げる素材）' } }],
+  ['biodeg', 'material', 2037, 'material', 1, '土に還る電子部品', '生分解性の基板', null, '使い終えると土に還る基板やセンサーをつくる。', ['生分解性の基板'], { has: { op: '土に還る電子部品の製造' } }],
+  ['aerogel', 'material', 2031, 'material', 1, 'エアロゲル', 'エアロゲルの乾燥装置', 'エアロゲル断熱材の製造（空気のように軽い断熱材）', 'ほとんどが空気でできた、とても軽くて熱を通さない素材をつくる。', ['エアロゲル断熱材'], {}],
+  ['spidersilk', 'material', 2030, 'material', 1, '人工クモ糸', '人工クモ糸の紡糸機', '人工クモ糸繊維の製造', '微生物につくらせたたんぱく質から、強くてしなやかな糸をつくる。', ['人工クモ糸の繊維'], {}],
+  ['diasemi', 'material', 2040, 'chip', 2, 'ダイヤモンド半導体', 'ダイヤモンド半導体', 'ダイヤモンド半導体の製造', '熱と高い電圧に強いダイヤモンドで、電力を制御する半導体をつくる。', ['ダイヤモンド半導体'], { rep: ['SiCパワー半導体製造業（SiCウェーハ工程）'], repN: 'SiCの半導体' }],
+  ['smartdust', 'material', 2045, 'device', 2, 'スマートダスト', '微小センサー', 'スマートダストの製造（ほこりほどのセンサー）', 'ほこりほどの大きさのセンサーをまいて、街や畑や工場の様子を測る。', ['微小センサー'], { ob: '量子センサー製造業（ダイヤモンドの量子センサー）' }],
+  ['selfbuild', 'material', 2090, 'build', 3, '自己組立する建物', '自己組立の建材', '自己組立する建物の建設（建材が自分で組み上がる）', '運んだ建材が自分で動いて組み上がり、数時間で建物ができる。', ['自己組立の建物'], { rep: ['tech:print3dhouse', '地方ゼネコン（土木・建築の総合建設業）'], repN: '人手の建設' }],
+  ['diamondbuild', 'material', 2150, 'material', 3, 'ダイヤモンド建材', 'ダイヤモンドの合成炉', 'ダイヤモンド構造材の製造（炭素の超高層の建材）', '炭素を固めたダイヤモンドの構造材で、何千メートルの塔も建てられるようにする。', ['ダイヤモンドの構造材'], { rep: ['re:^鉄鋼'], repN: '鉄鋼' }],
+  ['metalh', 'material', 2200, 'material', 3, '金属水素', '超高圧の合成炉', '金属水素の製造（究極の燃料と超電導体）', '超高圧で水素を金属にし、燃料や超電導の材料として売る。', ['金属水素'], {}],
+  ['progmatter', 'material', 2250, 'material', 4, 'プログラム可能な物質', 'プログラム物質', 'プログラム可能な物質の製造（形と性質を書き換える素材）', '命令ひとつで形・色・硬さを変える素材をつくり、ひとつの物を何にでも変える。', ['プログラム物質'], { rep: ['tech:molfab', 'tech:print4d', 'tech:meta'] }],
+  ['selfrep', 'material', 2300, 'robot', 4, '自己複製ロボット', '自己複製ロボット', '自己複製する製造ロボットの運営（工場が工場をつくる）', '自分と同じロボットを自分でつくり、工場を勝手に増やして何でも製造する。', ['製造の受託'], { rep: ['tech:humanoid', 'tech:selfbuild'] }],
+
+  /* ---------- 環境と資源 ---------- */
+  ['dac', 'env', 2033, 'plant', 3, '大気のCO2回収', '直接空気回収ユニット', null, '空気から二酸化炭素を大量に回収し、地下に埋めてクレジットにする。', ['CO2の除去クレジット'], { has: { op: '大気のCO2を回収する大規模プラント（100万トン級のDAC）' } }],
+  ['transmute', 'env', 2047, 'plant', 2, '核変換', '核変換の加速器', null, '放射性廃棄物に中性子を当て、何万年も続く放射能を短くする。', ['核変換の処理'], { has: { op: '放射性廃棄物の核変換の処理（寿命を短くする）' } }],
+  ['seawater', 'env', 2039, 'mine', 2, '海水資源', '海水の吸着プラント', null, '海水に溶けたリチウムやウランを集めて取り出す。', ['リチウム', 'ウラン'], { has: { op: '海水からのリチウム・ウランの回収' } }],
+  ['urbanmine', 'env', 2029, 'robot', 2, '都市鉱山のAI選別', 'AI選別ロボット', null, '捨てられた家電をAIのロボットで選り分け、金属を取り出す。', ['回収した金属'], { has: { op: '都市鉱山の全自動の選別（AIロボットのリサイクル工場）' } }],
+  ['bluecarbon', 'env', 2028, 'service', 1, 'ブルーカーボン', '藻場の観測ブイ', null, '海藻の森を育て、吸った二酸化炭素をクレジットにして売る。', ['ブルーカーボンのクレジット'], { has: { op: 'ブルーカーボン（海藻の森）のクレジットの創出' } }],
+  ['weather', 'env', 2054, 'service', 3, '気象の調整', '気象調整の散布機', null, '雲に種をまいて雨を降らせ、水不足や災害を和らげる。', ['人工降雨'], { has: { op: '人工降雨・気象の調整のサービス' } }],
+  ['deepsea', 'env', 2041, 'mine', 2, '深海資源', '深海の揚泥装置', null, '深い海の底の泥を引き上げ、レアアースを取り出す。', ['レアアース'], { has: { op: '深海のレアアース泥の採掘' } }],
+  ['natureh2', 'env', 2038, 'mine', 2, '天然水素', '水素の採掘井', null, '地下で自然にできた水素を、井戸を掘って取り出す。', ['天然水素'], { has: { op: '地下の天然水素の採掘' } }],
+  ['coral', 'env', 2040, 'service', 1, 'サンゴ礁の再生', 'サンゴの育成棚', 'サンゴ礁の再生事業（海の森をよみがえらせる）', '暑さに強いサンゴを育てて植え、海の生き物と観光を取り戻す。', ['サンゴの再生'], { ob: 'カーボンクレジットの創出・認証の支援' }],
+  ['deext', 'env', 2060, 'fun', 2, '絶滅種の復活', 'よみがえった動物の保護区', 'よみがえった動物の保護区の運営（マンモスに会える）', '遺伝子からよみがえらせた動物を育てる保護区を運営し、見学の客を迎える。', ['保護区の入場'], { ob: '民営の動物園・サファリパーク' }],
+  ['seawall', 'env', 2070, 'build', 2, '巨大防潮堤', '可動式の防潮堤', '巨大な可動式防潮堤の建設（海面の上昇から街を守る）', '海面の上昇と高潮から街を守る、開け閉めできる巨大な堤防をつくる。', ['防潮堤の建設'], {}],
+  ['typhoon', 'env', 2120, 'service', 3, '台風の制御', '台風の制御装置', '台風の制御のサービス（進路と勢いを変える）', '海の温度と雲を操り、台風の進路を変えて勢いを弱める。', ['台風の制御'], { rep: ['損害保険の損害調査・鑑定'], repN: '災害の損害調査' }],
+  ['sunshade', 'env', 2080, 'space', 3, '宇宙の日よけ', '宇宙の日よけ', '宇宙の日よけの運営（日差しを少し弱めて温暖化を抑える）', '宇宙に薄い膜を広げて日差しをわずかに弱め、地球の気温を下げる。', ['気温の調整'], {}],
+  ['atomwaste', 'env', 2200, 'plant', 4, '原子分解のごみ処理', '原子分解炉', '原子分解のごみ処理場の運営（ごみを元素に戻す）', 'ごみを原子までばらばらにし、元素ごとに分けて資源に戻す。', ['元素の回収'], { rep: ['一般廃棄物の収集運搬（市町村の委託）', '産業廃棄物の収集運搬（運送会社）', 'tech:urbanmine'], repN: 'ごみの収集と処分' }],
+  ['earthdesign', 'env', 2400, 'service', 4, '生態系の再設計', '生態系の制御網', '地球の生態系の再設計事業', '地球の森と海と気候を、生き物が豊かになるように設計し直して保つ。', ['生態系の設計'], { rep: ['tech:weather', 'tech:typhoon', 'tech:sunshade'] }],
+
+  /* ---------- 暮らしのサービス ---------- */
+  ['avatar', 'life', 2028, 'robot', 2, 'アバターロボット', 'アバターロボット', null, '家にいる人が遠くのロボットを動かし、接客や案内をする。', ['アバターの接客'], { has: { op: 'アバターロボットの遠隔の接客・案内' } }],
+  ['vrpark', 'life', 2033, 'fun', 3, '没入型の仮想空間', '没入型のVRスーツ', null, '全身で感じるスーツとゴーグルで、仮想の世界を体ごと冒険する。', ['没入型の体験'], { has: { op: '完全没入型の仮想空間テーマパーク' }, rep: ['ミニシアター（単館系の映画館）'], repN: '映画館' }],
+  ['aimemorial', 'life', 2031, 'soft', 2, 'AI追悼', '故人のAIアバター', null, '故人の声と写真と言葉から、話しかけると答えるAIをつくる。', ['故人のAIアバター'], { has: { op: '故人のAIアバターと話せる記念サービス' } }],
+  ['aisecretary', 'life', 2030, 'soft', 2, 'AI秘書', 'AI秘書', null, '予定・会話・記録を覚え、一人ひとりの秘書として段取りを手伝う。', ['AI秘書'], { has: { op: '人生の記録を預かるAI秘書のサービス' } }],
+  ['aitutor', 'life', 2027, 'soft', 3, 'AI家庭教師', 'AI家庭教師', null, '一人ひとりの理解に合わせて、AIがその子だけの授業をする。', ['AIの個別指導'], { has: { op: 'AI家庭教師の完全個別の学習塾' }, rep: ['資格取得スクール（宅建・簿記・社労士）', 'ビジネス英語・TOEIC対策スクール'], repN: '教室で教える学校' }],
+  ['robothotel', 'life', 2030, 'robot', 2, 'ロボットホテル', '接客ロボット', null, '受付から清掃までロボットが行うホテルを運営する。', ['無人のホテル'], { has: { op: 'ロボットが運営する無人のホテル' }, rep: ['ビジネスホテル（独立系・駅前）'], repN: '人手のビジネスホテル', own: ['ホテル', '旅館', '病院'] }],
+  ['genediet', 'life', 2032, 'soft', 1, '遺伝子の健康プラン', '体の記録の解析', null, '遺伝子と体の記録から、合う食事と運動の計画をつくる。', ['健康プラン'], { has: { op: '遺伝子で選ぶ食事と運動の個別プラン（会員制）' } }],
+  ['robopet', 'life', 2035, 'robot', 1, 'ロボットペット', 'ロボットペット', 'ロボットペットの製造（世話のいらない家族）', '本物のように甘え、成長して見えるロボットのペットをつくる。', ['ロボットペット'], { own: ['一般の家庭', '高齢者', '介護施設'] }],
+  ['smartglass', 'life', 2029, 'device', 3, 'スマートグラス', 'スマートグラス', 'スマートグラスの製造（眼鏡型の端末）', '景色に情報を重ねて見せる眼鏡型の端末をつくり、スマートフォンの次の道具にする。', ['スマートグラス'], { ob: '眼鏡製造業（チタンフレーム）', add: ['sell'], rep: ['家電量販店（駅前大型店）'], repN: 'スマートフォンを売る家電量販店' }],
+  ['fullvr', 'life', 2070, 'fun', 4, '完全没入VR', '神経接続のVR装置', '完全没入VRの世界の運営（脳に直接つなぐ）', '脳に直接つないで五感ごと入り込む仮想の世界を運営する。', ['仮想世界の会員'], { rep: ['tech:vrpark', 'テーマパーク（キャラクター・体験型）', 'スマートフォンゲームの開発・運営'], repN: 'テーマパークとスマホゲーム' }],
+  ['fabber', 'life', 2080, 'device', 3, '家庭用の万能工作機', '万能工作機', '家庭用の万能工作機の製造（家で何でもつくる）', '設計図を選ぶだけで、家具も道具も服も家でつくれる機械をつくる。', ['万能工作機'], { ob: '産業用ロボット製造業（スカラロボット・小型多関節）', add: ['sell'], rep: ['家電量販店（郊外型）'], repN: '郊外の家電量販店' }],
+  ['domecity', 'life', 2140, 'build', 3, 'ドーム都市', '気候制御のドーム', '天候を選べるドーム都市の建設と運営', '透明な屋根で街を覆い、季節も天気も選べる都市をつくる。', ['ドーム都市'], {}],
+  ['seacity', 'life', 2060, 'habitat', 2, '海上都市', '浮かぶ街', '海上の浮かぶ都市の運営', '海に浮かぶ街をつくり、海面の上昇にも強い暮らしの場を提供する。', ['海上都市の居住'], {}],
+  ['underwater', 'life', 2100, 'habitat', 3, '海中都市', '海中の居住ドーム', '海中都市の運営', '海の中に住まいとホテルと研究所をつくり、暮らしと観光の場にする。', ['海中都市の居住'], {}],
+  ['skycity', 'life', 2400, 'habitat', 3, '空中都市', '浮遊する街', '空中都市の運営（雲の上に浮かぶ街）', '重力を打ち消す技術で浮かぶ街をつくり、空の上の暮らしを提供する。', ['空中都市の居住'], { rep: ['tech:seacity'] }],
+  ['holotheater', 'life', 2045, 'fun', 2, 'ホログラム劇場', 'ホログラムの投影機', 'ホログラム劇場の運営（目の前に立体の舞台）', '空中に立体の映像を映し、歌手や役者が目の前にいるような公演を開く。', ['ホログラム公演'], { rep: ['舞台・コンサートの音響照明'], repN: 'ふつうの舞台の音響照明' }],
+  ['weddingvr', 'life', 2050, 'fun', 1, '仮想空間の結婚式', '仮想の式場', '仮想空間の結婚式場の運営', '遠くに住む家族も一緒に集まれる、仮想空間の結婚式を開く。', ['仮想の結婚式'], { rep: ['ブライダルプロデュース（フリーの結婚式づくり）'], repN: 'ふつうの結婚式' }],
+  ['robochef', 'life', 2045, 'robot', 2, '家庭の料理ロボット', '料理ロボット', '家庭の料理ロボットの製造', '台所に置くだけで、献立を考えて料理をつくるロボットをつくる。', ['料理ロボット'], {}],
+  ['personalai', 'life', 2036, 'soft', 3, '個人の代理人AI', '代理人AI', '個人の代理人AIのサービス（交渉と手続きを任せる）', '買い物・手続き・交渉を、本人の代わりにこなすAIを月額で提供する。', ['代理人AI'], { rep: ['生命保険代理店（乗合・法人向け）', '損害保険代理店（自動車・企業保険）'], repN: '人の保険代理店' }],
+  ['citizen3d', 'life', 2055, 'service', 2, '3D通信の遠隔勤務', '3Dの遠隔勤務室', '3Dの遠隔勤務オフィスの運営（どこからでも同じ部屋で働く）', '離れた人が同じ部屋にいるように働ける、立体の遠隔オフィスを提供する。', ['遠隔勤務の部屋'], { rep: ['re:^(貸会議室|レンタルオフィス|シェアオフィス)'], repN: '貸会議室とレンタルオフィス' }],
+
+  /* ---------- 追加の技術 ---------- */
+  ['moonsolar', 'energy', 2075, 'plant', 2, '月面太陽光発電', '月面の太陽光発電所', '月面太陽光発電所の運営（月から地球と基地へ送る）', '夜の短い月の極に太陽光発電所をつくり、月面の基地と地球へ電気を送る。', ['電気'], { ob: '太陽光発電事業（FIP・非FIT）' }],
+  ['wave', 'energy', 2035, 'plant', 1, '波力発電', '波力発電ブイ', '波力発電事業（沖の波で発電）', '沖に浮かべたブイの上下の動きで発電し、離島や港に電気を売る。', ['電気'], { ob: '潮流発電事業（海峡の潮の流れ）' }],
+  ['h2pipe', 'energy', 2040, 'plant', 2, '水素パイプライン網', '水素パイプライン', '全国の水素パイプライン網の運営', '全国に水素の管を張りめぐらし、工場や発電所へ水素を送って託送の料金を得る。', ['水素の託送'], { ob: '工業団地への水素パイプライン供給事業', rep: ['地方の都市ガス事業者（導管・小売）'], repN: '都市ガスの導管' }],
+  ['sandheat', 'energy', 2032, 'plant', 1, '砂の蓄熱', '砂の蓄熱タンク', '砂の蓄熱所の運営（余った電気を熱にためる）', '余った電気で砂を数百度に熱してため、冬の暖房や工場の熱として売る。', ['熱と電気'], { ob: '系統用蓄電池事業（蓄電所）' }],
+  ['edgeai', 'compute', 2028, 'chip', 2, '端末AIチップ', '端末AIチップ', '端末で動くAIチップの製造', 'スマートフォンや家電の中でAIを動かす、省電力のチップをつくる。', ['端末AIチップ'], {}],
+  ['pqc', 'compute', 2030, 'soft', 2, '耐量子暗号', '耐量子暗号', '耐量子暗号への切り替えサービス', '量子コンピューターでも破れない暗号へ、会社のシステムを切り替える。', ['暗号の切り替え'], { own: ['金融機関', '行政', '大手企業'] }],
+  ['telepathy', 'mind', 2250, 'service', 4, '脳どうしの通信', '脳間通信の端末', '脳どうしの通信網の運営（考えを直接伝える）', '言葉を使わずに、考えや気持ちを相手の脳へ直接伝える通信を提供する。', ['脳間通信'], { ob: '携帯電話事業者（MNO）', rep: ['tech:holo', 'tech:thz', '携帯電話事業者（MNO）'], repN: 'スマートフォンの通信' }],
+  ['emotion', 'mind', 2180, 'device', 2, '感情の共有', '感情共有のブレスレット', '感情の共有デバイスの製造', '身につけた人どうしで、うれしさや不安をそっと伝え合える装置をつくる。', ['感情共有デバイス'], { ob: '眼鏡製造業（チタンフレーム）', add: ['sell'] }],
+  ['flybus', 'mobility', 2045, 'air', 2, '空飛ぶバス', '大型の空飛ぶクルマ', '空飛ぶバスの路線の運航（20人乗り）', '20人ほどが乗れる大型の空飛ぶクルマで、都市の上をバスのように結ぶ。', ['空の路線'], { ob: '地域航空（ターボプロップ機）' }],
+  ['subdrone', 'mobility', 2040, 'robot', 1, '海中ドローン', '海中ドローン', '海中ドローンの点検と物流', '海の中を進む無人機で、海底のケーブルや養殖場を点検し、島へ荷物を運ぶ。', ['海中の点検と輸送'], { own: ['電力会社', '通信会社', '養殖業者'] }],
+  ['artwomb', 'bio', 2070, 'med', 3, '人工子宮', '人工子宮', '人工子宮の医療センター', '早く生まれた赤ちゃんや、子どもを望む人のために、体の外で胎児を育てる医療。', ['人工子宮の医療'], { ob: '一般病院（急性期・150床）' }],
+  ['eyeregen', 'bio', 2045, 'med', 2, '視力の再生', '網膜の再生細胞', '視力の再生医療のクリニック', '細胞を移して網膜や角膜を治し、失った視力を取り戻す。', ['視力の再生'], { rep: ['眼鏡レンズ加工業（玉型加工・コーティング）'], repN: '眼鏡のレンズ' }],
+  ['hearregen', 'bio', 2050, 'med', 2, '聴力の再生', '内耳の再生細胞', '聴力の再生医療のクリニック', '内耳の細胞をよみがえらせ、年齢や病気で落ちた聴力を取り戻す。', ['聴力の再生'], {}],
+  ['homeblood', 'bio', 2030, 'device', 1, '家庭の血液検査', '血液検査チップ', '家庭の血液検査チップの製造', '指先の一滴で、家にいながら何十項目も調べられる検査チップをつくる。', ['血液検査チップ'], { ob: '小ロット・多品種の基板実装業（試作・医療機器）', add: ['sell'] }],
+  ['pandemic', 'bio', 2035, 'service', 2, '感染症の早期警戒網', '下水の検査センサー', '感染症の早期警戒網の運営（下水と空気から見つける）', '下水や空気からウイルスを見つけ、流行の始まりを自治体に知らせる。', ['早期警戒の情報'], { own: ['自治体', '病院', '国'] }],
+  ['cultcoffee', 'food', 2036, 'food', 2, '培養コーヒー', 'コーヒーの細胞の培養槽', '培養コーヒー・カカオの製造（畑のいらない豆）', '気候の変化で育ちにくくなった豆を、細胞から育ててつくる。', ['培養コーヒー', '培養カカオ'], { ob: 'インスタントコーヒー・コーヒーエキス製造業' }],
+  ['cellmilk', 'food', 2040, 'food', 1, '細胞培養の母乳', '母乳の細胞の培養槽', '細胞培養の母乳の製造', '乳腺の細胞から、母乳と同じ成分の乳を育ててつくる。', ['培養の母乳'], { ob: '処理牛乳・乳飲料製造業', del: ['rest'] }],
+  ['co2plastic', 'material', 2034, 'material', 2, 'CO2からつくる樹脂', 'CO2の重合装置', '二酸化炭素からつくる樹脂の製造', '工場の排気の二酸化炭素を原料に、プラスチックをつくる。', ['CO2由来の樹脂'], { rep: ['合成樹脂製造業（ポリエチレン・塩ビの重合）'], repN: '石油からつくる樹脂' }],
+  ['clearwood', 'material', 2033, 'material', 1, '透明な木材', '透明化の処理装置', '透明な木材の製造', '木の色の成分を抜いて樹脂をしみこませ、ガラスのように透ける木材をつくる。', ['透明木材'], {}],
+  ['mycelium', 'material', 2031, 'material', 1, '菌糸の建材', '菌糸の培養室', 'キノコの菌糸の建材の製造', 'キノコの菌糸を型の中で育て、軽くて燃えにくい断熱材や梱包材をつくる。', ['菌糸の建材'], {}],
+  ['oceanalk', 'env', 2045, 'service', 2, '海のアルカリ化', '海の観測ブイ', '海のアルカリ化によるCO2の吸収事業', '海に鉱物の粉をまいて、海に溶ける二酸化炭素を増やし、クレジットにして売る。', ['CO2の除去クレジット'], { ob: 'カーボンクレジットの創出・認証の支援' }],
+  ['firedrone', 'env', 2033, 'robot', 1, '山火事ドローン', '消火ドローン', '山火事を消すドローン網の運営', '山火事を見張り、出たらすぐに群れで飛んで火を消すドローンを運営する。', ['山火事の消火'], { own: ['自治体', '国', '森林組合'] }],
+  ['desal', 'env', 2038, 'plant', 2, 'グラフェン膜の淡水化', '淡水化プラント', 'グラフェン膜の海水淡水化プラントの運営', '原子の大きさの穴の膜で、少ない電気で海水を真水にして売る。', ['真水'], { ob: 'グリーン水素の製造（水電解）', own: ['自治体', '工場', '農家'] }],
+  ['nannybot', 'life', 2037, 'robot', 1, '子育て支援ロボット', '子育て支援ロボット', '子育て支援ロボットの製造', '寝かしつけや見守り、遊び相手を手伝うロボットをつくる。', ['子育て支援ロボット'], { own: ['子育ての家庭', '保育所', '自治体'] }],
+  ['longevity', 'life', 2100, 'habitat', 2, '長寿のリゾート', '長寿の保養施設', '長寿のリゾートの運営（健康を保つ滞在）', '若返りの治療と運動と食事をまとめて受けられる保養地を運営する。', ['長寿の滞在'], { ob: '会員制リゾートホテル' }],
+  ['titan', 'space', 2260, 'mine', 2, 'タイタンの燃料基地', 'タイタンの採取装置', 'タイタンの燃料基地の運営（メタンの海から燃料をとる）', '土星の衛星タイタンのメタンの海から、宇宙船の燃料をとって売る。', ['宇宙船の燃料'], {}],
+  ['mercury', 'space', 2330, 'plant', 2, '水星の太陽光工場', '水星の太陽光工場', '水星の太陽光工場の運営', '太陽に近い水星の強い光で発電し、金属を精錬して太陽系へ送る。', ['電気', '精錬した金属'], { ob: '太陽光発電事業（FIP・非FIT）' }],
+  ['comet', 'cosmos', 2450, 'mine', 2, '彗星の氷の採取', '彗星の採取船', '彗星の氷の採取事業', '太陽系の外れの彗星から氷を集め、宇宙都市の水と燃料にする。', ['彗星の氷'], {}],
+  ['starlift', 'cosmos', 2900, 'mine', 4, '恒星からの資源の汲み上げ', '恒星の汲み上げ装置', '恒星からの資源の汲み上げ事業', '恒星の表面から物質を汲み上げ、重い元素を取り出して文明の材料にする。', ['恒星の元素'], { rep: ['tech:beltcity', 'tech:spacerefine'] }],
+];
+
+/* ---- 20h_ks_era_build.js ---- */
+/* =========================================================
+ *  20h_ks_era_build.js : 先進技術（20g）から事業を生み、置き換えの関係をつなぐ
+ *   ・技術ごとに、型の業態と共通の業態（研究受託・養成スクール・導入コンサル・運用クラウド・保険・専門商社）の事業をつくる
+ *     手づくりの先進事業（20e）がある業態は、それを技術に結びつける（同じ技術の仲間として、育ち方と置き換えを共にする）
+ *   ・rep の業種：技術の実用化の2年後から需要が減り、影響の大きさに応じた年数で新しく始められなくなる（例：核融合 → 原子力発電）
+ *   ・rep の 'tech:id'：前の技術の事業が、後の技術に置き換えられていく（例：反物質エネルギー → 核融合）
+ * ========================================================= */
+function ksEraTechBuild() {
+  const err = KS_ERA_ERR;
+  const link = (S, t, fm) => {
+    S.era.tech = t.id; S.era.imp = t.imp; S.era.form = fm;
+    if (fm === 'op') { S.era.big = S.era.big || t.imp >= 4; t.opType = S; }
+    S.kw = [t.n].concat(S.kw.filter(w => w !== t.n));
+    ksEraKey(S);
+    t.types.push(S);
+  };
+  for (const row of KS_ERA_TECH) {
+    const [id, f, y, k, imp, n, dev, op, d, prod, x = {}] = row;
+    const K = KS_ERA_KIND[k];
+    if (!K) { err.push(`型がない ${id} ${k}`); continue; }
+    if (!KS_ERA_FIELDS[f]) { err.push(`分野がない ${id} ${f}`); continue; }
+    if (KS_ERA_TECHS[id]) { err.push(`技術のidが重なる ${id}`); continue; }
+    const t = { id, f, y, k, imp, n, dev, op, d, prod, own: x.own || K.own, fuel: x.fuel || null, x, types: [], grp: `先進：${n}（${y}年〜）`, opType: null, sup: null };
+    KS_ERA_TECHS[id] = t;
+    const has = x.has || {};
+    let forms = K.forms.slice();
+    for (const u of KS_ERA_UNI) if (!(u === 'trade' && K.noTrade) && !forms.includes(u)) forms.push(u);
+    for (const a of x.add || []) if (!forms.includes(a)) forms.push(a);
+    if (x.fuel && !forms.includes('fuel')) forms.push('fuel');
+    forms = forms.filter(fm => !(x.del || []).includes(fm));
+    for (const fm of Object.keys(has)) if (!forms.includes(fm)) forms.push(fm);
+    for (const fm of forms) {
+      const F = KS_ERA_FORM[fm];
+      if (!F) { err.push(`業態がない ${id} ${fm}`); continue; }
+      if (has[fm]) {
+        const S = KS_TYPES[has[fm]];
+        if (!S || !S.era) err.push(`手づくりの先進事業がない ${id} ${has[fm]}`);
+        else link(S, t, fm);
+        continue;
+      }
+      if (fm === 'op' && !op) { err.push(`本業の名前がない ${id}`); continue; }
+      if (fm === 'fuel' && !t.fuel) continue;
+      const name = (x.names && x.names[fm]) || F.name(t);
+      if (KS_TYPES[name]) { err.push(`業種の名前が重なる ${name}（${id}）`); continue; }
+      const baseName = (fm === 'op' && x.ob) || (fm === 'make' && x.mb) || (F.base && F.base(t)) || K.base[fm] || KS_ERA_UNI_BASE[fm];
+      const B = KS_TYPES[baseName];
+      if (!B) { err.push(`受け継ぐ業種がない ${name} ← ${baseName}`); continue; }
+      const k0 = B.eq[0] && B.eq[0].k;
+      const main = k0 && /^(line_|ship_|heli|bizjet|nuke_|thermal|wind|battery_grid|plant_factory|greenhouse|theme_park|trailer|van_light|ev_charger|locker_net|gpu|rack)/.test(k0);
+      const eqName = main && fm === 'op' ? [dev] : main && fm === 'make' ? [`${dev}の組立ライン`] : main && fm === 'parts' ? [`${dev}の部品の製造ライン`] : null;
+      const S = ksEraNewType({
+        name, base: B, field: f, eqName, y: Math.max(START_YEAR + 1, y + F.dy),
+        d: (F.d(t) + d + (F.after ? F.after(t) : '')).trim(), prod: F.prod(t).slice(0, 3), cust: F.cust(t).slice(0, 3), kw: [n, dev], imp,
+      });
+      link(S, t, fm);
+    }
+    for (const nm of x.also || []) { const S = KS_TYPES[nm]; if (S && S.era) link(S, t, 'also'); else err.push(`結びつける先進事業がない ${id} ${nm}`); }
+    if (!t.opType) err.push(`本業の事業がない ${id}`);
+  }
+  // 置き換え
+  for (const t of Object.values(KS_ERA_TECHS)) {
+    const span = KS_ERA_REP_SPAN[t.imp], fl = KS_ERA_REP_FL[t.imp];
+    const names = [];
+    for (const r of t.x.rep || []) {
+      if (r.startsWith('tech:')) {
+        const o = KS_ERA_TECHS[r.slice(5)];
+        if (!o) { err.push(`置き換える技術がない ${t.id} ${r}`); continue; }
+        if (o.y >= t.y) { err.push(`置き換える技術のほうが新しい ${t.id} ${r}`); continue; }
+        const sup = { id: `sup_${o.id}`, n: o.n, y0: t.y + 3, y1: t.y + span, fl, why: `${t.n}が広がり、${o.n}の役目を引き継いでいく`, tech: t.id, imp: t.imp, of: o.id };
+        if (!o.sup || o.sup.y1 > sup.y1) { o.sup = sup; for (const S of o.types) S.era.sup = sup; }
+        continue;
+      }
+      const hit = r.startsWith('re:') ? KS_TYPE_LIST.filter(S => !S.era && new RegExp(r.slice(3)).test(S.name)) : [KS_TYPES[r]].filter(S => S && !S.era);
+      if (!hit.length) err.push(`置き換える業種がない ${t.id} ${r}`);
+      for (const S of hit) names.push(S.name);
+    }
+    if (names.length) {
+      const repN = t.x.repN || names[0];
+      const D = { id: `rep_${t.id}`, n: repN, y0: t.y + 2, y1: t.y + span, fl, why: `${t.n}が広がり、${repN}の役目を引き継いでいく`, names: [...new Set(names)], tech: t.id, imp: t.imp };
+      KS_ERA_FADE.push(D);
+      KS_ERA_FADE_BY[D.id] = D;
+      for (const nm of D.names) ksEraAddFade(KS_TYPES[nm], D);
+    }
+  }
+}
+ksEraTechBuild();
+ksEraFinish();
 
 /* ---- 21_kaisha_core.js ---- */
 /* =========================================================
@@ -34930,12 +35536,13 @@ function ksStartCoHtml(k, o = {}) {
     + (pickAll.length > 8 ? `<button type="button" class="chip" data-act="kStMorePicks" aria-expanded="${!!k.morePicks}">${k.morePicks ? 'たたむ' : `ほかのおすすめ（${pickAll.length - 8}）`}</button>` : '');
   const conds = Object.entries(KS_COND).map(([c, C]) => `<button type="button" data-act="kStCond" data-v="${c}" aria-pressed="${k.cond === c}">${C.n}</button>`).join('');
   // 先進事業のおすすめ（先取りを入れたときだけ）：大きな転換の事業から
-  const advAll = o.adv ? KS_ERA_LIST.filter(S => S.era.big).concat(KS_ERA_LIST.filter(S => !S.era.big)).slice(0, 24) : [];
+  // 各技術の本業を、転換の大きい順・年の早い順に（3000年ごろまで）
+  const advAll = o.adv ? Object.values(KS_ERA_TECHS).filter(t => t.opType && t.imp >= 3).sort((a, b) => b.imp - a.imp || a.y - b.y).map(t => t.opType).slice(0, 40) : [];
   const advPicks = !o.adv ? '' : advAll.slice(0, k.moreAdv ? advAll.length : 6).map(S => `<button type="button" class="chip${k.units.some(x => x.type === S.name) ? ' on' : ''}" data-act="kStPick" data-v="${esc(S.name)}">${esc(S.icon)} ${esc(S.name)}<span class="small muted">（${S.era.y}年ごろ）</span></button>`).join('')
     + `<button type="button" class="chip" data-act="kStMoreAdv" aria-expanded="${!!k.moreAdv}">${k.moreAdv ? 'たたむ' : `ほかの先進事業（${advAll.length - 6}）`}</button>`;
   return `<div class="field"><span>事業（${fmtNum(o.adv ? KS_TYPE_LIST.length : KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます${o.adv ? '。先進事業も選べます' : ''}）</span><ul class="sunits">${chosen}</ul></div>
     <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
-    ${o.adv ? `<div class="field"><span>先進事業（時代を先取りして始める。かっこは、ふつうに実用化される年）</span><div class="chips">${advPicks}</div></div>` : ''}
+    ${o.adv ? `<div class="field"><span>先進事業（時代を先取りして始める。かっこは、ふつうに実用化される年。3000年ごろまでの${fmtNum(KS_ERA_LIST.length, 0)}種類すべてを、下の「業種を選ぶ」から選べます）</span><div class="chips">${advPicks}</div></div>` : ''}
     <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
     <div class="field"><span>${esc(o.condN || '引き継ぐ会社の状態')}</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(o.condDesc ? o.condDesc(k.cond) : KS_COND[k.cond].desc)}</span></div>`;
 }
@@ -43002,7 +43609,7 @@ function ksCustomHtml(k) {
   return `<details class="custom field"${c.on ? ' open' : ''}><summary>カスタムスタート（会社の形・本社の場所・資金と資産を決める）</summary>
     <label class="inline" style="margin:6px 0"><input type="checkbox" data-ch="kCuOn" ${c.on ? 'checked' : ''}> この設定で始める</label>
     <div class="cu-body${c.on ? '' : ' off'}">
-    <div class="field cu-adv"><label class="inline"><input type="checkbox" data-ch="kCuAdv" ${c.adv ? 'checked' : ''}> 先進事業でも始める（時代を先取りする）</label><span class="small muted">核融合発電・量子コンピューター・宇宙旅行・培養肉など、まだ実用化されていない${KS_ERA_LIST.length}の先進事業も、上の「業種を選ぶ」とおすすめに出ます。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くまで）。その業種は世の中でも始められるようになります。</span></div>
+    <div class="field cu-adv"><label class="inline"><input type="checkbox" data-ch="kCuAdv" ${c.adv ? 'checked' : ''}> 先進事業でも始める（時代を先取りする）</label><span class="small muted">核融合発電・量子コンピューター・宇宙エレベーター・人工意識・ワープ航法など、3000年ごろまでに実用化される${Object.keys(KS_ERA_TECHS).length}の先進技術の、${fmtNum(KS_ERA_LIST.length, 0)}種類の先進事業も、上の「業種を選ぶ」とおすすめに出ます。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はそこから技術の大きさに応じて標準の120%〜260%まで育ちます。その業種は世の中でも始められるようになります。</span></div>
     <div class="field"><span>会社の形</span><div class="seg wrap" role="radiogroup">${forms}</div><span class="small muted">${esc(fd)}</span></div>
     <label class="field"><span>本社の所在地</span><select data-ch="kCuPref">${prefs}</select><span class="small muted">最低賃金 ${fmtNum(P.mw, 0)}円・商業地 ${fmtNum(P.land.com / 1e4, 1)}万円/㎡・地震 ${KS_RISK_LV[P.risk.eq]}・台風 ${KS_RISK_LV[P.risk.ty]}・${esc(KS_PREF_REG[P.reg])}</span></label>
     <div class="grid g3 cu-nums">${num('capital', '資本金（万円）', 'そのまま', 'min="1" step="100"')}${num('cash', '現預金（万円）', 'そのまま', 'min="1" step="100"')}${num('debt', '借入金（万円）', 'そのまま', 'min="0" step="100"')}</div>
@@ -51150,35 +51757,80 @@ function ksNbdAlerts() {
 
 KS_TABS.splice(KS_TABS.findIndex(t => t[0] === 'k_nbd') + 1, 0, ['k_era', '時代の流れ']);
 { const g = KS_TAB_GROUPS.find(x => x[0] === '成長と学び'); if (g && !g[1].includes('k_era')) g[1].splice(g[1].indexOf('k_nbd') + 1, 0, 'k_era'); }
-Object.assign(UI, { kEraF: '', kEraN: 12 });
+Object.assign(UI, { kEraF: '', kEraN: 10, kEraOpen: '', kEraFadeAll: false, kEraSoonN: 8 });
 
 const ksEraPct = f => `${Math.round(f * 100)}%`;
+const KS_ERA_FORM_N = { op: '本業', make: '製造', parts: '部品・素材', maint: '保守', build: '建設', sell: '販売', trade: '専門商社', rent: 'レンタル', recycle: '廃止・再生', equip: '装置', clinic: 'クリニック', rest: '飲食', exp: '体験', apps: 'アプリ', rd: '研究の受託', school: '養成', consult: 'コンサル', data: 'クラウド', insure: '保険', fuel: '燃料', also: '関連' };
+/* 実用化から y 年たったときの需要の倍率（後の技術の置き換えは入れない） */
+function ksEraGrowAt(S, y) { const imp = S.era.imp || 1; return 0.8 + (KS_ERA_PEAK[imp] - 0.8) * (1 - Math.exp(-y / KS_ERA_TAU[imp])); }
+/* 技術の実用化の月（本業の事業が始められる月） */
+function ksEraTechM(t) {
+  let m = t.opType ? ksEraBornM(t.opType) : Infinity;
+  if (ksEraEarlyMap()) for (const S of t.types) if (ksEraEarly(S)) m = Math.min(m, ksEraBornM(S)); // 先取りした事業があれば、その月から
+  return m;
+}
+/* この技術が置き換えていくもの（業種のまとまりと、前の技術） */
+function ksEraRepOf(t) {
+  const out = [];
+  const D = KS_ERA_FADE_BY['rep_' + t.id];
+  if (D) out.push(D.n);
+  for (const o of Object.values(KS_ERA_TECHS)) if (o.sup && o.sup.tech === t.id) out.push(o.n);
+  return out;
+}
+const ksEraTechName = id => (KS_ERA_TECHS[id] ? KS_ERA_TECHS[id].n : '');
 /* 業種の一覧の印 */
 function ksEraTagHtml(S) {
   const I = ksEraInfo(S);
-  if (I.kind === 'adv') return I.born ? tag(ksEraEarly(S) ? '先進・先取り' : `先進・${ymOf(I.bornM).y}年〜`, 'info') : '';
-  if (I.kind === 'fade') return I.st === 'fading' ? tag(`衰退期・需要${ksEraPct(I.f)}`, 'warn') : I.st === 'pre' && S.fade.y0 - (ksEraLive() ? ymOf(G.m).y : START_YEAR) <= 10 ? tag('これから衰える見込み', '') : '';
+  if (I.kind === 'adv') {
+    if (!I.born) return '';
+    if (I.st === 'gone') return tag('後の技術に置き換わった', 'bad');
+    if (I.st === 'fading') return tag(`置き換わり中・需要${ksEraPct(ksEraFadeF(I.D, G.m))}`, 'warn');
+    return tag(ksEraEarly(S) ? '先進・先取り' : `先進・${ymOf(I.bornM).y}年〜`, 'info');
+  }
+  if (I.kind === 'fade') return I.st === 'fading' ? tag(`衰退期・需要${ksEraPct(I.f)}`, 'warn') : I.st === 'gone' ? tag('役目を終えつつある', 'bad') : I.st === 'pre' && I.D.y0 - (ksEraLive() ? ymOf(G.m).y : START_YEAR) <= 10 ? tag('これから衰える見込み', '') : '';
   return '';
+}
+/* 先進事業の見出し（技術と分野） */
+function ksEraHead(S) {
+  const t = ksEraTechOf(S), F = KS_ERA_FIELDS[S.era.f];
+  return t ? `先進事業「${esc(t.n)}」（${esc(F.n)}・${KS_ERA_IMP_TXT[t.imp]}）` : `先進事業（${esc(F.n)}）`;
+}
+/* 置き換えの説明（この技術が置き換えるもの・後の技術に置き換えられること） */
+function ksEraRepTxt(S, m) {
+  const t = ksEraTechOf(S);
+  let h = '';
+  if (t) { const r = ksEraRepOf(t); if (r.length) h += `この技術が広がると、${esc(r.slice(0, 3).join('・'))}${r.length > 3 ? 'など' : ''}が置き換わっていきます。`; }
+  const D = S.era.sup;
+  if (D) {
+    const by = esc(ksEraTechName(D.tech));
+    const { m0, m1 } = ksEraFadeM(D);
+    if (m === undefined || m < m0) h += `${D.y0}年ごろからは、後の技術「${by}」に置き換わっていく見込みです（${D.y1}年ごろには新しく始める会社がなくなる見込み）。`;
+    else if (m < m1) h += `後の技術「${by}」に置き換わり始めています。${D.y1}年ごろには新しく始める会社がなくなる見込みです。`;
+    else h += `後の技術「${by}」に置き換わり、新しく始める会社はもうありません。`;
+  }
+  return h;
 }
 /* 「くわしく」と新しい事業の画面に出す説明 */
 function ksEraNoteHtml(S, ctx) {
   // 開始の画面（就任の時点の姿。前の会社の時計は使わない）
   if (ctx === 'st' || ctx === 'sg') {
     if (S.era) {
-      const F = KS_ERA_FIELDS[S.era.f];
+      const peak = KS_ERA_PEAK[S.era.imp || 1];
       return UI.start && UI.start.adv
-        ? `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：ふつうなら${S.era.y}年ごろに実用化される事業です。この業種で始めると、あなたの会社が世の中に先がけて4年前から手がけてきた形になり、市場はこれから10年ほどかけて育ちます（需要は標準の約100%から120%近くへ）。</div>`
-        : `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：まだ実用化されていません（${S.era.y}年ごろの見込み）。カスタムスタートの「先進事業でも始める」を入れると、時代を先取りしてこの事業から始められます。</div>`;
+        ? `<div class="callout ke-note adv"><b>${ksEraHead(S)}</b>：ふつうなら${S.era.y}年ごろに実用化される事業です。この業種で始めると、あなたの会社が世の中に先がけて4年前から手がけてきた形になり、市場はこれから育ちます（需要は標準の約${ksEraPct(ksEraGrowAt(S, 4))}から、やがて${ksEraPct(peak)}近くへ）。${ksEraRepTxt(S)}</div>`
+        : `<div class="callout ke-note adv"><b>${ksEraHead(S)}</b>：まだ実用化されていません（${S.era.y}年ごろの見込み）。カスタムスタートの「先進事業でも始める」を入れると、時代を先取りしてこの事業から始められます。</div>`;
     }
     if (S.fade) return `<div class="callout ke-note fade"><b>これから衰える見込みの業種（${esc(S.fade.n)}）</b>：${esc(S.fade.why)}。${S.fade.y0}年ごろから需要が減り始め、${S.fade.y1}年ごろには新しく始める会社がなくなる見込みです。</div>`;
     return '';
   }
   const I = ksEraInfo(S);
   if (I.kind === 'adv') {
-    const F = KS_ERA_FIELDS[S.era.f];
-    if (I.born && ksEraEarly(S)) return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）・先取り</b>：あなたの会社が世の中に先がけて手がけてきた事業です（ふつうなら${S.era.y}年ごろに実用化）。需要はいま標準の${ksEraPct(I.f)}で、これからも${ksEraPct(1.2)}近くまで育つ見込みです。</div>`;
-    if (!I.born) return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：まだ実用化されていません。${S.era.y}年ごろに始められるようになる見込みです。</div>`;
-    return `<div class="callout ke-note adv"><b>先進事業（${esc(F.n)}）</b>：${ymLabel(I.bornM)}に実用化。生まれたばかりの市場はまだ小さく、需要はいま標準の${ksEraPct(I.f)}。10年ほどで${ksEraPct(ksEraAdvF(S, I.bornM + 120))}近くまで育つ見込みです。早く始めるほど、育つ市場の伸びを取り込めます。</div>`;
+    const peak = KS_ERA_PEAK[I.imp];
+    const rep = ksEraRepTxt(S, ksEraLive() ? G.m : undefined);
+    if (!I.born) return `<div class="callout ke-note adv"><b>${ksEraHead(S)}</b>：まだ実用化されていません。${S.era.y}年ごろに始められるようになる見込みです。${rep}</div>`;
+    if (I.st === 'gone' || I.st === 'fading') return `<div class="callout ke-note fade"><b>${ksEraHead(S)}・置き換わりの時期</b>：${esc(I.D.why)}。需要はいま${ksEraPct(I.f)}（標準＝100%）。${rep}</div>`;
+    if (ksEraEarly(S)) return `<div class="callout ke-note adv"><b>${ksEraHead(S)}・先取り</b>：あなたの会社が世の中に先がけて手がけてきた事業です（ふつうなら${S.era.y}年ごろに実用化）。需要はいま標準の${ksEraPct(I.f)}で、これからも${ksEraPct(peak)}近くまで育つ見込みです。${rep}</div>`;
+    return `<div class="callout ke-note adv"><b>${ksEraHead(S)}</b>：${ymLabel(I.bornM)}に実用化。生まれたばかりの市場はまだ小さく、需要はいま標準の${ksEraPct(I.f)}。10年で${ksEraPct(ksEraGrowAt(S, 10))}ほど、やがて${ksEraPct(peak)}近くまで育つ見込みです。早く始めるほど、育つ市場の伸びを取り込めます。${rep}</div>`;
   }
   if (I.kind === 'fade') {
     const D = I.D;
@@ -51199,76 +51851,120 @@ ksTbRow = (ctx, S, lv) => {
   return t ? h.replace('</b>', `</b> ${t}`) : h;
 };
 
-/* 自分の事業への影響 */
+/* 自分の事業への影響。r：時代の流れで減った割合（置き換え・衰え。1＝減っていない） */
 function ksEraMine() {
-  return ksActiveUnits().map(u => ({ u, S: ksS(u), I: ksEraInfo(ksS(u)) })).filter(x => x.I.kind && !(x.I.kind === 'fade' && x.I.st === 'pre' && x.S.fade.y0 - ymOf(G.m).y > 10));
+  return ksActiveUnits().map(u => {
+    const S = ksS(u), I = ksEraInfo(S);
+    const r = I.kind === 'fade' ? I.f : I.kind === 'adv' && I.D ? ksEraFadeF(I.D, G.m) : 1;
+    return { u, S, I, r };
+  }).filter(x => x.I.kind && !(x.I.kind === 'fade' && x.I.st === 'pre' && x.I.D.y0 - ymOf(G.m).y > 10));
 }
+const ksEraDown = x => (x.I.kind === 'fade' && x.I.st !== 'pre') || (x.I.kind === 'adv' && (x.I.st === 'fading' || x.I.st === 'gone'));
+/* 衰えのまとまり（もとからの衰える業種・置き換えられる業種・置き換えられる先進技術） */
+function ksEraFadeAll() { return KS_ERA_FADE.concat(Object.values(KS_ERA_TECHS).filter(t => t.sup).map(t => t.sup)); }
+function ksEraFadeTypesOf(D) { return D.of ? KS_ERA_TECHS[D.of].types : D.names.map(n => KS_TYPES[n]).filter(Boolean); }
+function ksEraHasD(S, D) { return !!S && (S.era ? S.era.sup === D : !!(S.fades && S.fades.includes(D))); }
+
 KS_SCREENS.k_era = () => {
   if (G.isSub) return '<h1 class="h1">時代の流れ</h1><div class="empty">時代の流れは、親会社の画面で見られます。</div>';
   const E = ksEraEnsure();
   if (E) E.seen = G.m;
   const y = ymOf(G.m).y;
   const C = ksEraCounts();
-  const born = KS_ERA_LIST.filter(S => ksTypeBorn(S)).sort((a, b) => ksEraBornM(b) - ksEraBornM(a));
-  const next = KS_ERA_LIST.filter(S => !ksTypeBorn(S));
+  const techs = Object.values(KS_ERA_TECHS);
+  const bornT = techs.filter(t => ksEraTechM(t) <= G.m).sort((a, b) => ksEraTechM(b) - ksEraTechM(a));
+  const nextT = techs.filter(t => ksEraTechM(t) > G.m).sort((a, b) => ksEraTechM(a) - ksEraTechM(b));
   const F = UI.kEraF;
+  const have = new Set(ksActiveUnits().map(u => u.type));
   // 自分の事業
   const mine = ksEraMine();
   const mineRows = mine.map(({ u, S, I }) => {
     const f5 = ksEraTypeF(S, G.m + 60);
-    const st = I.kind === 'adv' ? tag('先進事業', 'info') : I.st === 'gone' ? tag('役目を終えつつある', 'bad') : I.st === 'fading' ? tag('衰退期', 'warn') : tag('これから衰える', '');
+    const st = I.kind === 'adv' ? (I.st === 'gone' ? tag('後の技術に置き換わった', 'bad') : I.st === 'fading' ? tag('置き換わり中', 'warn') : tag('先進事業', 'info'))
+      : I.st === 'gone' ? tag('役目を終えつつある', 'bad') : I.st === 'fading' ? tag('衰退期', 'warn') : tag('これから衰える', '');
     return `<tr><td><b>${esc(ksUName(u))}</b><div class="small muted">${esc(S.name)}</div></td><td>${st}</td><td class="num">${ksEraPct(I.f ?? 1)}</td><td class="num">${ksEraPct(f5)}</td></tr>`;
   }).join('');
   const minePanel = panel('あなたの事業と時代の流れ', mine.length
-    ? `<div class="tbl-wrap"><table class="t compact"><thead><tr><th>事業</th><th>時代の流れ</th><th class="num">需要（いま）</th><th class="num">5年後の見込み</th></tr></thead><tbody>${mineRows}</tbody></table></div><p class="note">需要は、時代の流れだけの倍率です（標準＝100%）。衰えていく事業は、規模を見直すか、新しい事業を育てて切り替えましょう。先進事業は、10年ほどで市場が育ちます。</p>`
+    ? `<div class="tbl-wrap"><table class="t compact"><thead><tr><th>事業</th><th>時代の流れ</th><th class="num">需要（いま）</th><th class="num">5年後の見込み</th></tr></thead><tbody>${mineRows}</tbody></table></div><p class="note">需要は、時代の流れだけの倍率です（標準＝100%）。先進事業の市場は、技術の大きさに応じて標準の120%〜260%まで育ちます。衰えていく事業や、後の技術に置き換わっていく事業は、規模を見直すか、新しい事業を育てて切り替えましょう。</p>`
     : '<div class="empty">いまの事業は、時代の流れの影響をまだ受けていません。</div>', { flush: !!mine.length });
-  // 実用化された先進事業
+  // 実用化された先進技術
   const fseg = `<div class="seg sm" role="radiogroup" aria-label="分野で絞る"><button type="button" data-act="kEraF" data-v="" aria-pressed="${!F}">すべて</button>${Object.entries(KS_ERA_FIELDS).map(([k, x]) => `<button type="button" data-act="kEraF" data-v="${k}" aria-pressed="${F === k}">${esc(x.n)}</button>`).join('')}</div>`;
-  const have = new Set(ksActiveUnits().map(u => u.type));
-  const bornShown = born.filter(S => !F || S.era.f === F);
-  const advRow = S => {
-    const f = ksEraAdvF(S, G.m);
-    const fresh = G.m - ksEraBornM(S) < 12;
-    return `<li class="ke-item"><span class="indico" aria-hidden="true">${esc(S.icon)}</span><div class="ke-main"><div class="ke-nm"><b>${esc(S.name)}</b>${fresh ? tag('新しい', 'ok') : ''}${S.era.big ? tag('大きな転換', 'brass') : ''}</div>
-      <div class="small muted">${esc(KS_ERA_FIELDS[S.era.f].n)}・${ksEraEarly(S) ? `あなたの会社が先取り（ふつうなら${S.era.y}年ごろ）` : `${ymLabel(ksEraBornM(S))}に実用化`}・${esc(KS_ENG_INFO[S.eng].n)}</div>
-      <div class="small">${esc(ksTbShort(S.d, 90))}</div>
-      <div class="ke-grow" title="市場の育ち（標準＝100%）"><span>市場の育ち</span><i><b style="width:${Math.round(clamp((f - 0.8) / 0.4, 0, 1) * 100)}%"></b></i><em>${ksEraPct(f)}</em></div></div>
-      <div class="ke-acts">${btn('くわしく', 'kTbInfo', { ctx: 'nu', v: S.name }, 'sm ghost')}${have.has(S.name) ? tag('手がけている', 'ok') : btn('始める', 'kEraStart', { v: S.name }, 'sm primary')}</div></li>`;
+  const bornShown = bornT.filter(t => !F || t.f === F);
+  const bizRow = S => {
+    const I = ksEraInfo(S);
+    const st = !I.born ? `<span class="small muted">${S.era.y}年ごろ</span>` : have.has(S.name) ? tag('手がけている', 'ok') : ksTypeOpen(S) ? btn('始める', 'kEraStart', { v: S.name }, 'sm primary') : tag('新しく始める会社なし', 'bad');
+    return `<li><span class="ke-fm">${esc(KS_ERA_FORM_N[S.era.form] || '')}</span><span class="ke-bn">${esc(S.name)} ${ksEraTagHtml(S)}</span><span class="ke-ba">${btn('くわしく', 'kTbInfo', { ctx: 'nu', v: S.name }, 'sm ghost')}${st}</span></li>`;
+  };
+  const techRow = t => {
+    const op = t.opType;
+    const bm = ksEraTechM(t);
+    const fS = ksTypeBorn(op) ? op : t.types.find(S => ksTypeBorn(S)) || op;
+    const f = ksEraAdvF(fS, G.m);
+    const peak = KS_ERA_PEAK[t.imp];
+    const fresh = G.m - bm < 12;
+    const open = t.types.filter(S => ksTypeOpen(S)).length;
+    const rep = ksEraRepOf(t);
+    const supI = op.era.sup ? ksEraInfo(op) : null;
+    const isOpen = UI.kEraOpen === t.id;
+    const sub = isOpen ? `<ul class="plain ke-biz">${t.types.slice().sort((a, b) => ksEraBornM(a) - ksEraBornM(b)).map(bizRow).join('')}</ul>` : '';
+    return `<li class="ke-item ke-tech"><span class="indico" aria-hidden="true">${esc(op.icon)}</span><div class="ke-main"><div class="ke-nm"><b>${esc(t.n)}</b>${fresh ? tag('新しい', 'ok') : ''}${tag(KS_ERA_IMP_TXT[t.imp], t.imp >= 3 ? 'brass' : '')}${supI && supI.st === 'fading' ? tag(`「${ksEraTechName(op.era.sup.tech)}」へ置き換わり中`, 'warn') : supI && supI.st === 'gone' ? tag('後の技術に置き換わった', 'bad') : ''}</div>
+      <div class="small muted">${esc(KS_ERA_FIELDS[t.f].n)}・${t.types.some(ksEraEarly) ? `あなたの会社が先取り（ふつうなら${t.y}年ごろ）` : `${ymLabel(bm)}に実用化`}・本業は「${esc(op.name)}」・事業${t.types.length}種類（いま始められる${open}）</div>
+      <div class="small">${esc(ksTbShort(t.d, 90))}</div>
+      ${rep.length ? `<div class="small ke-rep">置き換えていく：${esc(rep.slice(0, 3).join('・'))}${rep.length > 3 ? 'など' : ''}</div>` : ''}
+      <div class="ke-grow" title="市場の育ち（標準＝100%。この技術の行き着く先は${ksEraPct(peak)}）"><span>市場の育ち</span><i><b style="width:${Math.round(clamp((f - 0.8) / (peak - 0.8), 0, 1) * 100)}%"></b></i><em>${ksEraPct(f)}／${ksEraPct(peak)}</em></div>${sub}</div>
+      <div class="ke-acts">${btn(isOpen ? '閉じる' : '事業を見る', 'kEraOpen', { v: t.id }, 'sm ghost', { 'aria-expanded': isOpen ? 'true' : 'false' })}${have.has(op.name) ? tag('手がけている', 'ok') : ksTypeOpen(op) ? btn('始める', 'kEraStart', { v: op.name }, 'sm primary') : ''}</div></li>`;
   };
   const more = bornShown.length > UI.kEraN ? `<div class="tb-more">${btn(`もっと見る（あと${bornShown.length - UI.kEraN}件）`, 'kEraMore', {}, 'sm')}</div>` : '';
-  const advPanel = panel(`実用化された先進事業（${C.born}／${C.all}）`, `<div style="margin-bottom:10px">${fseg}</div>${bornShown.length ? `<ul class="plain ke-list">${bornShown.slice(0, UI.kEraN).map(advRow).join('')}</ul>${more}` : `<div class="empty">${C.born ? 'この分野で実用化された事業は、まだありません' : `まだ実用化された先進事業はありません。${next.length ? `最初は${ymOf(ksEraBornM(next[0])).y}年ごろの見込みです` : ''}`}</div>`}`);
+  const advPanel = panel(`実用化された先進技術（${bornT.length}／${techs.length}技術・事業${C.born}／${C.all}種類）`, `<div style="margin-bottom:10px">${fseg}</div>${bornShown.length ? `<ul class="plain ke-list">${bornShown.slice(0, UI.kEraN).map(techRow).join('')}</ul>${more}` : `<div class="empty">${bornT.length ? 'この分野で実用化された技術は、まだありません' : `まだ実用化された先進技術はありません。${nextT.length ? `最初は${ymOf(ksEraTechM(nextT[0])).y}年ごろの見込みです` : ''}`}</div>`}<p class="note">一つの技術から、本業・製造・部品・保守・研究の受託・養成スクール・専門商社など、いくつもの事業が生まれます。研究の受託は、実用化の数年前から始められます。</p>`);
   // これから
-  const soon = next.slice(0, 8);
-  const soonRows = soon.map(S => `<li><span class="ke-y">${S.era.y}年ごろ</span><span class="ke-sn">${esc(S.name)}${S.era.big ? ` ${tag('大きな転換', 'brass')}` : ''}<span class="small muted">（${esc(KS_ERA_FIELDS[S.era.f].n)}）</span></span></li>`).join('');
-  const soonPanel = panel('これから実用化される事業（研究と実証の段階）', next.length ? `<ul class="plain ke-soon">${soonRows}</ul>${next.length > soon.length ? `<p class="small muted">ほかに${next.length - soon.length}の事業で、研究が進んでいます（${ymOf(ksEraBornM(next[next.length - 1])).y}年ごろまで）。</p>` : ''}` : '<div class="empty">予定されていた先進事業は、すべて実用化されました。</div>');
+  const soon = nextT.slice(0, UI.kEraSoonN);
+  const soonRows = soon.map(t => { const rep = ksEraRepOf(t); return `<li><span class="ke-y">${t.y}年ごろ</span><span class="ke-sn">${esc(t.n)} ${tag(KS_ERA_IMP_TXT[t.imp], t.imp >= 3 ? 'brass' : '')}<span class="small muted">（${esc(KS_ERA_FIELDS[t.f].n)}・事業${t.types.length}種類${rep.length ? `・${esc(rep[0])}${rep.length > 1 ? 'など' : ''}を置き換える` : ''}）</span></span></li>`; }).join('');
+  const cent = {};
+  for (const t of nextT) { const c = Math.floor(t.y / 100) * 100; cent[c] = (cent[c] || 0) + 1; }
+  const centTxt = Object.entries(cent).map(([c, n]) => `${c}年代 ${n}`).join('・');
+  const soonMore = nextT.length > soon.length ? `<div class="tb-more">${btn(`もっと見る（あと${nextT.length - soon.length}件）`, 'kEraSoonMore', {}, 'sm')}</div>` : '';
+  const soonPanel = panel(`これから実用化される技術（${nextT.length}）`, nextT.length ? `<ul class="plain ke-soon">${soonRows}</ul>${soonMore}<p class="small muted">研究と実証が進んでいる技術：${esc(centTxt)}（${ymOf(ksEraTechM(nextT[nextT.length - 1])).y}年ごろまで）。</p>` : '<div class="empty">予定されていた先進技術は、すべて実用化されました。</div>');
   // 衰えていく業種
-  const fadeRows = KS_ERA_FADE.slice().sort((a, b) => a.y0 - b.y0 || a.y1 - b.y1).map(D => {
+  const units = ksActiveUnits();
+  const fadeAll = ksEraFadeAll().map(D => {
     const { m0, m1 } = ksEraFadeM(D);
+    const mineN = units.filter(u => ksEraHasD(ksS(u), D)).length;
+    const show = mineN || (G.m >= m0 && G.m < m1) || (m0 > G.m && D.y0 - y <= 15);
+    return { D, m0, m1, mineN, show };
+  }).sort((a, b) => b.mineN - a.mineN || a.D.y0 - b.D.y0 || a.D.y1 - b.D.y1);
+  const fadeShown = UI.kEraFadeAll ? fadeAll : fadeAll.filter(x => x.show);
+  const fadeRows = fadeShown.map(({ D, m0, m1, mineN }) => {
     const st = G.m >= m1 ? tag('新しく始める会社なし', 'bad') : G.m >= m0 ? tag('衰退期', 'warn') : tag('これから', '');
-    const mineN = ksActiveUnits().filter(u => ksS(u).fade === D).length;
-    return `<tr${mineN ? ' class="ke-mine"' : ''}><td><b>${esc(D.n)}</b>${mineN ? ` ${tag('自分の事業', 'brass')}` : ''}<div class="small muted">${esc(D.names.join('、'))}</div><div class="small">${esc(D.why)}</div></td><td>${st}</td><td class="num">${D.y0}〜${D.y1}年</td><td class="num">${ksEraPct(ksEraFadeF(D, G.m))}</td></tr>`;
+    const ts = ksEraFadeTypesOf(D);
+    const nm = ts.slice(0, 3).map(S => S.name).join('、') + (ts.length > 3 ? `ほか${ts.length - 3}業種` : '');
+    return `<tr${mineN ? ' class="ke-mine"' : ''}><td><b>${esc(D.n)}</b>${D.of ? ` ${tag('先進技術', 'info')}` : ''}${mineN ? ` ${tag('自分の事業', 'brass')}` : ''}<div class="small muted">${esc(nm)}</div><div class="small">${esc(D.why)}</div></td><td>${st}</td><td class="num">${D.y0}〜${D.y1}年</td><td class="num">${ksEraPct(ksEraFadeF(D, G.m))}</td></tr>`;
   }).join('');
-  const fadePanel = panel(`衰えていく業種（衰退期 ${C.fadeTypes}・役目を終えた ${C.goneTypes}）`, `<div class="tbl-wrap"><table class="t compact ke-fade"><thead><tr><th>業種のまとまり</th><th>いま</th><th class="num">減る時期</th><th class="num">需要</th></tr></thead><tbody>${fadeRows}</tbody></table></div>`, { flush: true });
-  const say = typeof ksSay === 'function' ? ksSay('banto', mine.some(x => x.I.kind === 'fade' && x.I.st !== 'pre')
-    ? `<b>${esc(ksUName(mine.find(x => x.I.kind === 'fade' && x.I.st !== 'pre').u))}</b>は、時代の流れで需要が減っています。いまの利益があるうちに、次の柱を育てましょう。`
-    : born.length && G.m - ksEraBornM(born[0]) < 12 ? `「<b>${esc(born[0].name)}</b>」が実用化されたばかりです。市場は小さいですが、早く入るほど伸びを取り込めます。`
-      : `世の中の技術は、年とともに進みます。${next.length ? `次は${ymOf(ksEraBornM(next[0])).y}年ごろ、「${esc(next[0].name)}」の実用化が見込まれています。` : ''}`) : '';
-  return `<h1 class="h1">時代の流れ</h1><p class="lead">年とともに、新しい技術が実用化されて先進事業が生まれ、役目を終えていく業種もあります。先進事業は「新しい事業を始める」からも選べます。</p>
+  const fadeTgl = `<div class="tb-more">${btn(UI.kEraFadeAll ? 'いま・近いうちのものだけ表示' : `すべて表示（${fadeAll.length}件。3000年ごろまで）`, 'kEraFadeAll', {}, 'sm')}</div>`;
+  const fadePanel = panel(`衰えていく業種・置き換わる技術（衰退期 ${C.fadeTypes}業種・役目を終えた ${C.goneTypes}業種）`, `${fadeRows ? `<div class="tbl-wrap"><table class="t compact ke-fade"><thead><tr><th>業種・技術のまとまり</th><th>いま</th><th class="num">減る時期</th><th class="num">需要</th></tr></thead><tbody>${fadeRows}</tbody></table></div>` : '<div class="empty">いま衰えている業種や、15年以内に衰え始める業種はありません。</div>'}${fadeTgl}`, { flush: !!fadeRows });
+  const down = mine.find(ksEraDown);
+  const say = typeof ksSay === 'function' ? ksSay('banto', down
+    ? `<b>${esc(ksUName(down.u))}</b>は、時代の流れで需要が減っています。いまの利益があるうちに、次の柱を育てましょう。`
+    : bornT.length && G.m - ksEraTechM(bornT[0]) < 12 ? `「<b>${esc(bornT[0].n)}</b>」が実用化されたばかりです。市場は小さいですが、早く入るほど伸びを取り込めます。`
+      : `世の中の技術は、年とともに進みます。${nextT.length ? `次は${ymOf(ksEraTechM(nextT[0])).y}年ごろ、「${esc(nextT[0].n)}」の実用化が見込まれています。` : ''}`) : '';
+  return `<h1 class="h1">時代の流れ</h1><p class="lead">年とともに新しい技術が実用化されて先進事業が生まれ、大きな技術は前の技術や古い業種を置き換えていきます（核融合が広がると原子力発電が、というように）。先進事業は「新しい事業を始める」からも選べます。</p>
     ${say}
-    <div class="kb-sum">${[['いまの年', `${y}年`], ['実用化された先進事業', `${C.born}／${C.all}`], ['これから', `${next.length}`], ['衰退期の業種', `${C.fadeTypes}`], ['役目を終えた業種', `${C.goneTypes}`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="kb-sum">${[['いまの年', `${y}年`], ['実用化された技術', `${bornT.length}／${techs.length}`], ['先進事業', `${C.born}／${C.all}`], ['衰退期の業種', `${C.fadeTypes}`], ['役目を終えた業種', `${C.goneTypes}`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
     ${minePanel}${advPanel}${soonPanel}${fadePanel}`;
 };
 Object.assign(ACTIONS, {
-  kEraF: d => { UI.kEraF = d.v; UI.kEraN = 12; render(); },
-  kEraMore: () => { UI.kEraN += 24; render(); },
+  kEraF: d => { UI.kEraF = d.v; UI.kEraN = 10; render(); },
+  kEraMore: () => { UI.kEraN += 20; render(); },
+  kEraSoonMore: () => { UI.kEraSoonN += 24; render(); },
+  kEraOpen: d => { UI.kEraOpen = UI.kEraOpen === d.v ? '' : d.v; render(); },
+  kEraFadeAll: () => { UI.kEraFadeAll = !UI.kEraFadeAll; render(); },
   kEraStart: d => { if (!KS_TYPES[d.v] || !ksTypeOpen(KS_TYPES[d.v])) return; ACTIONS.kNewUnit(); UI.kNU.sel = d.v; UI.kNU.draft = null; drawModal(); },
 });
-/* タブの印：まだ見ていない、新しく実用化された先進事業の数 */
+/* タブの印：まだ見ていない、新しく実用化された先進技術の数 */
 const ksTabBadgeEra0 = ksTabBadge;
 ksTabBadge = id => {
   if (id !== 'k_era') return ksTabBadgeEra0(id);
   if (G.isSub || G.over || !G.era) return '';
-  const n = KS_ERA_LIST.filter(S => { const bm = ksEraBornM(S); return bm <= G.m && bm > G.era.seen; }).length;
+  const n = Object.values(KS_ERA_TECHS).filter(t => { const bm = ksEraTechM(t); return bm <= G.m && bm > G.era.seen; }).length;
   return n ? `<span class="badge">${n}</span>` : '';
 };
 /* 社長室の「今月やること」：自分の事業が衰退期に入ったとき */
@@ -51277,17 +51973,18 @@ ksInbox = () => {
   const out = ksInboxEra0();
   if (G.isSub || G.over) return out;
   try {
-    const hit = ksEraMine().filter(x => x.I.kind === 'fade' && x.I.st !== 'pre' && x.I.f < 0.9).sort((a, b) => a.I.f - b.I.f)[0];
-    if (hit) out.push({ ico: '時', cls: 'warn', t1: `${esc(ksUName(hit.u))}の需要が、時代の流れで減っています（以前の${ksEraPct(hit.I.f)}）`, t2: `${esc(hit.I.D.why)}。次の柱になる事業を考えましょう`, act: btn('時代の流れへ', 'tab', { tab: 'k_era' }, 'sm') });
+    const hit = ksEraMine().filter(x => ksEraDown(x) && x.r < 0.9).sort((a, b) => a.r - b.r)[0];
+    if (hit) out.push({ ico: '時', cls: 'warn', t1: `${esc(ksUName(hit.u))}の需要が、時代の流れで減っています（以前の${ksEraPct(hit.r)}）`, t2: `${esc(hit.I.D.why)}。次の柱になる事業を考えましょう`, act: btn('時代の流れへ', 'tab', { tab: 'k_era' }, 'sm') });
   } catch (e) { console.error(e); }
   return out;
 };
 if (typeof HELP_K !== 'undefined') HELP_K.push(['時代の流れと先進事業', `<p>「成長と学び」の「時代の流れ」は、年とともに変わる産業の姿を見る画面です。</p>
-  <ul><li><b>先進事業</b>：核融合発電・量子コンピューター・宇宙旅行・培養肉・空飛ぶクルマの定期路線など、${KS_ERA_LIST.length}の事業が、${ymOf(ksEraBornM(KS_ERA_LIST[0])).y}年ごろから${ymOf(ksEraBornM(KS_ERA_LIST[KS_ERA_LIST.length - 1])).y}年ごろにかけて一つずつ実用化されます。実用化されると「新しい事業を始める」で選べるようになり、子会社の設立・M&Aの候補・新規事業開発の種にも出てきます。</li>
-  <li><b>市場の育ち</b>：生まれたばかりの市場は小さく、需要は標準の80%から始まって、10年ほどで115%を超えるまで育ちます。早く始めると初めは苦しいものの、伸びを取り込めます。</li>
+  <ul><li><b>先進技術と先進事業</b>：核融合発電・量子コンピューター・宇宙エレベーター・人工意識・ワープ航法など、${Object.keys(KS_ERA_TECHS).length}の先進技術が、${START_YEAR + 1}年ごろから3000年ごろにかけて一つずつ実用化されます。一つの技術から、本業・製造・部品・保守・建設・研究の受託・養成スクール・導入コンサル・専門商社などの事業が生まれ、あわせて${KS_ERA_LIST.length}種類の先進事業があります。実用化されると「新しい事業を始める」で選べるようになり、子会社の設立・M&Aの候補・新規事業開発の種にも出てきます。</li>
+  <li><b>市場の育ち</b>：生まれたばかりの市場は小さく、需要は標準の80%から始まります。行き着く先は技術の大きさで決まり、小さな転換は120%、中くらいは150%、大きな転換は200%、文明を変える転換（核融合など）は260%まで、何十年もかけて育ちます。</li>
+  <li><b>置き換え</b>：大きな技術は、前の技術や古い業種の役目を引き継ぎます。核融合発電が広がると、原子力発電や小型モジュール炉の需要は実用化の数年後から減り始め、30年ほどで新しく始める会社がなくなります。さらに後の技術（反物質エネルギーなど）が、核融合を置き換えていきます。先進事業も、いつまでも先進ではありません。</li>
   <li><b>衰えていく業種</b>：紙の新聞・ガソリンスタンド・エンジンの部品・はんこ・地上波の放送など。決まった年から需要が減り始め、終わりの年には新しく始める会社がなくなります。続けている会社の需要も細り続けるので、撤退か新しい事業への切り替えを考えます。</li>
-  <li><b>時代を先取りして始める</b>：開始の画面のカスタムスタートで「先進事業でも始める」を入れると、まだ実用化されていない先進事業も選べます（グループの会社の事業にも）。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場は標準の約100%から120%近くまで育ちます。その業種は世の中でも始められるようになります。</li>
-  <li>実用化と衰えの年は、どの会社でも同じです（同じ世界の歴史）。業種を選ぶ一覧の「先進」「衰退期」の印と、「くわしく」の説明でも分かります。</li></ul>`]);
+  <li><b>時代を先取りして始める</b>：開始の画面のカスタムスタートで「先進事業でも始める」を入れると、3000年ごろまでのすべての先進事業から選べます（グループの会社の事業にも）。あなたの会社が世の中に先がけて4年前から手がけてきた形で始まり、市場はそこから育ちます。その業種は世の中でも始められるようになります。</li>
+  <li>実用化と衰えの年は、どの会社でも同じです（同じ世界の歴史）。業種を選ぶ一覧の「先進」「衰退期」「置き換わり中」の印と、「くわしく」の説明でも分かります。</li></ul>`]);
 
 /* ---- 34_kaisha_board.js ---- */
 /* =========================================================

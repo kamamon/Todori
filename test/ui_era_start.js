@@ -83,7 +83,7 @@ const T = '核融合発電所の運営（商用炉）';
   if (st.chk.length) errors.push('整合性：' + st.chk.slice(0, 2).join(' / '));
   // 時代の流れ：先取りした事業が並ぶ
   await page.evaluate(() => { const T2 = window.Toudori; T2.ui().modal = null; T2.ui().tab = 'k_era'; T2.render(); window.scrollTo(0, 0); }); await wait(200);
-  st = await page.evaluate(t => [...document.querySelectorAll('.ke-item')].filter(li => li.textContent.includes(t) && /先取り/.test(li.textContent)).length, T);
+  st = await page.evaluate(t => [...document.querySelectorAll('.ke-item')].filter(li => li.textContent.includes(`「${t}」`) && /先取り/.test(li.textContent)).length, T);
   if (st !== 1) errors.push('時代の流れの画面に、先取りした事業が出ない');
   await bad('時代の流れ（先取り）', '#main');
   await overflow('時代の流れ（先取り）');

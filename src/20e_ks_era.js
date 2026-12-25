@@ -75,6 +75,20 @@ const KS_ERA_FIELDS = {
     kf: '使い続けてもらえる体験の質。口コミと話題づくり。安全と個人情報の扱い。', risk: '流行の移り変わり、事故や依存の問題、個人情報の漏えい、大手の参入。',
     kw: ['先進事業', '新技術', 'サービス'],
   },
+  mind: {
+    n: '心と知能', icon: '心', grp: '先進事業：心と知能（人工意識・記憶・意識の保存）',
+    d: 'AIの話し相手から、記憶の補助、人工意識、意識の保存と移し替えまで、心と知能にかかわる遠い未来の事業。',
+    how: '心と知能にかかわる新しい体験とサービスを、会員の月額や施術の料金で売る。初めは珍しく高価で、信頼が積み重なるにつれて広まる。',
+    kf: '安全と倫理への信頼。本人の同意と、記録をなくさない保管のしくみ。', risk: '事故や誤作動、倫理と法律の議論、個人の記録の漏えい、信頼を失う出来事。',
+    kw: ['先進事業', '未来技術', '意識', 'AI'],
+  },
+  cosmos: {
+    n: '恒星間と深宇宙', icon: '星', grp: '先進事業：恒星間と深宇宙（世代宇宙船・ワープ・ダイソン群）',
+    d: '恒星間の探査、世代宇宙船、系外惑星の植民地、恒星のエネルギーの収集、ワープ航法など、太陽系の外へ広がる時代の事業。',
+    how: '恒星間の輸送・入植・エネルギーを、国や星間の機関と長期の契約で引き受ける。1件がとても大きく、何十年もかけて回収する。',
+    kf: '長い期間の資金と契約。航海と入植の安全の実績。', risk: '航海の事故、計画の遅れ、巨額の先行投資の回収、星間の取り決めの変更。',
+    kw: ['先進事業', '未来技術', '宇宙', '恒星間'],
+  },
 };
 
 /* 先進事業：[名前, 実用化の年, 受け継ぐ業種, 説明, 商品, お客さま, { icon, kw, p, eqName, laws, big（大きな知らせ） }] */
@@ -217,6 +231,9 @@ const KS_ERA_ADV = [
 
 /* 受け継いだ設備・職種・道具の呼び名を、先進事業に合わせて直す（eqName：設備の順、p：パラメータの上書き） */
 const KS_ERA_FIX = {
+  // 置き換える業種と同じくらいの規模にする（中身を受け継ぐ業種を変える）
+  '培養肉の製造（細胞から育てる肉）': { base: '肉加工品製造業（ハム・ソーセージ・ベーコン）', eqName: ['細胞の培養タンクと加工ライン'] },
+  '3Dプリンターでつくる住宅の建設（数日で建つ家）': { base: '注文住宅のハウスビルダー（年間50棟規模）' },
   'アバターロボットの遠隔の接客・案内': { eqName: ['アバターロボット（40台分）', '遠隔操作のセンター'], p: { rn: ['開発・ロボットの保守', '操作員・営業'] } },
   '宇宙葬・宇宙の記念サービス': { eqName: ['お別れの式場と打ち上げの手配の窓口'], p: { rn: ['宇宙葬のディレクター'] } },
   'EVの電池交換ステーションの運営': { eqName: ['電池の交換機と予備の電池'], p: { rn: ['交換・保守のスタッフ'] } },
@@ -229,7 +246,7 @@ const KS_ERA_FIX = {
   '自律運航船（無人の内航船）の運航': { eqName: ['自律運航の内航船（499トン）'], p: { rn: ['陸上の運航管理者・保安員', '運航管理・営業'] } },
   '空飛ぶクルマの整備・点検': { p: { rn: ['航空整備士', '受付・事務'], eqn: ['整備用の格納庫', '電池の点検装置', '故障診断機'] } },
   '人型ロボットの修理・整備の店': { p: { rn: ['ロボット整備士', '受付・事務'], eqn: ['ロボットの作業台', '関節・電池の点検装置', '故障診断機'] } },
-  '培養魚の製造（細胞からつくる魚の切り身）': { eqName: ['細胞の培養タンク'], p: { rn: ['培養・加工のスタッフ', '出荷・事務'] } },
+  '培養魚の製造（細胞からつくる魚の切り身）': { base: '冷凍水産物製造業（冷凍魚・切り身）', eqName: ['魚の細胞の培養槽と加工ライン'] },
   '沖合の自動養殖いけす（海の牧場）': { eqName: ['沖合の自動いけす'] },
   '電動航空機の運航（小型の電気の旅客機）': { eqName: ['電動の小型旅客機'] },
   '水素航空機の地域路線': { eqName: ['水素の旅客機（70席）'] },
@@ -286,45 +303,66 @@ const KS_ERA_FADE = [
 const KS_ERA_LIST = [];        // 先進事業の仕様（実用化の順）
 const KS_ERA_ERR = [];         // 組み立てのときの不備（テスト用）
 const KS_ERA_FADE_BY = {};     // 衰えるまとめ（id → まとめ）
+const KS_ERA_TECHS = {};       // 先進技術（id → 技術。20h で組み立てる）
+const KS_ERA_FADE_TYPES = [];  // 衰える業種（置き換えられる業種も）
 /* 小さなハッシュ（0〜1）。乱数の並びを使わない */
 function ksEraHash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
-/* 先進事業と衰える業種を、業種の表（KS_TYPES）に組み込む */
+/* 先進事業の業種を一つつくり、業種の表に入れる。B：受け継ぐ業種 */
+function ksEraNewType(o) {
+  const B = o.base;
+  const F = KS_ERA_FIELDS[o.field];
+  const p = JSON.parse(JSON.stringify(B.p));
+  Object.assign(p, o.p || {});
+  // 施設の単価を変えたら、変動費（単価の15%の目安）も合わせる
+  if (B.eng === 'cap' && o.p && o.p.price !== undefined && o.p.var === undefined) p.var = p.price * (p.per === 'day' ? 30.4 : 1) * 0.15;
+  const eq = B.eq.map((e, i) => Object.assign({}, e, o.eqName && o.eqName[i] ? { name: o.eqName[i] } : {}));
+  const S = {
+    name: o.name, eng: B.eng, sec: o.sec || B.sec, grp: o.grp || F.grp, bm: B.bm, icon: o.icon || F.icon,
+    d: o.d, prod: o.prod, cust: o.cust, p, eq, aux: B.aux.map(e => Object.assign({}, e)),
+    laws: o.laws || B.laws.slice(), lic: o.lic || null, seasonKey: B.seasonKey, scale: B.scale, calib: B.calib, legacy: null,
+    how: F.how, kf: o.kf || F.kf, risk: o.risk || F.risk, kw: (o.kw || []).concat(F.kw), gd: F.d,
+    era: { y: o.y, f: o.field, big: !!o.big, base: B.name, imp: o.imp || 1 },
+  };
+  S.season = B.season.slice();
+  S.roles = ksRolesFor(B.eng, p);
+  ksEraKey(S);
+  KS_TYPES[o.name] = S;
+  KS_TYPE_LIST.push(S);
+  KS_ERA_LIST.push(S);
+  return S;
+}
+function ksEraKey(S) { S.key = (S.name + ' ' + S.grp + ' ' + S.prod.join(' ') + ' ' + S.cust.join(' ') + ' ' + KS_SECTORS[S.sec].n + ' ' + S.kw.join(' ')).toLowerCase(); }
+/* 衰えるまとめを業種に付ける（いくつも付く。いちばん早く終わるものを代表にする） */
+function ksEraAddFade(S, D) {
+  if (!S.fades) { S.fades = []; KS_ERA_FADE_TYPES.push(S); }
+  if (S.fades.includes(D)) return;
+  S.fades.push(D);
+  S.fade = S.fades.reduce((a, b) => (b.y1 < a.y1 ? b : a));
+}
+/* 手づくりの先進事業（KS_ERA_ADV）と、もとからの衰える業種（KS_ERA_FADE）を組み込む */
 function ksEraBuild() {
   for (const [fk, items] of KS_ERA_ADV) {
-    const F = KS_ERA_FIELDS[fk];
-    if (!F) { KS_ERA_ERR.push(`分野がない ${fk}`); continue; }
+    if (!KS_ERA_FIELDS[fk]) { KS_ERA_ERR.push(`分野がない ${fk}`); continue; }
     for (const [name, y, base0, d, prod, cust, o0 = {}] of items) {
       const fx = KS_ERA_FIX[name] || {};
-      const o = Object.assign({}, o0, fx.eqName ? { eqName: fx.eqName } : {}, { p: Object.assign({}, o0.p || {}, fx.p || {}) });
       const base = fx.base || base0;
       const B = KS_TYPES[base];
       if (!B) { KS_ERA_ERR.push(`受け継ぐ業種がない ${name} ← ${base}`); continue; }
       if (KS_TYPES[name]) { KS_ERA_ERR.push(`業種の名前が重なる ${name}`); continue; }
-      const p = JSON.parse(JSON.stringify(B.p));
-      Object.assign(p, o.p || {});
-      // 施設の単価を変えたら、変動費（単価の15%の目安）も合わせる
-      if (B.eng === 'cap' && o.p && o.p.price !== undefined && o.p.var === undefined) p.var = p.price * (p.per === 'day' ? 30.4 : 1) * 0.15;
-      const eq = B.eq.map((e, i) => Object.assign({}, e, o.eqName && o.eqName[i] ? { name: o.eqName[i] } : {}));
-      const S = {
-        name, eng: B.eng, sec: o.sec || B.sec, grp: F.grp, bm: B.bm, icon: o.icon || F.icon,
-        d, prod, cust, p, eq, aux: B.aux.map(e => Object.assign({}, e)),
-        laws: o.laws || B.laws.slice(), lic: o.lic || null, seasonKey: B.seasonKey, scale: B.scale, calib: B.calib, legacy: null,
-        how: F.how, kf: o.kf || F.kf, risk: o.risk || F.risk, kw: (o.kw || []).concat(F.kw), gd: F.d,
-        era: { y, f: fk, big: !!o.big, base },
-      };
-      S.season = B.season.slice();
-      S.roles = ksRolesFor(B.eng, p);
-      S.key = (name + ' ' + S.grp + ' ' + prod.join(' ') + ' ' + cust.join(' ') + ' ' + KS_SECTORS[S.sec].n + ' ' + S.kw.join(' ')).toLowerCase();
-      KS_TYPES[name] = S;
-      KS_TYPE_LIST.push(S);
-      KS_ERA_LIST.push(S);
+      ksEraNewType({ name, base: B, field: fk, y, d, prod, cust, icon: o0.icon, big: o0.big, kw: o0.kw, sec: o0.sec, laws: o0.laws, lic: o0.lic, kf: o0.kf, risk: o0.risk,
+        eqName: fx.eqName || o0.eqName, p: Object.assign({}, o0.p || {}, fx.p || {}) });
     }
   }
-  KS_ERA_LIST.sort((a, b) => ksEraBaseM(a) - ksEraBaseM(b));
   for (const D of KS_ERA_FADE) {
     KS_ERA_FADE_BY[D.id] = D;
-    for (const nm of D.names) { const S = KS_TYPES[nm]; if (!S) KS_ERA_ERR.push(`衰える業種がない ${nm}`); else S.fade = D; }
+    for (const nm of D.names) { const S = KS_TYPES[nm]; if (!S) KS_ERA_ERR.push(`衰える業種がない ${nm}`); else ksEraAddFade(S, D); }
   }
+}
+/* 組み立ての仕上げ（20h の最後に呼ぶ）：実用化の月を覚え、実用化の順に並べる */
+function ksEraFinish() {
+  for (const S of KS_ERA_LIST) { S.era.bm = Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)); if (S.era.sup) ksEraFadeM(S.era.sup); }
+  for (const D of KS_ERA_FADE) ksEraFadeM(D);
+  KS_ERA_LIST.sort((a, b) => a.era.bm - b.era.bm || (a.era.form === 'op' ? -1 : 0) - (b.era.form === 'op' ? -1 : 0));
 }
 
 /* ---------- 暦 ---------- */
@@ -332,9 +370,8 @@ function ksEraBuild() {
 function ksEraYear(m) { return START_YEAR + (START_MONTH - 1 + m) / 12; }
 /* 年 y の1月の月の番号 */
 function ksEraMOfYear(y) { return (y - START_YEAR) * 12 - (START_MONTH - 1); }
-/* 先進事業が実用化される月（その年の何月かは名前から決まる） */
-/* 年表どおりの実用化の月（先取りを除く） */
-function ksEraBaseM(S) { return S.era ? Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)) : -Infinity; }
+/* 年表どおりの実用化の月（先取りを除く。その年の何月かは名前から決まる） */
+function ksEraBaseM(S) { return !S.era ? -Infinity : S.era.bm !== undefined ? S.era.bm : Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)); }
 /* 先取り（カスタムスタートで、まだ実用化されていない先進事業から始めた）：業種 → 手がけ始めた月。
    自分の会社は G.era.early、グループの会社（G.isSub）は親会社の写し（KS_ERA_EARLY。ksEraSync で合わせる） */
 let KS_ERA_EARLY = null;
@@ -352,8 +389,8 @@ function ksEraBornM(S) {
   const ea = ksEraEarlyMap();
   return ea && ea[S.name] !== undefined ? Math.min(base, ea[S.name]) : base;
 }
-/* 衰える業種の、減り始める月・新しく始められなくなる月 */
-function ksEraFadeM(D) { return { m0: ksEraMOfYear(D.y0), m1: ksEraMOfYear(D.y1) }; }
+/* 衰えるまとめの、減り始める月・新しく始められなくなる月（覚えておく） */
+function ksEraFadeM(D) { if (D.m0 === undefined) { D.m0 = ksEraMOfYear(D.y0); D.m1 = ksEraMOfYear(D.y1); } return { m0: D.m0, m1: D.m1 }; }
 /* いまの暦が流れているか（会社経営モードの、自分の会社・グループの会社） */
 function ksEraLive() { return !!(G && G.mode === 'kaisha'); }
 /* 業種が生まれているか（先進事業は実用化の月から） */
@@ -362,24 +399,33 @@ function ksTypeBorn(S, m) {
   if (!ksEraLive()) return false;
   return (m ?? G.m) >= ksEraBornM(S);
 }
-/* 業種が終わったか（衰える業種の、終わりの年から） */
+/* 業種が終わったか（衰える業種・後の技術に置き換えられた先進事業の、終わりの年から） */
 function ksTypeGone(S, m) {
-  if (!S || !S.fade || !ksEraLive()) return false;
-  return (m ?? G.m) >= ksEraFadeM(S.fade).m1;
+  if (!S || !ksEraLive()) return false;
+  const mm = m ?? G.m;
+  if (S.era && S.era.sup && mm >= ksEraFadeM(S.era.sup).m1) return true;
+  return !!(S.fades && S.fades.some(D => mm >= ksEraFadeM(D).m1));
 }
 /* 新しく始められるか */
 function ksTypeOpen(S, m) { return ksTypeBorn(S, m) && !ksTypeGone(S, m); }
-/* 業種を選ぶ一覧で除く業種（開始の画面・就任の時点のグループは、就任の時点（2027年1月）の姿） */
-/* o.adv：カスタムスタートの「先進事業でも始める」（開始の画面で、先進事業も選べる） */
+/* 業種を選ぶ一覧で除く業種（開始の画面・就任の時点のグループは、就任の時点（2027年1月）の姿）
+   o.adv：カスタムスタートの「先進事業でも始める」（開始の画面で、3000年ごろまでの先進事業をすべて選べる） */
 function ksEraSkip(ctx, skip, o = {}) {
   const out = new Set(skip || []);
   const start = ctx === 'st' || ctx === 'sg' || !ksEraLive();
-  for (const S of KS_ERA_LIST) if (start ? !o.adv : !ksTypeBorn(S)) out.add(S.name);
-  if (!start) for (const D of KS_ERA_FADE) if (G.m >= ksEraFadeM(D).m1) for (const nm of D.names) out.add(nm);
+  if (start) { if (!o.adv) for (const S of KS_ERA_LIST) out.add(S.name); return out; }
+  for (const S of KS_ERA_LIST) if (!ksTypeOpen(S)) out.add(S.name);
+  for (const S of KS_ERA_FADE_TYPES) if (ksTypeGone(S)) out.add(S.name);
   return out;
 }
-/* 需要の倍率（時代の流れ）：先進事業は立ち上がり（0.8 → 1.2）、衰える業種は減っていく */
-function ksEraAdvF(S, m) { const t = Math.max(0, (m - ksEraBornM(S)) / 12); return 0.8 + 0.4 * (1 - Math.exp(-t / 5)); }
+/* 需要の倍率（時代の流れ）。先進事業は、影響の大きさに応じて 0.8倍 → 最大2.6倍へ育ち、後の技術が出れば減っていく */
+function ksEraAdvF(S, m) {
+  const imp = (S.era && S.era.imp) || 1;
+  const t = Math.max(0, (m - ksEraBornM(S)) / 12);
+  const peak = typeof KS_ERA_PEAK !== 'undefined' ? KS_ERA_PEAK[imp] : 1.2, tau = typeof KS_ERA_TAU !== 'undefined' ? KS_ERA_TAU[imp] : 5;
+  const f = 0.8 + (peak - 0.8) * (1 - Math.exp(-t / tau));
+  return S.era && S.era.sup ? f * ksEraFadeF(S.era.sup, m) : f;
+}
 function ksEraFadeF(D, m) {
   const y = ksEraYear(m);
   if (y <= D.y0) return 1;
@@ -389,7 +435,7 @@ function ksEraFadeF(D, m) {
 function ksEraTypeF(S, m) {
   if (!S) return 1;
   if (S.era) return ksEraAdvF(S, m);
-  if (S.fade) return ksEraFadeF(S.fade, m);
+  if (S.fades) { let f = 1; for (const D of S.fades) f = Math.min(f, ksEraFadeF(D, m)); return f; }
   return 1;
 }
 function ksEraF(u) {
@@ -398,6 +444,17 @@ function ksEraF(u) {
 }
 /* 発電所（電気を売る施設）は、需要の代わりに設備の利用率が下がる（上がりはしない） */
 function ksEraGridF(u) { return Math.min(1, ksEraF(u)); }
+/* いま効いている衰えのまとめ（減っている最中 → これから → 終わったもの の順で一つ） */
+function ksEraFadeNow(S, m) {
+  if (!S.fades) return null;
+  let best = null, rank = 9;
+  for (const D of S.fades) {
+    const { m0, m1 } = ksEraFadeM(D);
+    const r = m >= m0 && m < m1 ? 0 : m < m0 ? 1 : 2;
+    if (r < rank || (r === rank && D.y0 < best.y0)) { best = D; rank = r; }
+  }
+  return best;
+}
 /* 業種の時代の様子 → { kind: 'adv'|'fade'|'', st, f, bornM, m0, m1, D } */
 function ksEraInfo(S, m) {
   if (!S) return { kind: '' };
@@ -406,63 +463,96 @@ function ksEraInfo(S, m) {
   if (S.era) {
     const bornM = ksEraBornM(S);
     const born = live && m >= bornM;
-    return { kind: 'adv', bornM, born, f: born ? ksEraAdvF(S, m) : null, st: born ? (m - bornM < 60 ? 'young' : 'grown') : 'future' };
+    const sup = S.era.sup;
+    let st = born ? (m - bornM < 60 ? 'young' : 'grown') : 'future';
+    if (born && sup) { const { m0, m1 } = ksEraFadeM(sup); if (m >= m1) st = 'gone'; else if (m >= m0) st = 'fading'; }
+    return { kind: 'adv', bornM, born, f: born ? ksEraAdvF(S, m) : null, st, D: sup || null, imp: S.era.imp || 1 };
   }
-  if (S.fade) {
-    const { m0, m1 } = ksEraFadeM(S.fade);
+  if (S.fades) {
+    const D = ksEraFadeNow(S, m);
+    const { m0, m1 } = ksEraFadeM(D);
     const st = !live || m < m0 ? 'pre' : m < m1 ? 'fading' : 'gone';
-    return { kind: 'fade', D: S.fade, m0, m1, st, f: live ? ksEraFadeF(S.fade, m) : 1 };
+    return { kind: 'fade', D, m0, m1, st, f: live ? ksEraTypeF(S, m) : 1 };
   }
   return { kind: '' };
 }
 
-/* ---------- 毎月（月末。ksExtMonth から）：実用化・衰えの知らせ ---------- */
+/* ---------- 毎月（月末。ksExtMonth から）：実用化・衰えの知らせ ----------
+   G.era：annM（ここまで実用化を知らせた月）・soonM（近づいた知らせ）・fadeM（衰えの知らせ）・warn・early・seen */
 function ksEraEnsure() {
   if (!ksEraLive() || G.isSub) return null;
-  if (G.era) { if (KS_ERA_EARLY !== (G.era.early || null)) ksEraSync(); return G.era; }
-  const E = G.era = { ann: {}, soon: {}, fade: {}, warn: {}, seen: G.m };
+  if (G.era) {
+    const E = G.era;
+    if (E.annM === undefined) { E.annM = G.m; E.soonM = G.m + 12; E.fadeM = G.m; delete E.ann; delete E.soon; delete E.fade; } // 前の版の記録から
+    if (KS_ERA_EARLY !== (E.early || null)) ksEraSync();
+    return E;
+  }
   // 途中から（前の版のセーブなど）：もう過ぎたことは知らせない
-  for (const S of KS_ERA_LIST) { const bm = ksEraBornM(S); if (bm <= G.m) E.ann[S.name] = bm; if (bm - 12 <= G.m) E.soon[S.name] = 1; }
-  for (const D of KS_ERA_FADE) { const { m0, m1 } = ksEraFadeM(D); E.fade[D.id] = { s: m0 <= G.m ? m0 : null, g: m1 <= G.m ? m1 : null }; }
+  const E = G.era = { annM: G.m, soonM: G.m + 12, fadeM: G.m, warn: {}, seen: G.m };
   ksEraSync();
   return E;
 }
+/* 知らせの見出しにする技術の名前 */
+function ksEraTechOf(S) { return S.era && S.era.tech ? KS_ERA_TECHS[S.era.tech] : null; }
 function ksEraMonth() {
   if (!ksEraLive() || G.hist || G.isSub) return;
   const E = ksEraEnsure();
   if (!E) return;
   const nx = G.m + 1; // 来月の姿
-  const fresh = [];
+  // 実用化：技術ごとにまとめて知らせる（本業の事業が生まれた技術と、研究が始まった技術だけ）
+  const groups = new Map();
   for (const S of KS_ERA_LIST) {
     const bm = ksEraBornM(S);
-    if (bm <= nx && !E.ann[S.name]) { E.ann[S.name] = bm; fresh.push(S); }
-    else if (S.era.big && bm - 12 <= nx && !E.soon[S.name]) {
-      E.soon[S.name] = 1;
-      ksNews(`時代の流れ：「${S.name}」の実用化が近づいています。1年ほどで、新しく始められるようになる見込みです`, 'info');
-    }
+    if (bm > nx) break;
+    if (bm <= E.annM) continue;
+    const k = S.era.tech || S.name;
+    groups.set(k, (groups.get(k) || []).concat(S));
   }
-  for (const S of fresh) ksNews(`時代の流れ：新しい事業「${S.name}」が実用化され、新しく始められるようになりました（${KS_ERA_FIELDS[S.era.f].n}）。生まれたばかりの市場は小さく、これから大きく育ちます`, S.era.big ? 'good' : 'info');
+  for (const [k, list] of groups) {
+    const t = KS_ERA_TECHS[k];
+    if (!t) { for (const S of list) ksNews(`時代の流れ：新しい事業「${S.name}」が実用化され、新しく始められるようになりました（${KS_ERA_FIELDS[S.era.f].n}）`, S.era.big ? 'good' : 'info'); continue; }
+    const op = list.find(S => S.era.form === 'op');
+    const names = list.map(S => `「${S.name}」`);
+    const more = names.length > 3 ? `ほか${names.length - 3}件` : '';
+    if (op) ksNews(`時代の流れ：新しい技術「${t.n}」が実用化されました（${KS_ERA_FIELDS[t.f].n}・${KS_ERA_IMP_TXT[t.imp]}）。${names.slice(0, 3).join('')}${more}が、新しく始められます。生まれたばかりの市場は小さく、これから大きく育ちます`, t.imp >= 3 ? 'good' : 'info');
+    else if (list.some(S => S.era.form === 'rd') && t.imp >= 3) ksNews(`時代の流れ：「${t.n}」の研究開発が本格的に始まりました。実用化は${t.y}年ごろの見込みです（研究開発の受託は、もう始められます）`, 'info');
+  }
+  E.annM = Math.max(E.annM, nx);
+  // 大きな転換の、1年前の知らせ
+  for (const t of Object.values(KS_ERA_TECHS)) {
+    if (t.imp < 3 || !t.opType) continue;
+    const bm = ksEraBornM(t.opType);
+    if (bm - 12 > E.soonM && bm - 12 <= nx) ksNews(`時代の流れ：「${t.n}」の実用化が近づいています。1年ほどで「${t.opType.name}」などが始められるようになる見込みです`, 'info');
+  }
+  E.soonM = Math.max(E.soonM, nx);
+  // 衰え：自分の事業にかかわるもの・大きな転換・もとからの衰える業種を知らせる
   const mine = new Map();
-  for (const u of ksActiveUnits()) { const S = KS_TYPES[u.type]; if (S && S.fade) mine.set(S.fade.id, (mine.get(S.fade.id) || []).concat(u)); }
-  for (const D of KS_ERA_FADE) {
+  for (const u of ksActiveUnits()) {
+    const S = KS_TYPES[u.type];
+    if (!S) continue;
+    for (const D of S.fades || []) mine.set(D.id, (mine.get(D.id) || []).concat(u));
+    if (S.era && S.era.sup) mine.set(S.era.sup.id, (mine.get(S.era.sup.id) || []).concat(u));
+  }
+  const all = KS_ERA_FADE.concat(Object.values(KS_ERA_TECHS).filter(t => t.sup).map(t => t.sup));
+  for (const D of all) {
     const { m0, m1 } = ksEraFadeM(D);
-    const R = E.fade[D.id] || (E.fade[D.id] = { s: null, g: null });
     const us = mine.get(D.id) || [];
-    if (R.s === null && m0 <= nx) {
-      R.s = m0;
-      ksNews(`時代の流れ：${D.n}の需要が減り始めました。${D.why}。${D.y1}年ごろには、新しく始める会社がなくなる見込みです${us.length ? `（あなたの${us.map(u => ksUName(u)).join('・')}も、この流れの中にあります）` : ''}`, us.length ? 'bad' : 'info');
-    }
-    if (R.g === null && m1 <= nx) {
-      R.g = m1;
-      ksNews(`時代の流れ：${D.n}は、新しく始める会社がなくなりました。続けている会社の需要も、細り続けます${us.length ? `。あなたの${us.map(u => ksUName(u)).join('・')}は、撤退か新しい事業への切り替えを考える時期です` : ''}`, us.length ? 'bad' : 'info');
-    }
-    // 自分の事業：需要が8割・6割・4割5分を切ったとき
-    for (const u of us) {
-      const f = ksEraFadeF(D, nx);
-      for (const th of [0.8, 0.6, 0.45]) {
-        const k = `${u.id}|${th}`;
-        if (f < th && !E.warn[k]) { E.warn[k] = G.m; ksNews(`時代の流れ：${ksUName(u)}の需要は、時代の流れで以前の${Math.round(f * 100)}%ほどまで減っています（${D.n}）。新しい事業を育てるか、規模を見直しましょう`, 'bad'); }
-      }
+    const loud = us.length || !D.tech || D.imp >= 4;
+    const mineTxt = us.length ? `（あなたの${us.map(u => ksUName(u)).join('・')}も、この流れの中にあります）` : '';
+    if (m0 > E.fadeM && m0 <= nx && loud) ksNews(`時代の流れ：${D.n}の需要が減り始めました。${D.why}。${D.y1}年ごろには、新しく始める会社がなくなる見込みです${mineTxt}`, us.length ? 'bad' : 'info');
+    if (m1 > E.fadeM && m1 <= nx && (us.length || !D.tech)) ksNews(`時代の流れ：${D.n}は、新しく始める会社がなくなりました。続けている会社の需要も、細り続けます${us.length ? `。あなたの${us.map(u => ksUName(u)).join('・')}は、撤退か新しい事業への切り替えを考える時期です` : ''}`, us.length ? 'bad' : 'info');
+  }
+  E.fadeM = Math.max(E.fadeM, nx);
+  // 自分の事業：時代の流れで需要が8割・6割・4割5分を切ったとき
+  for (const u of ksActiveUnits()) {
+    const S = KS_TYPES[u.type];
+    if (!S || !(S.fades || (S.era && S.era.sup))) continue;
+    const base = S.era ? ksEraAdvF(Object.assign({}, S, { era: Object.assign({}, S.era, { sup: null }) }), nx) : 1;
+    const f = ksEraTypeF(S, nx) / base;
+    const D = S.era ? S.era.sup : ksEraFadeNow(S, nx);
+    for (const th of [0.8, 0.6, 0.45]) {
+      const k = `${u.id}|${th}`;
+      if (f < th && !E.warn[k]) { E.warn[k] = G.m; ksNews(`時代の流れ：${ksUName(u)}の需要は、時代の流れで以前の${Math.round(f * 100)}%ほどまで減っています（${D ? D.n : '時代の流れ'}）。新しい事業を育てるか、規模を見直しましょう`, 'bad'); }
     }
   }
 }
@@ -475,7 +565,7 @@ function ksEraPioneer(names) {
   const E = ksEraEnsure();
   E.early = E.early || {};
   const m = KS_START_M - 48;
-  for (const S of list) { E.early[S.name] = m; E.ann[S.name] = m; E.soon[S.name] = 1; }
+  for (const S of list) E.early[S.name] = m;
   ksEraSync();
   for (const S of list) ksNews(`時代を先取り：あなたの会社は、先進事業「${S.name}」を世の中に先がけて手がけてきました（ふつうなら実用化は${S.era.y}年ごろ）。市場はまだ育つ途中で、これから大きくなります`, 'good');
   return list;
@@ -486,7 +576,11 @@ function ksEraCounts() {
   const born = live ? KS_ERA_LIST.filter(S => ksTypeBorn(S)).length : 0;
   const fading = live ? KS_ERA_FADE.filter(D => { const { m0, m1 } = ksEraFadeM(D); return G.m >= m0 && G.m < m1; }) : [];
   const gone = live ? KS_ERA_FADE.filter(D => G.m >= ksEraFadeM(D).m1) : [];
-  return { all: KS_ERA_LIST.length, born, fading: fading.length, gone: gone.length, fadeTypes: sum(fading, D => D.names.length), goneTypes: sum(gone, D => D.names.length) };
+  const goneTypes = live ? KS_ERA_FADE_TYPES.filter(S => ksTypeGone(S)).length : 0;
+  const fadeTypes = live ? KS_ERA_FADE_TYPES.filter(S => !ksTypeGone(S) && S.fades.some(D => G.m >= ksEraFadeM(D).m0)).length : 0;
+  const techs = Object.values(KS_ERA_TECHS);
+  return { all: KS_ERA_LIST.length, born, fading: fading.length, gone: gone.length, fadeTypes, goneTypes,
+    techs: techs.length, techBorn: live ? techs.filter(t => t.opType && ksTypeBorn(t.opType)).length : 0 };
 }
 /* いま新しく始められる業種の数 */
 function ksEraOpenCount() { const c = ksEraCounts(); return KS_TYPE_LIST.length - KS_ERA_LIST.length + c.born - c.goneTypes; }
@@ -501,6 +595,7 @@ function ksEraCheck() {
     if (S.eq.some((e, i) => S.eq.findIndex(x => x.k === e.k) !== i)) out.push(`設備の種類が重なる ${S.name}`);
     if (!KS_ENGINE[S.eng]) out.push(`型がない ${S.name}`);
     if (!(S.era.y >= START_YEAR + 1)) out.push(`実用化の年が早すぎる ${S.name}`);
+    if (!KS_ERA_FIELDS[S.era.f]) out.push(`分野がない ${S.name}`);
     for (const e of S.eq.concat(S.aux)) if (!KS_EQ[e.k]) out.push(`設備がない ${S.name} ${e.k}`);
   }
   return out;
