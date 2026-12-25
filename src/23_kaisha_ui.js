@@ -1295,12 +1295,13 @@ function ksStartCoHtml(k, o = {}) {
     + (pickAll.length > 8 ? `<button type="button" class="chip" data-act="kStMorePicks" aria-expanded="${!!k.morePicks}">${k.morePicks ? 'たたむ' : `ほかのおすすめ（${pickAll.length - 8}）`}</button>` : '');
   const conds = Object.entries(KS_COND).map(([c, C]) => `<button type="button" data-act="kStCond" data-v="${c}" aria-pressed="${k.cond === c}">${C.n}</button>`).join('');
   // 先進事業のおすすめ（先取りを入れたときだけ）：大きな転換の事業から
-  const advAll = o.adv ? KS_ERA_LIST.filter(S => S.era.big).concat(KS_ERA_LIST.filter(S => !S.era.big)).slice(0, 24) : [];
+  // 各技術の本業を、転換の大きい順・年の早い順に（3000年ごろまで）
+  const advAll = o.adv ? Object.values(KS_ERA_TECHS).filter(t => t.opType && t.imp >= 3).sort((a, b) => b.imp - a.imp || a.y - b.y).map(t => t.opType).slice(0, 40) : [];
   const advPicks = !o.adv ? '' : advAll.slice(0, k.moreAdv ? advAll.length : 6).map(S => `<button type="button" class="chip${k.units.some(x => x.type === S.name) ? ' on' : ''}" data-act="kStPick" data-v="${esc(S.name)}">${esc(S.icon)} ${esc(S.name)}<span class="small muted">（${S.era.y}年ごろ）</span></button>`).join('')
     + `<button type="button" class="chip" data-act="kStMoreAdv" aria-expanded="${!!k.moreAdv}">${k.moreAdv ? 'たたむ' : `ほかの先進事業（${advAll.length - 6}）`}</button>`;
   return `<div class="field"><span>事業（${fmtNum(o.adv ? KS_TYPE_LIST.length : KS_TYPE_LIST.filter(S => !S.era).length, 0)}の業種から。いくつでも組み合わせられます${o.adv ? '。先進事業も選べます' : ''}）</span><ul class="sunits">${chosen}</ul></div>
     <div class="field"><span>おすすめ</span><div class="chips">${picks}</div></div>
-    ${o.adv ? `<div class="field"><span>先進事業（時代を先取りして始める。かっこは、ふつうに実用化される年）</span><div class="chips">${advPicks}</div></div>` : ''}
+    ${o.adv ? `<div class="field"><span>先進事業（時代を先取りして始める。かっこは、ふつうに実用化される年。3000年ごろまでの${fmtNum(KS_ERA_LIST.length, 0)}種類すべてを、下の「業種を選ぶ」から選べます）</span><div class="chips">${advPicks}</div></div>` : ''}
     <div class="field"><span>業種を選ぶ（産業 → 分類 → 業種とたどるか、言葉で探す。名前を押すと、くわしい説明が出ます）</span>${ksTbHtml('st', { id: 'kstQ' })}</div>
     <div class="field"><span>${esc(o.condN || '引き継ぐ会社の状態')}</span><div class="seg" role="radiogroup">${conds}</div><span class="small muted">${esc(o.condDesc ? o.condDesc(k.cond) : KS_COND[k.cond].desc)}</span></div>`;
 }

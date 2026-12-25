@@ -1821,10 +1821,16 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
 .ke-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ke-acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex: none; }
 .ke-nm { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.ke-grow { display: grid; grid-template-columns: auto 160px 3em; justify-content: start; gap: 8px; align-items: center; font-size: 11px; color: var(--ink-3); }
+.ke-grow { display: grid; grid-template-columns: auto 160px auto; justify-content: start; gap: 8px; align-items: center; font-size: 11px; color: var(--ink-3); }
 .ke-grow i { display: block; height: 6px; border-radius: 3px; background: var(--sheet-3); overflow: hidden; }
 .ke-grow i b { display: block; height: 100%; background: var(--vault); border-radius: 3px; }
-.ke-grow em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.ke-grow em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.ke-rep { color: var(--ink-2); }
+.ke-biz { display: grid; gap: 0; margin-top: 8px; border-top: 1px solid var(--rule); }
+.ke-biz li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--rule); font-size: 13px; }
+.ke-biz .ke-fm { font-size: 11px; color: var(--ink-3); }
+.ke-biz .ke-bn { min-width: 0; }
+.ke-biz .ke-ba { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
 .ke-soon { display: grid; gap: 6px; }
 .ke-soon li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; }
 .ke-soon .ke-y { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
@@ -1835,6 +1841,8 @@ tr.trow:hover .trend-b, .trend-b:focus-visible { opacity: 1; color: var(--vault)
   .ke-item { flex-wrap: wrap; }
   .ke-acts { flex-direction: row; width: 100%; justify-content: flex-end; }
   .ke-soon li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ke-biz li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ke-biz .ke-ba { justify-content: flex-start; }
   .kb-auto.on { margin-left: 0; padding-left: 8px; }
 }
 

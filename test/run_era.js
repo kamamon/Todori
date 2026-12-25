@@ -29,7 +29,9 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
   const e = E.ksEraCheck();
   if (e.length) ng('データの不備：' + e.slice(0, 4).join(' / '));
   const L = E.KS_ERA_LIST;
-  if (L.length < 100) ng(`先進事業が100に足りない（${L.length}）`);
+  if (L.length < 2320) ng(`先進事業が2,320（116の20倍）に足りない（${L.length}）`);
+  if (L.some(S => !S.era.tech)) ng('技術に結びついていない先進事業がある');
+  if (!(Math.max(...Object.values(E.KS_ERA_TECHS).map(t => t.y)) >= 2950)) ng('3000年ごろまでの技術がない');
   const fields = {};
   for (const S of L) fields[S.era.f] = (fields[S.era.f] || 0) + 1;
   for (const [f, n] of Object.entries(fields)) if (n < 8) ng(`分野 ${f} の先進事業が少ない（${n}）`);
@@ -72,15 +74,20 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
   E.ksEraEnsure();
   const L = E.KS_ERA_LIST;
   // 月だけを進めて、知らせを確かめる（事業は動かさない）
-  const S0 = L[0], bm = E.ksEraBornM(S0);
+  const S0 = L.find(S => S.era.form === 'op'), bm = E.ksEraBornM(S0), T0 = E.KS_ERA_TECHS[S0.era.tech];
   if (E.ksTypeOpen(S0)) ng('実用化の前に始められる');
-  while (G.m < bm) { E.ksEraMonth(); G.m++; }
+  const seenNews = [];
+  while (G.m < bm) { E.ksEraMonth(); seenNews.push(...G.news.filter(n => n.m === G.m)); G.m++; }
   if (!E.ksTypeOpen(S0)) ng('実用化の月なのに始められない');
-  if (!G.news.some(n => n.t.includes(S0.name) && n.t.includes('実用化'))) ng('実用化の知らせが出ない');
+  if (!G.news.some(n => n.t.includes(S0.name) && n.t.includes(T0.n) && n.t.includes('実用化'))) ng('実用化の知らせが出ない');
   if (E.ksEraSkip('nu', null).has(S0.name)) ng('実用化されたのに、新しい事業の一覧に出ない');
-  // 市場の育ち：0.8倍から、10年で1.1倍を超える。1.2倍を超えない
-  const f0 = E.ksEraAdvF(S0, bm), f10 = E.ksEraAdvF(S0, bm + 120), f40 = E.ksEraAdvF(S0, bm + 480);
-  if (Math.abs(f0 - 0.8) > 1e-9 || !(f10 > 1.1) || !(f40 <= 1.2)) ng(`市場の育ちがおかしい ${f0} ${f10} ${f40}`);
+  // 市場の育ち：0.8倍から、技術の大きさで決まる行き着く先（1.2〜2.6倍）へ。10年で半分を超え、行き着く先を超えない
+  for (const S of [S0, E.KS_TYPES['核融合発電所の運営（商用炉）']]) {
+    const b = E.ksEraBornM(S), pk = E.KS_ERA_PEAK[S.era.imp];
+    const f0 = E.ksEraAdvF(S, b), f10 = E.ksEraAdvF(S, b + 120), f40 = E.ksEraAdvF(S, b + 480);
+    if (Math.abs(f0 - 0.8) > 1e-9 || !(f10 > 0.8 + (pk - 0.8) * 0.5) || !(f40 <= pk + 1e-9) || (S.era.sup && 0)) ng(`市場の育ちがおかしい ${S.name} ${f0} ${f10} ${f40}`);
+  }
+  if (E.KS_TYPES['核融合発電所の運営（商用炉）'].era.imp !== 4) ng('核融合が文明を変える転換になっていない');
   // 衰える業種：減り始めの前は1、途中で下がり、終わりの年に fl、そのあとも fl の6割を下回らない
   for (const D of E.KS_ERA_FADE) {
     const { m0, m1 } = E.ksEraFadeM(D);
@@ -89,12 +96,16 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
   }
   // 2045年まで月を進める：知らせ・数・終わった業種は始められない
   const end = E.ksEraMOfYear(2046);
-  while (G.m < end) { E.ksEraMonth(); G.m++; }
+  while (G.m < end) { E.ksEraMonth(); seenNews.push(...G.news.filter(n => n.m === G.m)); G.m++; }
   const C = E.ksEraCounts();
   const expBorn = L.filter(S => E.ksEraBornM(S) <= G.m).length;
   if (C.born !== expBorn) ng(`実用化の数が合わない ${C.born} ${expBorn}`);
-  const announced = Object.keys(G.era.ann).length;
-  if (announced < expBorn) ng(`実用化の記録が足りない ${announced} ${expBorn}`);
+  if (!(G.era.annM >= G.m)) ng(`実用化の記録が足りない ${G.era.annM} ${G.m}`);
+  const techBorn = Object.values(E.KS_ERA_TECHS).filter(t => E.ksEraBornM(t.opType) <= G.m && E.ksEraBornM(t.opType) > 11);
+  const miss = techBorn.filter(t => !seenNews.some(n => n.t.includes(`「${t.n}」`)));
+  if (miss.length) ng(`実用化の知らせが出ない技術 ${miss.slice(0, 3).map(t => t.n).join('、')}（${miss.length}）`);
+  console.log(`知らせ（〜2046年）：時代の流れ ${seenNews.length}件`);
+  if (seenNews.length > 400) ng(`時代の流れの知らせが多すぎる（${seenNews.length}）`);
   const hanko = E.KS_TYPES['印章店（はんこ屋）'];
   if (E.ksTypeOpen(hanko)) ng('終わった業種（はんこ）が始められる');
   if (!E.ksEraSkip('nu', null).has('印章店（はんこ屋）')) ng('終わった業種が新しい事業の一覧に出る');
@@ -160,7 +171,9 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
     if (Object.values(cur.kpi || {}).some(v => typeof v === 'number' && Number.isNaN(v))) return { err: '数字が壊れている（NaN）' };
     return { sales, f0 };
   };
-  const L = E.KS_ERA_LIST.filter((S, i) => all || i % 4 === 0);
+  // 受け継ぐ業種と型が同じ事業は、同じ動き方をする：組み合わせごとに一つ（all のときはすべて）
+  const seen = new Set();
+  const L = E.KS_ERA_LIST.filter(S => { const k = S.era.base + '|' + S.eng; if (!all && seen.has(k)) return false; seen.add(k); return true; });
   let ok = 0, wait = 0;
   const t0 = Date.now();
   for (const S of L) {
@@ -198,7 +211,8 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
   if (!E.ksTypeOpen(E.KS_TYPES[T])) ng('先取りしたのに、新しく始められない');
   if (E.ksTypeOpen(E.KS_TYPES[T2])) ng('先取りしていない先進事業まで、始められる');
   const f0 = E.ksEraF(u);
-  if (!(f0 > 1 && f0 < 1.06)) ng(`先取りして始めたときの市場の倍率がおかしい（${f0}）`);
+  { const S = E.KS_TYPES[T], pk = E.KS_ERA_PEAK[S.era.imp], ex = 0.8 + (pk - 0.8) * (1 - Math.exp(-4 / E.KS_ERA_TAU[S.era.imp]));
+    if (!(f0 > 1 && Math.abs(f0 - ex) < 0.03)) ng(`先取りして始めたときの市場の倍率がおかしい（${f0}・見込み ${ex}）`); }
   if (!G.news.some(n => /時代を先取り/.test(n.t) && n.t.includes(T))) ng('先取りの知らせがない');
   for (let i = 0; i < 36 && !G.over; i++) step();
   { const e = E.ksCheck(); if (e.length) ng('先取り：整合性 ' + e.slice(0, 2).join(' / ')); }
@@ -225,6 +239,53 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
     for (let i = 0; i < 6; i++) step();
     const e = E.ksCheck(); if (e.length) ng('持株会社の先取り：整合性 ' + e.slice(0, 2).join(' / '));
   }
+}
+
+/* 7. 置き換え：核融合が広がると原子力発電が衰え、さらに後の技術が核融合を置き換える */
+{
+  const G = start('食品スーパー', 61);
+  const N = E.KS_TYPES['原子力発電事業（加圧水型・1基）'];
+  const Fu = E.KS_TYPES['核融合発電所の運営（商用炉）'];
+  const fu = E.KS_ERA_TECHS.fusion;
+  if (!fu || fu.opType !== Fu) ng('核融合の技術と本業が結びついていない');
+  if (!N.fades || !N.fades.some(D => D.tech === 'fusion')) ng('原子力発電が核融合に置き換えられない');
+  const at = y => { G.m = E.ksEraMOfYear(y); return E.ksEraTypeF(N, G.m); };
+  const n30 = at(2030), n60 = at(2060), n80 = at(2080);
+  const gone80 = E.ksTypeGone(N);
+  G.m = E.ksEraMOfYear(2080);
+  const fu80 = E.ksEraAdvF(Fu, G.m);
+  console.log(`置き換え：原子力発電の需要 2030年 ${n30.toFixed(2)}・2060年 ${n60.toFixed(2)}・2080年 ${n80.toFixed(2)}（新しく始められない：${gone80}）／核融合発電の市場 2080年 ${fu80.toFixed(2)}`);
+  if (!(n30 === 1 && n60 < 0.7 && n80 < 0.2 && gone80)) ng('原子力発電が置き換わらない');
+  if (!(fu80 > 2)) ng('核融合発電の市場が原子力発電に代わる大きさに育たない');
+  if (!E.ksEraSkip('nu', null).has(N.name)) ng('置き換わった原子力発電が、新しい事業の一覧に出る');
+  // 前の技術（小型モジュール炉）も、核融合に置き換えられる
+  const smr = E.KS_ERA_TECHS.smr;
+  if (!smr.sup || smr.sup.tech !== 'fusion') ng('小型モジュール炉が核融合に置き換えられない');
+  G.m = E.ksEraMOfYear(2090);
+  if (!E.ksTypeGone(smr.opType)) ng('置き換わった小型モジュール炉が、新しく始められる');
+  if (E.ksEraInfo(smr.opType).st !== 'gone') ng('置き換わった先進事業の様子がおかしい');
+  // 核融合も、後の技術に置き換えられる
+  if (!fu.sup) ng('核融合を置き換える後の技術がない');
+  else {
+    G.m = E.ksEraMOfYear(fu.sup.y0 - 1);
+    const a = E.ksEraAdvF(Fu, G.m);
+    G.m = E.ksEraMOfYear(fu.sup.y1 + 1);
+    const b = E.ksEraAdvF(Fu, G.m);
+    console.log(`核融合 → ${E.KS_ERA_TECHS[fu.sup.tech].n}（${fu.sup.y0}〜${fu.sup.y1}年）：核融合発電の市場 ${a.toFixed(2)} → ${b.toFixed(2)}`);
+    if (!(b < a * 0.6)) ng('核融合が後の技術に置き換わらない');
+  }
+  // どの置き換えも、置き換える技術の実用化より後に始まる
+  for (const D of E.KS_ERA_FADE) if (D.tech && !(D.y0 > E.KS_ERA_TECHS[D.tech].y)) ng(`置き換えが技術より先に始まる ${D.id}`);
+  for (const t of Object.values(E.KS_ERA_TECHS)) if (t.sup && !(t.sup.y0 > E.KS_ERA_TECHS[t.sup.tech].y && E.KS_ERA_TECHS[t.sup.tech].y > t.y)) ng(`前の技術の置き換えの年がおかしい ${t.id}`);
+  // 3000年まで月を進めても、壊れない（数と知らせ）
+  G.m = E.KS_START_M; G.era = null; E.ksEraEnsure(); G.news = [];
+  const t0 = Date.now();
+  const end = E.ksEraMOfYear(3000);
+  for (; G.m < end; G.m++) E.ksEraMonth();
+  const C = E.ksEraCounts();
+  console.log(`3000年：実用化 ${C.born}／${C.all}（技術 ${C.techBorn}／${C.techs}）・衰退期 ${C.fadeTypes}・終わった ${C.goneTypes}・知らせ ${G.news.length}件・${((Date.now() - t0) / 1000).toFixed(1)}秒`);
+  if (C.born !== C.all || C.techBorn !== C.techs) ng('3000年までに、すべての技術が実用化されない');
+  if (E.ksEraOpenCount() < 1000) ng('3000年に始められる業種が少なすぎる');
 }
 
 console.log(bad ? `NG ${bad}件` : 'OK');
