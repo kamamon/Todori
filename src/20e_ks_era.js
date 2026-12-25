@@ -320,7 +320,7 @@ function ksEraBuild() {
       KS_ERA_LIST.push(S);
     }
   }
-  KS_ERA_LIST.sort((a, b) => ksEraBornM(a) - ksEraBornM(b));
+  KS_ERA_LIST.sort((a, b) => ksEraBaseM(a) - ksEraBaseM(b));
   for (const D of KS_ERA_FADE) {
     KS_ERA_FADE_BY[D.id] = D;
     for (const nm of D.names) { const S = KS_TYPES[nm]; if (!S) KS_ERA_ERR.push(`衰える業種がない ${nm}`); else S.fade = D; }
@@ -333,7 +333,25 @@ function ksEraYear(m) { return START_YEAR + (START_MONTH - 1 + m) / 12; }
 /* 年 y の1月の月の番号 */
 function ksEraMOfYear(y) { return (y - START_YEAR) * 12 - (START_MONTH - 1); }
 /* 先進事業が実用化される月（その年の何月かは名前から決まる） */
-function ksEraBornM(S) { return S.era ? Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)) : -Infinity; }
+/* 年表どおりの実用化の月（先取りを除く） */
+function ksEraBaseM(S) { return S.era ? Math.max(KS_START_M + 1, ksEraMOfYear(S.era.y) + Math.floor(ksEraHash('era|' + S.name) * 12)) : -Infinity; }
+/* 先取り（カスタムスタートで、まだ実用化されていない先進事業から始めた）：業種 → 手がけ始めた月。
+   自分の会社は G.era.early、グループの会社（G.isSub）は親会社の写し（KS_ERA_EARLY。ksEraSync で合わせる） */
+let KS_ERA_EARLY = null;
+function ksEraEarlyMap() {
+  if (!G || G.mode !== 'kaisha') return null;
+  if (!G.isSub) return (G.era && G.era.early) || null;
+  return G.eraEarly || KS_ERA_EARLY;
+}
+function ksEraEarly(S) { const ea = ksEraEarlyMap(); return !!(ea && S && S.era && ea[S.name] !== undefined); }
+function ksEraSync() { if (G && G.mode === 'kaisha' && !G.isSub) KS_ERA_EARLY = (G.era && G.era.early) || null; }
+/* 実用化の月（先取りした業種は、手がけ始めた月） */
+function ksEraBornM(S) {
+  if (!S.era) return -Infinity;
+  const base = ksEraBaseM(S);
+  const ea = ksEraEarlyMap();
+  return ea && ea[S.name] !== undefined ? Math.min(base, ea[S.name]) : base;
+}
 /* 衰える業種の、減り始める月・新しく始められなくなる月 */
 function ksEraFadeM(D) { return { m0: ksEraMOfYear(D.y0), m1: ksEraMOfYear(D.y1) }; }
 /* いまの暦が流れているか（会社経営モードの、自分の会社・グループの会社） */
@@ -352,10 +370,11 @@ function ksTypeGone(S, m) {
 /* 新しく始められるか */
 function ksTypeOpen(S, m) { return ksTypeBorn(S, m) && !ksTypeGone(S, m); }
 /* 業種を選ぶ一覧で除く業種（開始の画面・就任の時点のグループは、就任の時点（2027年1月）の姿） */
-function ksEraSkip(ctx, skip) {
+/* o.adv：カスタムスタートの「先進事業でも始める」（開始の画面で、先進事業も選べる） */
+function ksEraSkip(ctx, skip, o = {}) {
   const out = new Set(skip || []);
   const start = ctx === 'st' || ctx === 'sg' || !ksEraLive();
-  for (const S of KS_ERA_LIST) if (start || !ksTypeBorn(S)) out.add(S.name);
+  for (const S of KS_ERA_LIST) if (start ? !o.adv : !ksTypeBorn(S)) out.add(S.name);
   if (!start) for (const D of KS_ERA_FADE) if (G.m >= ksEraFadeM(D).m1) for (const nm of D.names) out.add(nm);
   return out;
 }
@@ -374,7 +393,7 @@ function ksEraTypeF(S, m) {
   return 1;
 }
 function ksEraF(u) {
-  if (!ksEraLive() || G.calibRun || !u) return 1;
+  if (!ksEraLive() || G.calibRun || G.hist || !u) return 1; // これまでの4年（就任の前）とキャリブレーションは、時代の流れを掛けない
   return ksEraTypeF(KS_TYPES[u.type], G.m);
 }
 /* 発電所（電気を売る施設）は、需要の代わりに設備の利用率が下がる（上がりはしない） */
@@ -400,11 +419,12 @@ function ksEraInfo(S, m) {
 /* ---------- 毎月（月末。ksExtMonth から）：実用化・衰えの知らせ ---------- */
 function ksEraEnsure() {
   if (!ksEraLive() || G.isSub) return null;
-  if (G.era) return G.era;
+  if (G.era) { if (KS_ERA_EARLY !== (G.era.early || null)) ksEraSync(); return G.era; }
   const E = G.era = { ann: {}, soon: {}, fade: {}, warn: {}, seen: G.m };
   // 途中から（前の版のセーブなど）：もう過ぎたことは知らせない
   for (const S of KS_ERA_LIST) { const bm = ksEraBornM(S); if (bm <= G.m) E.ann[S.name] = bm; if (bm - 12 <= G.m) E.soon[S.name] = 1; }
   for (const D of KS_ERA_FADE) { const { m0, m1 } = ksEraFadeM(D); E.fade[D.id] = { s: m0 <= G.m ? m0 : null, g: m1 <= G.m ? m1 : null }; }
+  ksEraSync();
   return E;
 }
 function ksEraMonth() {
@@ -445,6 +465,20 @@ function ksEraMonth() {
       }
     }
   }
+}
+/* 時代を先取りして始める（カスタムスタート。就任の直後に、親会社で呼ぶ）：まだ実用化されていない先進事業を、
+   あなたの会社が世の中に先がけて4年前から手がけてきた形にする。その業種は世の中でも始められるようになる → 先取りした業種の一覧 */
+function ksEraPioneer(names) {
+  if (!ksEraLive() || G.isSub) return [];
+  const list = [...new Set(names || [])].map(n => KS_TYPES[n]).filter(S => S && S.era && ksEraBaseM(S) > G.m);
+  if (!list.length) return [];
+  const E = ksEraEnsure();
+  E.early = E.early || {};
+  const m = KS_START_M - 48;
+  for (const S of list) { E.early[S.name] = m; E.ann[S.name] = m; E.soon[S.name] = 1; }
+  ksEraSync();
+  for (const S of list) ksNews(`時代を先取り：あなたの会社は、先進事業「${S.name}」を世の中に先がけて手がけてきました（ふつうなら実用化は${S.era.y}年ごろ）。市場はまだ育つ途中で、これから大きくなります`, 'good');
+  return list;
 }
 /* 先進事業・衰える業種の数（いまの年まで） */
 function ksEraCounts() {

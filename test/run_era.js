@@ -5,6 +5,7 @@
 //   ・実用化の月になると選べるようになり、知らせが出る。生まれたばかりの市場は小さく（0.8倍）、10年ほどで育つ
 //   ・衰える業種は、減り始めの年から需要が減り、終わりの年には新しく始められなくなる。発電所は利用率が下がる
 //   ・先進事業をそれぞれ始めて動かしても、帳簿の整合性が崩れず、売上が立つ（all：全部。ふだんは4つに1つ）
+//   ・カスタムスタートで先取り：開始の画面で選べる・始めたときの市場は約1.02倍で育つ・別の会社には残らない・持株会社の子会社でも効く
 const { loadKaisha } = require('./load_kaisha');
 const E = loadKaisha();
 const api = E.__api;
@@ -175,6 +176,55 @@ const start = (type, seed = 5, sc = 1) => { E.ksNewGameCustom({ units: [{ type, 
     } catch (err) { ng(`${S.name}：エラー ${err.message}`); }
   }
   console.log(`先進事業を${L.length}業種始めて24か月：${ok}業種が動いた（うち${wait}業種は、人の採用や広告を決めるまで売上が立たない型）・${((Date.now() - t0) / 1000).toFixed(1)}秒`);
+}
+
+/* 6. カスタムスタートで時代を先取り：まだ実用化されていない先進事業から始める（ksEraPioneer は開始の画面の「始める」から呼ばれる） */
+{
+  const T = '核融合発電所の運営（商用炉）', T2 = '誤り耐性量子コンピューターの計算サービス（実用の大規模機）';
+  // 開始の画面：先取りを入れたときだけ、先進事業も選べる
+  if (!E.ksEraSkip('st', null).has(T)) ng('先取りなしの開始の画面で、先進事業が出る');
+  if (E.ksEraSkip('st', null, { adv: true }).has(T)) ng('先取りを入れた開始の画面で、先進事業が出ない');
+  if (E.ksEraSkip('st', null, { adv: true }).has('印章店（はんこ屋）')) ng('先取りの開始の画面で、衰える業種が選べない（就任の時点の姿のはず）');
+  const G = start(T, 51, 1);
+  const u = E.ksActiveUnits()[0];
+  // これまでの4年（就任の前）は、時代の流れを掛けない
+  const hist = G.months.filter(x => x.m < E.KS_START_M);
+  if (!hist.length) ng('就任の前の月がない');
+  const before = E.ksEraF(u);
+  if (Math.abs(before - 0.8) > 1e-9) ng(`先取りの前の市場の倍率が0.8でない（${before}）`);
+  const list = E.ksEraPioneer([T]);
+  if (list.length !== 1) ng('先取りできない');
+  if (!E.ksEraEarly(E.KS_TYPES[T])) ng('先取りの記録がない');
+  if (!E.ksTypeOpen(E.KS_TYPES[T])) ng('先取りしたのに、新しく始められない');
+  if (E.ksTypeOpen(E.KS_TYPES[T2])) ng('先取りしていない先進事業まで、始められる');
+  const f0 = E.ksEraF(u);
+  if (!(f0 > 1 && f0 < 1.06)) ng(`先取りして始めたときの市場の倍率がおかしい（${f0}）`);
+  if (!G.news.some(n => /時代を先取り/.test(n.t) && n.t.includes(T))) ng('先取りの知らせがない');
+  for (let i = 0; i < 36 && !G.over; i++) step();
+  { const e = E.ksCheck(); if (e.length) ng('先取り：整合性 ' + e.slice(0, 2).join(' / ')); }
+  const f3 = E.ksEraF(u);
+  if (!(f3 > f0)) ng(`先取りした市場が育たない（${f0} → ${f3}）`);
+  if (G.news.some(n => n.t.includes(T) && /実用化され/.test(n.t))) ng('先取りした業種に、実用化の知らせがまた出た');
+  const ord = sum(G.months.slice(-12), x => x.mg.ord);
+  console.log(`先取り（${T}）：市場 ${f0.toFixed(3)} → 3年後 ${f3.toFixed(3)}・直近1年の経常利益 ${Math.round(ord / 1e4)}万円`);
+  // 保存と読み込み（記録が残る）
+  const saved = JSON.parse(JSON.stringify(G));
+  if (!saved.era || !saved.era.early || saved.era.early[T] === undefined) ng('先取りの記録が保存されない');
+  // 別の会社を始めると、先取りは引き継がない
+  start('食品スーパー', 52);
+  E.ksEraEnsure();
+  if (E.ksEraEarly(E.KS_TYPES[T]) || E.ksTypeOpen(E.KS_TYPES[T])) ng('別の会社なのに、前の会社の先取りが残っている');
+  // 持株会社：子会社の事業として先取りしても、子会社の市場が育つ側になる
+  E.ksNewGameCustom({ units: [{ type: T2, sc: 1 }, { type: '食品スーパー', sc: 1 }], coName: 'テスト株式会社', ceo: 'テスト 太郎', seed: 53, cond: 'normal', term: 10, custom: { form: 'hd', pref: 13, capital: 0, cash: 0, debt: null, hqLand: false, eco: 'normal', fx: 0, founded: 0 } });
+  E.ksEraPioneer([T2]);
+  const sub = E.ksSubs().find(s => E.ksWith(s.st, () => E.ksActiveUnits().some(x => x.type === T2)));
+  if (!sub) ng('持株会社の子会社が見つからない');
+  else {
+    const fs = E.ksWith(sub.st, () => E.ksEraF(E.ksActiveUnits().find(x => x.type === T2)));
+    if (!(fs > 1)) ng(`子会社の先取りした事業の市場が0.8のまま（${fs}）`);
+    for (let i = 0; i < 6; i++) step();
+    const e = E.ksCheck(); if (e.length) ng('持株会社の先取り：整合性 ' + e.slice(0, 2).join(' / '));
+  }
 }
 
 console.log(bad ? `NG ${bad}件` : 'OK');
