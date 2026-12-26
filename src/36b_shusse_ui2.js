@@ -263,6 +263,15 @@ function shStKcHtml() {
   const subNote = s.org === 'sub' && !(kc.startGroup || []).length ? '<span class="small muted">グループ会社に入るときは、下の「グループの会社」で子会社を加えると、その会社に入ります（加えないときは、名前を自動で決めます）。</span>' : '';
   return `${co}${sizeNote}${sg}${subNote}${cu}`;
 }
+/* 出世モードの開始画面では、グループの会社の親会社の名前は、履歴書の「会社の名前」から */
+{
+  const ksSgRootNameSh0 = ksSgRootName;
+  ksSgRootName = function (k) {
+    const s = UI.start && UI.start.mode === 'shusse' && !G ? UI.start.s : null;
+    if (!s || !s.kc) return ksSgRootNameSh0(k);
+    return ksSgRootNameSh0(Object.assign({}, k, { coName: (s.co || '').trim() || shKcCoName(k), coEdited: true }));
+  };
+}
 /* 出世モードの開始画面にいるあいだは、会社経営モードの部品を押しても、履歴書の入力を消さない */
 {
   const ksStartStoreSh0 = ksStartStore;
