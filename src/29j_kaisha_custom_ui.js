@@ -98,5 +98,10 @@ function ksCustomOptions(k) {
     capital: cap && cap > 0 ? cap : 0, cash: cash && cash > 0 ? cash : 0, debt: c.form === 'hd' ? null : debt,
     hqLand: c.form !== 'hd' && !!c.hqLand, eco: c.eco, fx: Number.isFinite(fx) ? fx : 0, founded: Number.isFinite(founded) ? founded : 0,
   };
+  if (c.form === 'hd' && c.uNames) { // 持株会社の事業会社の社名
+    const un = {};
+    for (const x of k.units) { const n = String(c.uNames[x.type] || '').trim(); if (n) un[x.type] = n; }
+    if (Object.keys(un).length) custom.uNames = un;
+  }
   return { custom, pref: custom.pref, form: c.form === 'hd' ? 'kk' : c.form };
 }

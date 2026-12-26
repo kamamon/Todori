@@ -1070,6 +1070,9 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
 .sgco.unit { background: var(--sheet-2); }
 .sgco-t { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 .sgco-t b { font-size: 14px; overflow-wrap: anywhere; }
+.sg-nm { flex: 1 1 15em; min-width: 0; max-width: 26em; font-size: 14px; font-weight: 700; padding: 4px 8px; }
+.sg-nm::placeholder { font-weight: 400; }
+.sg-nmrow { margin: 8px 0 2px; }
 .sgco-d { min-width: 0; overflow-wrap: anywhere; }
 .sgco-a { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .sg-form { display: grid; gap: 12px; }
@@ -41105,18 +41108,26 @@ function ksNewGameCustom(o) {
   const list = ksStartList(o);
   const seed = (o.seed ?? Math.floor(Math.random() * 2 ** 31)) | 0;
   const subs = [];
+  const rootName = (o.coName || '').includes('ホールディングス') ? o.coName : `${(o.coName || '汐見').replace(/株式会社/g, '').trim()}ホールディングス株式会社`;
+  const keyU = n => String(n || '').replace(/株式会社|有限会社|合同会社|ホールディングス|\s/g, '');
+  const usedU = new Set([keyU(rootName)]);
   list.forEach((x, i) => {
     G = null;
     const S = KS_TYPES[x.type];
     const base = (o.coName || '').replace(/株式会社|ホールディングス|合同会社|有限会社/g, '').trim() || '汐見';
     const core = pick(KS_CO_CORE[S.eng] || ['産業']);
-    ksNewGame({ units: [x], coName: base.endsWith(core) ? `${base}株式会社` : `${base}${core}株式会社`, ceo: `${pick(['佐藤', '鈴木', '高橋', '田中', '伊藤'])} ${pick(['健', '誠', '茂', '洋子', '直美'])}`, seed: (seed + i * 7919) | 0, cond: o.cond, term: 0, asSub: true, pref: o.pref });
+    // 事業会社の社名：始め方の画面で入れた名前（グループの中で重ならなければ）。なければ親会社の名前から
+    const want = c.uNames && c.uNames[x.type] && typeof ksSgFixName === 'function' ? ksSgFixName(c.uNames[x.type], 'jp') : '';
+    let nm = want && !usedU.has(keyU(want)) ? want : base.endsWith(core) ? `${base}株式会社` : `${base}${core}株式会社`;
+    for (let j = 2; usedU.has(keyU(nm)) && j < 100; j++) nm = `${base}${core}${j}株式会社`;
+    usedU.add(keyU(nm));
+    ksNewGame({ units: [x], coName: nm, ceo: `${pick(['佐藤', '鈴木', '高橋', '田中', '伊藤'])} ${pick(['健', '誠', '茂', '洋子', '直美'])}`, seed: (seed + i * 7919) | 0, cond: o.cond, term: 0, asSub: true, pref: o.pref });
     subs.push(G);
   });
   const total = Math.round(sum(subs, st => ksWith(st, ksEquity)));
   const cash = Math.round(c.cash > 0 ? c.cash : 5e7);
   const cap = Math.round(Math.min(c.capital > 0 ? c.capital : 1e8, total + cash));
-  const root = ksFreshCompany({ root: true, coName: o.coName.includes('ホールディングス') ? o.coName : `${(o.coName || '汐見').replace(/株式会社/g, '').trim()}ホールディングス株式会社`, ceo: o.ceo, seed, m: KS_START_M, eco: subs[0].eco, cash: 0, capital: 0, term: o.term, cond: o.cond });
+  const root = ksFreshCompany({ root: true, coName: rootName, ceo: o.ceo, seed, m: KS_START_M, eco: subs[0].eco, cash: 0, capital: 0, term: o.term, cond: o.cond });
   G = root;
   root.hist = false;
   root.firstPeriod = 1 - fyOf(G.m);
@@ -43693,6 +43704,11 @@ function ksCustomOptions(k) {
     capital: cap && cap > 0 ? cap : 0, cash: cash && cash > 0 ? cash : 0, debt: c.form === 'hd' ? null : debt,
     hqLand: c.form !== 'hd' && !!c.hqLand, eco: c.eco, fx: Number.isFinite(fx) ? fx : 0, founded: Number.isFinite(founded) ? founded : 0,
   };
+  if (c.form === 'hd' && c.uNames) { // 持株会社の事業会社の社名
+    const un = {};
+    for (const x of k.units) { const n = String(c.uNames[x.type] || '').trim(); if (n) un[x.type] = n; }
+    if (Object.keys(un).length) custom.uNames = un;
+  }
   return { custom, pref: custom.pref, form: c.form === 'hd' ? 'kk' : c.form };
 }
 
@@ -44246,6 +44262,8 @@ function ksSgFixName(name, cc) {
   if ((cc || 'jp') === 'jp' && !/株式会社|合同会社|有限会社/.test(n)) n += '株式会社';
   return n;
 }
+/* 社名を比べるときの見出し（「株式会社汐見」と「汐見株式会社」は同じ） */
+function ksSgNameKey(n) { return String(n || '').replace(/株式会社|有限会社|合同会社|\s/g, ''); }
 function ksSgAutoName(e, used) {
   const us = ksSgUnits(e);
   const S = us.length ? KS_TYPES[us[0].type] : null;
@@ -44299,7 +44317,8 @@ function ksStartGroupBuild(raw, umap = {}) {
   for (const e of order) e.depth = ksSgDepth(e, byId);
   // 社名（入れた名前を先に。グループの中で同じ名前にならないように）
   const used = new Set([root.coName, ...g.subs.map(s => s.name)]);
-  for (const e of order) { const n = ksSgFixName(e.name, e.cc); e.name = n && !used.has(n) ? n : ''; if (e.name) used.add(e.name); }
+  const usedK = new Set([...used].map(ksSgNameKey));
+  for (const e of order) { const n = ksSgFixName(e.name, e.cc); e.name = n && !usedK.has(ksSgNameKey(n)) ? n : ''; if (e.name) { used.add(e.name); usedK.add(ksSgNameKey(e.name)); } }
   for (const e of order) if (!e.name) { e.name = ksSgAutoName(e, used); used.add(e.name); }
   const pref0 = root.loc ? root.loc.hq : KS_HOME_PREF;
   const seed0 = root.seed | 0;
@@ -44406,6 +44425,7 @@ function ksSgRootName(k) {
 function ksSgRootPref(k) { const c = k.cu || {}; return c.on && KS_PREFS[+c.pref] ? +c.pref : KS_HOME_PREF; }
 /* 会社の呼び名（名前を入れていなければ、事業から） */
 function ksSgName(e) { return e.name && e.name.trim() ? ksSgFixName(e.name, e.cc) : ''; }
+function ksSgShortAuto(e) { const u = (e.units || [])[0]; return u ? `${u.type.replace(/（.*?）/g, '')}の会社` : '株式を持つ会社'; }
 function ksSgShort(e) {
   const n = ksSgName(e);
   if (n) return n;
@@ -44414,6 +44434,36 @@ function ksSgShort(e) {
 }
 /* 持株会社で始めるときの、事業ごとの子会社（事業会社）の呼び名 */
 function ksSgUName(type) { return `${type.replace(/（.*?）/g, '')}の事業会社`; }
+/* 事業会社の社名（入れていれば、その名前） */
+function ksSgUNames(k) { const c = k.cu || (k.cu = {}); if (!c.uNames || typeof c.uNames !== 'object') c.uNames = {}; return c.uNames; }
+function ksSgUNameOf(k, type) { const n = (ksSgUNames(k)[type] || '').trim(); return n ? ksSgFixName(n, 'jp') : ksSgUName(type); }
+/* グループの中で使われている社名の見出し（会社の種類の字と空白を除いたもの。self：調べている会社。'g:id' か 'u:業種'） */
+function ksSgNamesUsed(k, self) {
+  const out = new Set([ksSgNameKey(ksSgRootName(k))]);
+  for (const e of ksSgList(k)) if ('g:' + e.id !== self && ksSgName(e)) out.add(ksSgNameKey(ksSgName(e)));
+  if (ksSgIsHD(k)) { const un = ksSgUNames(k); for (const x of k.units) if ('u:' + x.type !== self && (un[x.type] || '').trim()) out.add(ksSgNameKey(un[x.type])); }
+  return out;
+}
+/* 親会社の名前をつけた社名（「汐見精工」→「汐見精工物流株式会社」など）。used にない名前を返す */
+function ksSgFamilyName(k, units, cc, used) {
+  const base = ksSgRootName(k).replace(/株式会社|ホールディングス|合同会社|有限会社/g, '').trim() || ksCityBase();
+  const S = units && units.length && KS_TYPES[units[0].type];
+  let core = S ? (KS_CO_CORE[S.eng] || []).filter(x => x !== 'ホールディングス') : ['インベストメント', 'グループ', '興産', '開発'];
+  if (!core.length) core = ['産業'];
+  core = core.filter(c => !base.endsWith(c)).concat(core.filter(c => base.endsWith(c)));
+  const C = (cc || 'jp') !== 'jp' && typeof KS_COUNTRIES !== 'undefined' ? KS_COUNTRIES[cc] : null;
+  const mk = b => ksSgFixName(C ? `${base}${b}${C.n}` : `${base}${b}`, cc);
+  const free = n => !used.has(ksSgNameKey(n));
+  const tries = C ? ['', ...core] : core;
+  for (const b of tries) if (free(mk(b))) return mk(b);
+  for (const x of ['東日本', '西日本', '北', '南', '中央', 'ネクスト', '第二']) for (const b of core) if (free(mk(x + b))) return mk(x + b);
+  for (let i = 2; i < 1e4; i++) if (free(mk(core[0] + i))) return mk(core[0] + i);
+  return mk(core[0]);
+}
+/* 社名の入力欄（ツリーの中で、その場で書き換える） */
+function ksSgNameInput(val, auto, attrs) {
+  return `<input type="text" class="sg-nm" maxlength="40" value="${esc(val || '')}" placeholder="${esc(`空欄なら自動（${auto}）`)}" autocomplete="off" ${attrs}>`;
+}
 const KS_SG_SCN = { 0.5: '小', 1: '中', 2: '大', 4: '特大' };
 function ksSgOwnTag(e) {
   const p = Math.round(e.own * 100);
@@ -44441,10 +44491,9 @@ function ksSgHtml(k) {
     seen.add(e.id);
     const can = ksSgCanOwn(e);
     const kids = kidsOf(e.id);
-    const nm = ksSgName(e);
     const acts = `${btn('設定', 'kSgEdit', { id: e.id }, 'sm')}${can ? btn(ksSgAddLabel(d), 'kSgAdd', { owner: e.id }, 'sm') : ''}${btn('外す', 'kSgDel', { id: e.id }, 'sm ghost')}`;
     return `<li class="sgnode"><div class="sgco${e.own <= 0.5 ? ' aff' : ''}">
-      <div class="sgco-t">${nm ? `<b>${esc(nm)}</b>` : `<b class="muted">${esc(ksSgShort(e))}</b><span class="small muted">名前は自動</span>`}${ksSgOwnTag(e)}${(e.cc || 'jp') !== 'jp' ? tag(KS_COUNTRIES[e.cc].n) : ''}</div>
+      <div class="sgco-t">${ksSgNameInput(e.name, ksSgShortAuto(e), `data-ch="kSgNm" data-id="${esc(e.id)}" aria-label="社名（${esc(ksSgShortAuto(e))}）"`)}${ksSgOwnTag(e)}${(e.cc || 'jp') !== 'jp' ? tag(KS_COUNTRIES[e.cc].n) : ''}</div>
       <div class="sgco-d small muted">${esc(ksSgDesc(e, k))}</div>
       <div class="sgco-a">${acts}</div></div>
       ${kids.length ? `<ul class="sgkids">${kids.map(x => node(x, d + 1)).join('')}</ul>` : ''}</li>`;
@@ -44452,7 +44501,7 @@ function ksSgHtml(k) {
   const uRows = hd ? k.units.map(x => {
     const kids = kidsOf('u:' + x.type);
     return `<li class="sgnode"><div class="sgco unit">
-      <div class="sgco-t"><b class="muted">${esc(ksSgUName(x.type))}</b><span class="small muted">名前は自動</span>${tag('100%子会社', 'ok')}</div>
+      <div class="sgco-t">${ksSgNameInput(ksSgUNames(k)[x.type], ksSgUName(x.type), `data-ch="kSgUNm" data-t="${esc(x.type)}" aria-label="社名（${esc(ksSgUName(x.type))}）"`)}${tag('100%子会社', 'ok')}</div>
       <div class="sgco-d small muted">${esc(`${x.type}（${KS_SG_SCN[x.sc] || '中'}）`)}／事業ごとに分けた子会社（過去4期の決算書つき）</div>
       <div class="sgco-a">${btn('＋孫会社', 'kSgAdd', { owner: 'u:' + x.type }, 'sm')}</div></div>
       ${kids.length ? `<ul class="sgkids">${kids.map(e => node(e, 1)).join('')}</ul>` : ''}</li>`;
@@ -44468,7 +44517,8 @@ function ksSgHtml(k) {
       <div class="sgco-d small muted">${esc(rootDesc)}</div>
       <div class="sgco-a">${btn('＋子会社を加える', 'kSgAdd', { owner: 'root' }, 'sm primary')}</div></div>
       ${uRows || direct ? `<ul class="sgkids">${uRows}${direct}</ul>` : ''}</li></ul>
-    <span class="small muted">子会社・孫会社・関連会社を、いくつでも、何段でも加えられます。国内で事業のある会社は、先代のころからの会社として過去4期分の決算書つきで始まります。海外の会社と、事業のない会社（株式を持つだけの中間持株会社）は、就任の時に設立したばかりの会社です。${list.length ? '' : '加えなければ、1社で始めます。'}</span></div>`;
+    ${list.length || hd ? `<div class="row sg-nmrow">${btn('空欄の社名に、親会社の名前をつける', 'kSgFamily', {}, 'sm')}${btn('社名をすべて空欄に戻す', 'kSgNmClear', {}, 'sm ghost')}</div>` : ''}
+    <span class="small muted">社名は、各社の欄にそのまま打ち込めます（空欄なら、就任のときに自動で決まります。株式会社は自動でつきます）。子会社・孫会社・関連会社を、いくつでも、何段でも加えられます。国内で事業のある会社は、先代のころからの会社として過去4期分の決算書つきで始まります。海外の会社と、事業のない会社（株式を持つだけの中間持株会社）は、就任の時に設立したばかりの会社です。${list.length ? '' : '加えなければ、1社で始めます。'}</span></div>`;
 }
 
 /* ---------- 会社の設定（ダイアログ） ---------- */
@@ -44492,7 +44542,7 @@ function ksSgOwnerOptions(k, D) {
     while (grew) { grew = false; for (const e of list) if (!below.has(e.id) && below.has(e.owner)) { below.add(e.id); grew = true; } }
   }
   const opts = [['root', `${ksSgRootName(k)}（親会社）`]];
-  if (ksSgIsHD(k)) for (const x of k.units) opts.push(['u:' + x.type, `${ksSgUName(x.type)}（持株会社の子会社）`]);
+  if (ksSgIsHD(k)) for (const x of k.units) opts.push(['u:' + x.type, `${ksSgUNameOf(k, x.type)}（持株会社の子会社）`]);
   const tops = ksSgIsHD(k) ? ['root', ...k.units.map(x => 'u:' + x.type)] : ['root'];
   for (const { e, depth } of ksSgTree(list, tops)) {
     if (below.has(e.id) || !ksSgCanOwn(e)) continue;
@@ -44589,7 +44639,7 @@ Object.assign(ACTIONS, {
     const e = D.e;
     if (ksSgNeedsUnit(e) && !e.units.length) { toast(`${e.cc !== 'jp' ? '海外の会社' : '関連会社'}には、事業が1つ以上要ります`, 'bad'); return; }
     const nm = ksSgName(e);
-    if (nm && (nm === ksSgRootName(k) || list.some(x => x.id !== D.id && ksSgName(x) === nm))) { toast('グループの中に同じ社名の会社があります。別の名前にしてください', 'bad'); return; }
+    if (nm && ksSgNamesUsed(k, 'g:' + D.id).has(ksSgNameKey(nm))) { toast('グループの中に同じ社名の会社があります。別の名前にしてください', 'bad'); return; }
     e.name = (e.name || '').trim();
     if (D.id) { const i = list.findIndex(x => x.id === D.id); if (i >= 0) list[i] = e; else list.push(e); }
     else { k.grpSeq = (k.grpSeq || 0) + 1; e.id = 'g' + k.grpSeq; while (list.some(x => x.id === e.id)) e.id = 'g' + (++k.grpSeq); list.push(e); }
@@ -44598,7 +44648,48 @@ Object.assign(ACTIONS, {
     closeModal();
   },
 });
+/* ツリーの社名の欄：同じ社名なら戻す */
+function ksSgNmSet(el, self, get, set) {
+  const k = ksStartDefaults();
+  const raw = String(el.value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (raw) {
+    const nm = ksSgFixName(raw, self.cc || 'jp');
+    if (ksSgNamesUsed(k, self.key).has(ksSgNameKey(nm))) { toast(`「${nm}」は、グループの中でもう使っています。別の名前にしてください`, 'bad'); el.value = get() || ''; return; }
+  }
+  set(raw);
+  el.value = raw;
+}
+Object.assign(ACTIONS, {
+  // 空欄の社名に、親会社の名前をつける（事業から「物流」「精工」などを選ぶ）
+  kSgFamily: () => {
+    ksStartStore();
+    const k = ksStartDefaults();
+    ksSgFix(k);
+    const used = ksSgNamesUsed(k, '');
+    let n = 0;
+    if (ksSgIsHD(k)) { const un = ksSgUNames(k); for (const x of k.units) if (!(un[x.type] || '').trim()) { const nm = ksSgFamilyName(k, [x], 'jp', used); un[x.type] = nm; used.add(ksSgNameKey(nm)); n++; } }
+    for (const e of ksSgList(k)) if (!ksSgName(e)) { const nm = ksSgFamilyName(k, e.units, e.cc, used); e.name = nm; used.add(ksSgNameKey(nm)); n++; }
+    toast(n ? `${n}社の社名をつけました（書き換えられます）` : '空欄の社名はありません');
+    render();
+  },
+  kSgNmClear: () => {
+    ksStartStore();
+    const k = ksStartDefaults();
+    for (const e of ksSgList(k)) e.name = '';
+    if (k.cu && k.cu.uNames) k.cu.uNames = {};
+    render();
+  },
+});
 Object.assign(CHANGES, {
+  kSgNm: el => {
+    const e = ksSgList(ksStartDefaults()).find(x => x.id === el.dataset.id);
+    if (e) ksSgNmSet(el, { key: 'g:' + e.id, cc: e.cc }, () => e.name, v => { e.name = v; });
+  },
+  kSgUNm: el => {
+    const k = ksStartDefaults(), t = el.dataset.t;
+    const un = ksSgUNames(k);
+    ksSgNmSet(el, { key: 'u:' + t, cc: 'jp' }, () => un[t], v => { if (v) un[t] = v; else delete un[t]; });
+  },
   kSgName: el => { if (UI.sg) UI.sg.e.name = el.value; },
   kSgNum: el => { if (UI.sg) UI.sg.e[el.dataset.k] = el.value; },
   kSgOwner: el => { ksSgStoreInputs(); UI.sg.e.owner = el.value; ksSgRedraw(); },
@@ -60843,6 +60934,15 @@ function shStKcHtml() {
   const cu = typeof ksCustomHtml === 'function' ? ksCustomHtml(k) : '';
   const subNote = s.org === 'sub' && !(kc.startGroup || []).length ? '<span class="small muted">グループ会社に入るときは、下の「グループの会社」で子会社を加えると、その会社に入ります（加えないときは、名前を自動で決めます）。</span>' : '';
   return `${co}${sizeNote}${sg}${subNote}${cu}`;
+}
+/* 出世モードの開始画面では、グループの会社の親会社の名前は、履歴書の「会社の名前」から */
+{
+  const ksSgRootNameSh0 = ksSgRootName;
+  ksSgRootName = function (k) {
+    const s = UI.start && UI.start.mode === 'shusse' && !G ? UI.start.s : null;
+    if (!s || !s.kc) return ksSgRootNameSh0(k);
+    return ksSgRootNameSh0(Object.assign({}, k, { coName: (s.co || '').trim() || shKcCoName(k), coEdited: true }));
+  };
 }
 /* 出世モードの開始画面にいるあいだは、会社経営モードの部品を押しても、履歴書の入力を消さない */
 {

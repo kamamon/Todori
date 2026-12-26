@@ -1057,6 +1057,9 @@ input.cu-signed { font-family: var(--f-num); text-align: right; }
 .sgco.unit { background: var(--sheet-2); }
 .sgco-t { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 .sgco-t b { font-size: 14px; overflow-wrap: anywhere; }
+.sg-nm { flex: 1 1 15em; min-width: 0; max-width: 26em; font-size: 14px; font-weight: 700; padding: 4px 8px; }
+.sg-nm::placeholder { font-weight: 400; }
+.sg-nmrow { margin: 8px 0 2px; }
 .sgco-d { min-width: 0; overflow-wrap: anywhere; }
 .sgco-a { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .sg-form { display: grid; gap: 12px; }

@@ -1258,18 +1258,26 @@ function ksNewGameCustom(o) {
   const list = ksStartList(o);
   const seed = (o.seed ?? Math.floor(Math.random() * 2 ** 31)) | 0;
   const subs = [];
+  const rootName = (o.coName || '').includes('ホールディングス') ? o.coName : `${(o.coName || '汐見').replace(/株式会社/g, '').trim()}ホールディングス株式会社`;
+  const keyU = n => String(n || '').replace(/株式会社|有限会社|合同会社|ホールディングス|\s/g, '');
+  const usedU = new Set([keyU(rootName)]);
   list.forEach((x, i) => {
     G = null;
     const S = KS_TYPES[x.type];
     const base = (o.coName || '').replace(/株式会社|ホールディングス|合同会社|有限会社/g, '').trim() || '汐見';
     const core = pick(KS_CO_CORE[S.eng] || ['産業']);
-    ksNewGame({ units: [x], coName: base.endsWith(core) ? `${base}株式会社` : `${base}${core}株式会社`, ceo: `${pick(['佐藤', '鈴木', '高橋', '田中', '伊藤'])} ${pick(['健', '誠', '茂', '洋子', '直美'])}`, seed: (seed + i * 7919) | 0, cond: o.cond, term: 0, asSub: true, pref: o.pref });
+    // 事業会社の社名：始め方の画面で入れた名前（グループの中で重ならなければ）。なければ親会社の名前から
+    const want = c.uNames && c.uNames[x.type] && typeof ksSgFixName === 'function' ? ksSgFixName(c.uNames[x.type], 'jp') : '';
+    let nm = want && !usedU.has(keyU(want)) ? want : base.endsWith(core) ? `${base}株式会社` : `${base}${core}株式会社`;
+    for (let j = 2; usedU.has(keyU(nm)) && j < 100; j++) nm = `${base}${core}${j}株式会社`;
+    usedU.add(keyU(nm));
+    ksNewGame({ units: [x], coName: nm, ceo: `${pick(['佐藤', '鈴木', '高橋', '田中', '伊藤'])} ${pick(['健', '誠', '茂', '洋子', '直美'])}`, seed: (seed + i * 7919) | 0, cond: o.cond, term: 0, asSub: true, pref: o.pref });
     subs.push(G);
   });
   const total = Math.round(sum(subs, st => ksWith(st, ksEquity)));
   const cash = Math.round(c.cash > 0 ? c.cash : 5e7);
   const cap = Math.round(Math.min(c.capital > 0 ? c.capital : 1e8, total + cash));
-  const root = ksFreshCompany({ root: true, coName: o.coName.includes('ホールディングス') ? o.coName : `${(o.coName || '汐見').replace(/株式会社/g, '').trim()}ホールディングス株式会社`, ceo: o.ceo, seed, m: KS_START_M, eco: subs[0].eco, cash: 0, capital: 0, term: o.term, cond: o.cond });
+  const root = ksFreshCompany({ root: true, coName: rootName, ceo: o.ceo, seed, m: KS_START_M, eco: subs[0].eco, cash: 0, capital: 0, term: o.term, cond: o.cond });
   G = root;
   root.hist = false;
   root.firstPeriod = 1 - fyOf(G.m);

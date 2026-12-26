@@ -82,6 +82,8 @@ function ksSgFixName(name, cc) {
   if ((cc || 'jp') === 'jp' && !/株式会社|合同会社|有限会社/.test(n)) n += '株式会社';
   return n;
 }
+/* 社名を比べるときの見出し（「株式会社汐見」と「汐見株式会社」は同じ） */
+function ksSgNameKey(n) { return String(n || '').replace(/株式会社|有限会社|合同会社|\s/g, ''); }
 function ksSgAutoName(e, used) {
   const us = ksSgUnits(e);
   const S = us.length ? KS_TYPES[us[0].type] : null;
@@ -135,7 +137,8 @@ function ksStartGroupBuild(raw, umap = {}) {
   for (const e of order) e.depth = ksSgDepth(e, byId);
   // 社名（入れた名前を先に。グループの中で同じ名前にならないように）
   const used = new Set([root.coName, ...g.subs.map(s => s.name)]);
-  for (const e of order) { const n = ksSgFixName(e.name, e.cc); e.name = n && !used.has(n) ? n : ''; if (e.name) used.add(e.name); }
+  const usedK = new Set([...used].map(ksSgNameKey));
+  for (const e of order) { const n = ksSgFixName(e.name, e.cc); e.name = n && !usedK.has(ksSgNameKey(n)) ? n : ''; if (e.name) { used.add(e.name); usedK.add(ksSgNameKey(e.name)); } }
   for (const e of order) if (!e.name) { e.name = ksSgAutoName(e, used); used.add(e.name); }
   const pref0 = root.loc ? root.loc.hq : KS_HOME_PREF;
   const seed0 = root.seed | 0;
